@@ -1,0 +1,309 @@
+// ===== Рисунок =====
+// Параллельная проекция (как в учебнике): параллельные прямые остаются параллельными.
+// Невидимые части линий — пунктиром: точка не видна, если между ней и зрителем есть тело фигуры
+// (луч к зрителю проходит через внутренность выпуклого многогранника).
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function occluded(fig, p, c) {
+  const eps = 1e-7 * fig.R;
+  let t0 = eps, t1 = Infinity;
+  for (const f of fig.F) {
+    const den = fdot(f.nf, c), num = f.cf - fdot(f.nf, p);
+    if (Math.abs(den) < 1e-12) { if (num < -eps) return false; continue; }
+    const t = num / den;
+    if (den > 0) { if (t < t1) t1 = t; } else if (t > t0) t0 = t;
+  }
+  return t1 - t0 > 1e-5 * fig.R;
+}
+// отрезок a→b → куски [s0, s1, видим ли]
+function visPieces(fig, a, b, c) {
+  const N = 28, at = (s) => fadd(a, fmul(fsub(b, a), s));
+  const vis = (s) => !occluded(fig, at(s), c);
+  const si = (i) => (i + 0.5) / N;
+  const out = [];
+  let start = 0, cur = vis(si(0));
+  for (let i = 1; i < N; i++) {
+    const v = vis(si(i));
+    if (v === cur) continue;
+    let lo = si(i - 1), hi = si(i);
+    for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (vis(m) === cur) lo = m; else hi = m; }
+    const x = (lo + hi) / 2;
+    out.push([start, x, cur]);
+    start = x;
+    cur = v;
+  }
+  out.push([start, 1, cur]);
+  return out;
+}
+
+class Stage {
+  constructor(host, o) {
+    this.host = host;
+    this.o = o || {};
+    host.classList.add('stage');
+    host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
+      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>');
+    this.svg = host.querySelector('svg');
+    this.btn = host.querySelector('.b3d');
+    this.free = false;
+    if (this.btn) this.btn.addEventListener('click', () => this.set3D(!this.free));
+    this.scene = null;
+    this.W = 300; this.H = 300;
+    if (!this.o.static) this._bind();
+    this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
+    if (this.ro) this.ro.observe(host);
+    else window.addEventListener('resize', () => this.resize());
+  }
+  destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
+  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде
+  setFig(fig, fit, keepView) {
+    this.fig = fig;
+    this.fitPts = fit;
+    if (!keepView || !this.view) { this.yaw = fig.def.view.yaw; this.pitch = fig.def.view.pitch; }
+    this.view = viewOf(this.yaw, this.pitch);
+    this.resize(true);
+  }
+  set3D(on, quiet) {
+    this.free = on;
+    if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
+    this.host.classList.toggle('free', on);
+    const d = this.fig.def.view;
+    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); } this.draw(); }
+    else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
+    else this.anim(d.yaw, d.pitch, 0);
+    if (this.o.on3D && !quiet) this.o.on3D(on);
+  }
+  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
+  anim(y1, p1, z1) {
+    const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cancelAnimationFrame(this.raf);
+    const tick = (now) => {
+      const k = reduce ? 1 : Math.min(1, (now - t0) / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      this.yaw = y0 + (y1 - y0) * e;
+      this.pitch = p0 + (p1 - p0) * e;
+      this.z = z0 + (z1 - z0) * e;
+      this.view = viewOf(this.yaw, this.pitch);
+      this.draw();
+      if (k < 1 && !this.dead) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  resize(force) {
+    const r = this.host.getBoundingClientRect();
+    const W = Math.max(120, Math.round(r.width)), H = Math.max(120, Math.round(r.height));
+    if (!force && W === this.W && H === this.H) return;
+    if (!this.fig) { this.W = W; this.H = H; return; }
+    // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
+    const v0 = viewOf(this.fig.def.view.yaw, this.fig.def.view.pitch);
+    const ps = this.fitPts.map((F) => v0.p(F));
+    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const pad = this.o.static ? 10 : Math.max(28, Math.min(W, H) * 0.07);
+    const top = this.o.static ? 10 : 66; // сверху — место под кнопку «3D»
+    // узкий экран: высота рисунка — по фигуре, чтобы под ней не оставалось пустоты
+    if (this.o.autoH) {
+      const narrow = !(window.matchMedia && matchMedia('(min-width: 640px) and (min-aspect-ratio: 5/4)').matches);
+      if (narrow) {
+        const kw = (W - 2 * pad) / Math.max(1e-6, x1 - x0);
+        const want = Math.round(Math.max(260, Math.min(window.innerHeight * 0.62, (y1 - y0) * kw + top + pad + 8)));
+        if (Math.abs(want - H) > 2) { this.host.style.height = want + 'px'; if (!this.ro) this.resize(true); return; }
+      } else if (this.host.style.height) { this.host.style.height = ''; if (!this.ro) this.resize(true); return; }
+    }
+    this.W = W; this.H = H;
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    this.svg.setAttribute('width', W);
+    this.svg.setAttribute('height', H);
+    this.k0 = Math.min((W - 2 * pad) / Math.max(1e-6, x1 - x0), (H - top - pad) / Math.max(1e-6, y1 - y0));
+    const c = v0.p(this.fig.cf);
+    this.off0 = [(c[0] - (x0 + x1) / 2) * this.k0, (c[1] - (y0 + y1) / 2) * this.k0 + (top - pad) / 2];
+    const rho = Math.max(...this.fitPts.map((F) => flen(fsub(F, this.fig.cf))));
+    this.k1 = Math.min(this.k0, Math.min(W - 2 * pad, H - top - pad) / (2 * rho));
+    this.off1 = [0, (top - pad) / 2];
+    this.off = true;
+    this.draw();
+  }
+  scr(F) {
+    const p = this.view.p(F), c = this.view.p(this.fig.cf), z = this.z || 0;
+    const k = this.k0 + (this.k1 - this.k0) * z;
+    const ox = this.off0[0] + (this.off1[0] - this.off0[0]) * z, oy = this.off0[1] + (this.off1[1] - this.off0[1]) * z;
+    return [this.W / 2 + ox + (p[0] - c[0]) * k, this.H / 2 + oy + (p[1] - c[1]) * k];
+  }
+  setScene(fn) { this.sceneFn = fn; this.draw(); }
+
+  draw() {
+    if (!this.fig || !this.sceneFn || this.dead || !this.off) return;
+    const sc = this.sceneFn();
+    this.scene = sc;
+    const fig = this.fig, c = this.view.c;
+    const out = [];
+    const f1 = (x) => x.toFixed(1);
+    // грани в режиме 3D — лёгкая заливка видимых
+    if (this.free) {
+      fig.F.forEach((f) => {
+        const k = fdot(f.nf, c);
+        if (k <= 0) return;
+        const d = f.vs.map((i) => this.scr(fig.V[i].F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+        out.push(`<polygon class="face" points="${d}" style="opacity:${(0.05 + 0.13 * (1 - k)).toFixed(3)}"/>`);
+      });
+    }
+    if (sc.fill) {
+      const d = sc.fill.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polygon class="secfill" points="${d}"/>`);
+    }
+    const segs2 = [];
+    for (const s of sc.segs) {
+      const pieces = visPieces(fig, s.a, s.b, c);
+      const A = this.scr(s.a), B = this.scr(s.b);
+      segs2.push([A, B]);
+      for (const [s0, s1, v] of pieces) {
+        if (s1 - s0 < 1e-4) continue;
+        const p = [A[0] + (B[0] - A[0]) * s0, A[1] + (B[1] - A[1]) * s0], q = [A[0] + (B[0] - A[0]) * s1, A[1] + (B[1] - A[1]) * s1];
+        out.push(`<line class="${s.cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
+      }
+    }
+    if (sc.path && sc.path.length > 1) {
+      const d = sc.path.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polyline class="pick" points="${d}"/>`);
+    }
+    // точки и подписи
+    const P = sc.pts.map((p) => Object.assign({ s: this.scr(p.F) }, p));
+    this.hits = P.filter((p) => p.id !== undefined).map((p) => ({ id: p.id, s: p.s }));
+    const cen = this.scr(fig.cf);
+    const placed = [];
+    const lab = [];
+    const order = P.map((p, i) => i).sort((i, j) => (P[i].kind === 'v' ? 0 : 1) - (P[j].kind === 'v' ? 0 : 1));
+    for (const i of order) {
+      const p = P[i];
+      if (p.sel) out.push(`<circle class="sel" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="12"/>`);
+      if (p.hl) out.push(`<circle class="halo" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="11"/>`);
+      if (p.num) out.push(`<text class="num" x="${f1(p.s[0])}" y="${f1(p.s[1] - 16)}">${p.num}</text>`);
+      const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
+      let best = null;
+      const w = 9 * [...p.name].length + 4;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2, rr = 17;
+        const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
+        let m = 60;
+        for (const q of P) if (q !== p) m = Math.min(m, Math.hypot(q.s[0] - L[0], q.s[1] - L[1]) - 4);
+        for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
+        for (const [A, B] of segs2) m = Math.min(m, seg2(L, A, B) - 3);
+        if (L[0] < 8 || L[0] > this.W - 8 || L[1] < 14 || L[1] > this.H - 6) m -= 30;
+        const score = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
+        if (!best || score > best.score) best = { score, L };
+      }
+      placed.push([best.L[0], best.L[1], w]);
+      lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
+      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+    }
+    this.svg.innerHTML = out.join('') + lab.join('');
+  }
+
+  _bind() {
+    let st = null;
+    const pos = (e) => { const r = this.svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    this.svg.addEventListener('pointerdown', (e) => {
+      if (st) return;
+      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false };
+      try { this.svg.setPointerCapture(e.pointerId); } catch (x) { /* ничего */ }
+    });
+    this.svg.addEventListener('pointermove', (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
+      if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
+      if (st.moved && this.free) {
+        this.yaw = st.y - dx * 0.009;
+        this.pitch = Math.max(-1.45, Math.min(1.45, st.pi + dy * 0.009));
+        this.view = viewOf(this.yaw, this.pitch);
+        cancelAnimationFrame(this.raf);
+        this.raf = requestAnimationFrame(() => this.draw());
+      }
+    });
+    const up = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const s0 = st;
+      st = null;
+      if (s0.moved) { if (!this.free && this.o.onDragHint) this.o.onDragHint(); return; }
+      if (e.type === 'pointercancel') return;
+      this.tapAt(pos(e));
+    };
+    this.svg.addEventListener('pointerup', up);
+    this.svg.addEventListener('pointercancel', up);
+  }
+  tapAt(p) {
+    if (!this.o.onTap || !this.hits) return;
+    let best = null, bd = 30;
+    for (const h of this.hits) { const d = Math.hypot(h.s[0] - p[0], h.s[1] - p[1]); if (d < bd) { bd = d; best = h; } }
+    this.o.onTap(best ? best.id : null);
+  }
+  // экранные координаты точки (для проверок)
+  where(id) { const h = (this.hits || []).find((x) => x.id === id); return h ? h.s : null; }
+}
+
+// ===== Сцены =====
+// построение ученика
+function consScene(cons, o) {
+  const fig = cons.fig, segs = [], pts = [];
+  o = o || {};
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  cons.lines.forEach((L, li) => {
+    const ts = L.pts.map((i) => qf(lineT(cons.pts[i].P, L.p, L.d)));
+    const at = (t) => fadd(vf(L.p), fmul(vf(L.d), t));
+    if (L.kind === 'e') {
+      const lo = Math.min(0, ...ts), hi = Math.max(1, ...ts);
+      if (lo < -1e-9) segs.push({ a: at(lo), b: at(0), cls: 'ext' });
+      if (hi > 1 + 1e-9) segs.push({ a: at(1), b: at(hi), cls: 'ext' });
+      return;
+    }
+    let lo = Math.min(...ts), hi = Math.max(...ts);
+    if (hi - lo < 1e-9) { const k = 0.45 * fig.R / flen(vf(L.d)); lo -= k; hi += k; }
+    const pad = 0.06 * fig.R / flen(vf(L.d));
+    segs.push({ a: at(lo - pad), b: at(hi + pad), cls: 'ln' + (li === o.hlLine ? ' hl' : '') });
+  });
+  if (o.done) {
+    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side' }); });
+  }
+  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '' }));
+  return {
+    segs, pts,
+    path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
+    fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
+  };
+}
+
+// шаг решения
+function stepScene(task, k) {
+  const { fig, sol, steps, names, given } = task;
+  const st = steps[k], segs = [], pts = [];
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  const P = (i) => sol.pts[i];
+  // продолжение рёбер: к точкам условия вне рёбер и к найденным точкам
+  const ext = (ei, F, hl) => {
+    const e = fig.E[ei], a = fig.V[e.a].F, b = fig.V[e.b].F;
+    const near = flen(fsub(F, a)) < flen(fsub(F, b)) ? a : b;
+    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : '') });
+  };
+  given.forEach((g, i) => { if (g.kind === 'x') ext(g.e, P(i).F); });
+  st.exts.forEach((x) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e));
+  // следы: от крайней до крайней из показанных точек этой плоскости
+  st.traces.forEach((tr) => {
+    const on = st.pts.filter((i) => P(i).planes.includes(tr.f));
+    const d = vf(vcross(fig.F[tr.f].pl.n, task.sec.pl.n));
+    const o = P(on[0]).F;
+    const ts = on.map((i) => fdot(fsub(P(i).F, o), d) / fdot(d, d));
+    let lo = Math.min(...ts), hi = Math.max(...ts);
+    if (hi - lo < 1e-9) { const kk = 0.45 * fig.R / flen(d); lo -= kk; hi += kk; }
+    const pad = 0.06 * fig.R / flen(d);
+    const hl = st.hl && st.hl.trace === tr.f;
+    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : '') });
+  });
+  st.sides.forEach((f) => {
+    const s = task.sec.sides.find((x) => x.f === f);
+    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side' });
+  });
+  fig.V.forEach((v) => pts.push({ F: v.F, name: v.name, kind: 'v' }));
+  st.pts.forEach((i) => pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: st.hl && st.hl.pts && st.hl.pts.includes(i) }));
+  return { segs, pts, fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+}
