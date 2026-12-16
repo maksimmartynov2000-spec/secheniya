@@ -40,7 +40,8 @@ const tp = (id) => prog().t[id] || { n: 0, ok: 0, st: 0, m: 0, ts: 0 };
 function progResult(id, res) {
   const r = Object.assign({}, tp(id));
   r.n++;
-  if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else r.st = 0;
+  // 'hint' — решено верно, но с подсказкой: в «решено» идёт, серию не меняет
+  if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else if (res === 'hint') r.ok++; else r.st = 0;
   r.ts = Date.now();
   prog().t[id] = r;
   progSave();

@@ -101,6 +101,42 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
   ok(N2 && G.inPlane(N2.P, t.sec.pl), 'параллельная дала вершину сечения на DD₁');
 }
 
+// ---------- без подсказки ----------
+{
+  const t = G.buildTask({ fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DB', t: '2/3' }, { kind: 'e', e: 'AB', t: '2/5' }, { kind: 'e', e: 'AC', t: '1/3' }] });
+  const c = new G.Cons(t.fig, t.given);
+  c.auto = false;
+  const id = (n) => c.pts.findIndex((p) => p.name === n);
+  const ei = (n) => t.fig.E.findIndex((e) => e.name === n);
+  const n0 = c.pts.length;
+  const r = c.line(id('K'), id('L'));
+  ok(r.ok && c.pts.length === n0, 'без подсказки: KL не даёт точки на продолжении DA');
+  ok(c.hinted() === false, 'без подсказки: задание не помечено как «с подсказкой»');
+  const da = ei('DA') >= 0 ? ei('DA') : ei('AD');
+  const e1 = c.line(id('D'), id('A'));
+  ok(e1.ok && e1.ext && c.lines[da].ext, 'без подсказки: прямая через D и A продлевает ребро');
+  ok(c.line(id('A'), id('D')).err === 'dup', 'продлённое ребро второй раз — «уже есть»');
+  const x = c.cross(r.line, da);
+  ok(x.ok && G.inPlane(c.pts[x.pt].P, t.sec.pl) && G.onLine(c.pts[x.pt].P, c.lines[da].p, c.lines[da].d), 'пересечение KL и DA отмечено нажатием и лежит в секущей плоскости');
+  ok(c.cross(r.line, da).err === 'have', 'повторное нажатие — точка уже есть');
+  // скрещивающиеся: KL (грань ABD) и ребро AC
+  const ac = ei('AC') >= 0 ? ei('AC') : ei('CA');
+  ok(c.cross(r.line, ac).err === 'skew', 'KL и AC скрещиваются — точки нет');
+  const m = c.line(id('M'), x.pt);
+  const fresh = c.lines[m.line].fresh;
+  ok(m.ok && fresh.length === 1 && c.pts[fresh[0]].planes.length === 2, 'MX без подсказки даёт одну точку — на ребре DC');
+  const keys = c.pts.map((p) => p.name + G.vkey(p.P)).join(';');
+  c.replay(c.acts);
+  ok(c.pts.map((p) => p.name + G.vkey(p.P)).join(';') === keys && c.lines[da].ext, 'без подсказки: повтор действий даёт то же построение');
+  c.auto = true;
+  ok(c.line(id('L'), id('M')).ok && c.hinted(), 'прямая с подсказкой помечает задание');
+  const tt = G.genTask('t2', 5);
+  const cc = new G.Cons(tt.fig, tt.given, G.frameOf(tt));
+  const L = cc.lines[cc.line(0, 1).line];
+  const sp = cc.span(L);
+  ok(sp && sp[0] < 0 && sp[1] > 1, 'длинная прямая занимает весь рисунок');
+}
+
 // ---------- случайные действия: все точки — настоящие пересечения ----------
 {
   const r = G.rngOf(99);
@@ -109,12 +145,21 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
     const T = r.pick(G.TYPES);
     const t = G.genTask(T.id, r.int(1, 1e6));
     const c = new G.Cons(t.fig, t.given);
+    const man = [];
     for (let k = 0; k < 7; k++) {
+      c.auto = r() < 0.6;
       const i = r.int(0, c.pts.length - 1), j = r.int(0, c.pts.length - 1);
       let res;
-      if (t.fig.par.length && r() < 0.3) res = c.par(r.int(0, c.pts.length - 1), i, j);
+      const before = c.pts.length;
+      if (!c.auto && r() < 0.3) res = c.cross(r.int(0, c.lines.length - 1), r.int(0, c.lines.length - 1));
+      else if (t.fig.par.length && r() < 0.3) res = c.par(r.int(0, c.pts.length - 1), i, j);
       else res = c.line(i, j);
       if (res.ok) lines++; else refused++;
+      // без подсказки прямая даёт точки только внутри рёбер
+      if (res.ok && !c.auto && res.line !== undefined && !res.ext) {
+        for (let p = before; p < c.pts.length; p++) if (!t.fig.E.some((e) => onSeg(c.pts[p].P, t.fig.V[e.a].P, t.fig.V[e.b].P))) okAll = false;
+      }
+      if (res.ok && res.pt !== undefined) man.push(res.pt);
     }
     // каждая проведённая прямая — в плоскости грани; каждая точка лежит на своих прямых;
     // у каждой пары прямых, которые пересекаются (и точка в пределах), — точка есть; у скрещивающихся — нет общей точки
@@ -124,7 +169,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
         const A = c.lines[a], B = c.lines[b];
         const X = G.lineX(A.p, A.d, B.p, B.d);
         const common = A.pts.filter((p) => B.pts.includes(p));
-        if (X && c.inRange(G.vf(X))) { if (!common.some((p) => G.veq(c.pts[p].P, X))) okAll = false; }
+        if (X && c.inRange(G.vf(X)) && !A.man && !B.man) { if (!common.some((p) => G.veq(c.pts[p].P, X))) okAll = false; }
         if (!X && common.length) okAll = false;
       }
     }
@@ -156,6 +201,59 @@ for (const T of G.TYPES) {
 {
   const a = G.genTask('b3', 12345), b = G.genTask('b3', 12345);
   ok(JSON.stringify(a.spec) === JSON.stringify(b.spec), 'задание повторяется по зерну');
+}
+
+function onSeg(P, a, b) {
+  if (!G.onLine(P, a, G.vsub(b, a))) return false;
+  const k = F(G.vdot(G.vsub(P, a), G.vsub(b, a))) / F(G.vdot(G.vsub(b, a), G.vsub(b, a)));
+  return k >= -1e-12 && k <= 1 + 1e-12;
+}
+// решение без подсказки: рёбра продлеваем сами, пересечения отмечаем нажатием
+function manualSolve(t) {
+  const { fig, given, sec, sol } = t;
+  const c = new G.Cons(fig, given, G.frameOf(t));
+  c.auto = false;
+  const need = (i) => {
+    let k = c.pts.findIndex((p) => G.veq(p.P, sol.pts[i].P));
+    if (k >= 0) return k;
+    const P = sol.pts[i].P;
+    const ei = fig.E.findIndex((e) => G.onLine(P, fig.V[e.a].P, G.vsub(fig.V[e.b].P, fig.V[e.a].P)));
+    if (ei < 0) return -1;
+    const e = c.line(fig.E[ei].a, fig.E[ei].b);
+    if (!e.ok && e.err !== 'dup') return -1;
+    const li = c.lines.findIndex((L) => L.kind !== 'e' && G.onLine(P, L.p, L.d));
+    if (li < 0) return -1;
+    const x = c.cross(li, ei);
+    if (!x.ok) return -1;
+    // точку видно: она на видимых участках обеих прямых
+    for (const L of [c.lines[li], c.lines[ei]]) {
+      const sp = c.span(L), tt = F(G.lineT(c.pts[x.pt].P, L.p, L.d));
+      if (!sp || tt < sp[0] - 1e-9 || tt > sp[1] + 1e-9) return -2;
+    }
+    return x.pt;
+  };
+  for (const m of sol.moves) {
+    let r;
+    if (m.how === 'thr') {
+      const a = need(m.a), b = need(m.b);
+      if (a === -2 || b === -2) return 'без подсказки: пересечение за пределами видимых прямых';
+      if (a < 0 || b < 0) return 'без подсказки: точки хода не получить';
+      r = c.line(a, b);
+    } else {
+      const sd = sec.sides.find((s) => s.f === m.ref);
+      const a = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.i].P)), b = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.j].P));
+      const tt = need(m.t);
+      if (a < 0 || b < 0 || tt < 0) return 'без подсказки: точки параллельного хода нет';
+      r = c.par(tt, a, b);
+    }
+    if (!r.ok) return 'без подсказки: ход не разрешён: ' + r.err;
+  }
+  const ids = sec.pts.map((p) => c.pts.findIndex((q) => G.veq(q.P, p.P)));
+  if (ids.some((i) => i < 0)) return 'без подсказки: не все вершины сечения на рисунке';
+  if (!c.check(ids, sec).ok) return 'без подсказки: проверка не принимает ответ';
+  if (c.hinted()) return 'без подсказки: задание помечено как с подсказкой';
+  if (c.pts.some((p) => !c.inRange(p.F))) return 'без подсказки: точка за пределами рисунка';
+  return '';
 }
 
 function checkTask(t, T) {
@@ -196,6 +294,8 @@ function checkTask(t, T) {
   }
   const ids = sec.pts.map((p) => c.pts.findIndex((q) => G.veq(q.P, p.P)));
   if (ids.some((i) => i < 0)) return 'после решения не все вершины на рисунке';
+  const mErr = manualSolve(t);
+  if (mErr) return mErr;
   if (!c.check(ids, sec).ok) return 'проверка не принимает верный ответ';
   if (!c.check(ids.slice().reverse(), sec).ok) return 'проверка не принимает обход в другую сторону';
   if (!c.check(ids.slice(1).concat(ids[0]), sec).ok) return 'проверка не принимает начало с другой вершины';
