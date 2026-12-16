@@ -2,406 +2,2254 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-11-22·8c426d7d">
+<meta name="app-build" content="2026-12-16·a718162b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Приложение">
+<meta name="apple-mobile-web-app-title" content="Сечения">
+<meta name="application-name" content="Сечения">
 <meta name="format-detection" content="telephone=no">
-<title>Приложение</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Сечения</title>
 <!--
-  Шаблон небольшого веб-приложения. Всё в одном файле, без внешних библиотек.
+  «Сечения» — тренажёр: сечения многогранников по трём точкам (10 класс).
+  Этот файл собран из исходников в src/ командой python3 tools/build.py — руками его не править.
   Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
-  а приложение сравнивает её со свежим index.html на сайте и обновляется само (блок «Самообновление» ниже).
+  а приложение сравнивает её со свежим index.html на сайте и обновляется само.
 -->
+<script>try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-  :root {
-    --bg: #f2f2f7;
-    --card: #ffffff;
-    --text: #1c1c1e;
-    --muted: #6c6c70;
-    --line: #d8d8de;
-    --accent: #1f8a4c;
-    --accent-text: #ffffff;
-    --field: #ffffff;
-    --shadow: 0 1px 3px rgba(0, 0, 0, .06), 0 4px 16px rgba(0, 0, 0, .04);
-    --radius: 18px;
-    --gap: 20px;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #000000;
-      --card: #1c1c1e;
-      --text: #f2f2f7;
-      --muted: #a1a1a8;
-      --line: #38383c;
-      --accent: #30c26a;
-      --accent-text: #00210d;
-      --field: #2c2c2e;
-      --shadow: none;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --text: #f2f2f7;
-    --muted: #a1a1a8;
-    --line: #38383c;
-    --accent: #30c26a;
-    --accent-text: #00210d;
-    --field: #2c2c2e;
-    --shadow: none;
+/* «Сечения»: чертёж в тетради — белый лист в клетку, линии графитом, построения синим, сечение красным. */
+:root {
+  --paper: #fafaf7;
+  --grid: rgba(48, 92, 170, .075);
+  --card: #ffffff;
+  --ink: #1d2026;
+  --ink-h: #5d636d;
+  --muted: #646a74;
+  --line: #dadde3;
+  --blue: #2457c5;
+  --blue-t: rgba(36, 87, 197, .12);
+  --red: #d2381f;
+  --red-fill: rgba(226, 74, 44, .2);
+  --hl: #e27600;
+  --on: #ffffff;
+  --ok: #18753f;
+  --ok-bg: #e8f5ec;
+  --bad: #b3261e;
+  --bad-bg: #fcebe9;
+  --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 6px 20px rgba(20, 30, 50, .05);
+  --bar-h: 56px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14161a; --grid: rgba(150, 180, 255, .065); --card: #1c1f25; --ink: #e8eaee; --ink-h: #a3a9b3; --muted: #9aa1ac; --line: #30343c;
+    --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --on: #0f1420;
+    --ok: #74d49e; --ok-bg: #16281e; --bad: #ff8d84; --bad-bg: #2e1817; --shadow: none;
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --paper: #14161a; --grid: rgba(150, 180, 255, .065); --card: #1c1f25; --ink: #e8eaee; --ink-h: #a3a9b3; --muted: #9aa1ac; --line: #30343c;
+  --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --on: #0f1420;
+  --ok: #74d49e; --ok-bg: #16281e; --bad: #ff8d84; --bad-bg: #2e1817; --shadow: none;
+  color-scheme: dark;
+}
 
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
-    -webkit-tap-highlight-color: transparent;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    min-height: 100vh;
-    min-height: 100dvh;
-  }
-  main {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 28px 20px 48px;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  h1 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
-  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 12px; }
-  p { margin: 0 0 14px; }
-  p:last-child { margin-bottom: 0; }
-  .muted { color: var(--muted); }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--paper); }
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+  font: 19px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body.noscroll { overflow: hidden; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+h1, h2, h3, p { margin: 0; }
+svg { flex-shrink: 0; }
 
-  .card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 24px;
-    margin-bottom: var(--gap);
-  }
+/* ---------- верхняя строка ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px;
+  min-height: calc(var(--bar-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.bar:not(.home) { grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr); }
+@media (max-width: 520px) {
+  .bar:not(.home) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .back span { display: none; }
+}
+.bar .bt { font-size: 18px; font-weight: 650; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
+.bar.home { grid-template-columns: 1fr auto; padding-left: max(20px, env(safe-area-inset-left)); }
+.brand h1 { font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+.back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 0 8px 0 2px;
+  border: 0; background: transparent; color: var(--blue); font-size: 17px; max-width: 100%; overflow: hidden;
+}
+.back span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back svg, .ib svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ib {
+  justify-self: end; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink);
+}
+.ib.x { border: 0; background: transparent; font-size: 20px; color: var(--muted); }
 
-  button, input, textarea, select { font: inherit; color: inherit; }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 52px;
-    padding: 12px 24px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--accent);
-    color: var(--accent-text);
-    font-weight: 600;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .btn:active { opacity: .75; }
-  .btn.ghost { background: transparent; color: var(--accent); padding: 12px 14px; }
-  .btn.wide { width: 100%; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 20px max(20px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.lead { color: var(--muted); margin: 4px 0 20px; max-width: 36em; }
+.sub { color: var(--muted); margin-bottom: 8px; }
+.note { color: var(--muted); font-size: 16px; margin-top: 18px; }
 
-  .theme {
-    display: inline-flex;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 3px;
-    flex-shrink: 0;
-  }
-  .theme button {
-    border: 0;
-    background: transparent;
-    min-width: 44px;
-    min-height: 40px;
-    border-radius: 9px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-  }
-  .theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .theme svg .fill { fill: currentColor; stroke: none; }
-  .theme button[aria-pressed="true"] { color: var(--text); }
-  .theme button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+/* ---------- плитки ---------- */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tile {
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 2px;
+  padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); min-width: 0;
+}
+.tile:active { transform: scale(.985); }
+.tpic { position: relative; height: 150px; margin: 0 -4px 6px; pointer-events: none; }
+.tpic .lb, .tpic .pt.v { display: none; }
+.tpic .pic .edge { stroke-width: 1.7; }
+.tpic .pic .edge.hid, .tpic .pic .ln, .tpic .pic .ext { stroke-width: 1.2; }
+.tpic .pic .side { stroke-width: 2.4; }
+.tpic .pic .pt { transform-box: fill-box; transform-origin: center; transform: scale(.65); }
+.tt { font-size: clamp(15px, 4vw, 20px); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; -webkit-hyphens: auto; hyphens: auto; }
+.ts { font-size: 15px; color: var(--muted); }
+@media (min-width: 1000px) { .v-home .wrap { max-width: 1100px; } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 700px) { .tpic { height: 210px; } }
+@media (max-width: 370px) { .tpic { height: 120px; } }
 
-  label { display: block; font-weight: 600; margin-bottom: 8px; }
-  textarea, input[type="text"] {
-    display: block;
-    width: 100%;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px 16px;
-    font-size: 19px; /* не меньше 16px — иначе iPhone приближает поле при вводе */
-    outline: none;
-  }
-  textarea { min-height: 140px; resize: vertical; }
-  textarea:focus, input:focus { border-color: var(--accent); }
+/* ---------- списки ---------- */
+.lvl { font-size: 16px; font-weight: 600; color: var(--muted); margin: 24px 4px 8px; }
+.list { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: var(--shadow); }
+.row {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 16px;
+  border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left;
+}
+.row:first-child { border-top: 0; }
+.row:active { background: var(--blue-t); }
+.rn { font-weight: 550; min-width: 0; }
+.rs { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; font-size: 15px; color: var(--muted); }
+.rs small { font-size: 15px; }
+.mast { color: var(--ok); font-weight: 600; }
+.dots { color: var(--blue); letter-spacing: 2px; font-size: 16px; }
 
-  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
-  .btn.big { font-size: 32px; font-weight: 500; min-width: 64px; padding: 6px 16px; }
-  .counter { font-size: 56px; font-weight: 700; line-height: 1; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+/* ---------- задание ---------- */
+.task { display: block; }
+.stagebox { position: relative; height: min(58vh, 96vw, 680px); min-height: 280px; }
+.stage .pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stage.free .pic { cursor: grab; }
+.b3d {
+  position: absolute; top: 10px; right: 10px; min-width: 60px; height: 44px; padding: 0 14px; border-radius: 22px;
+  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2;
+}
+.b3d[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
+.panel { padding: 8px max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-width: 760px; margin: 0 auto; }
+.cond { padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.ct { font-weight: 600; }
+.cg { font-size: 17px; color: var(--ink-h); margin-top: 4px; }
+.msg { font-size: 17px; line-height: 1.4; min-height: 3em; margin: 12px 2px; color: var(--muted); }
+.msg.err { color: var(--bad); }
+.msg.ok { color: var(--ok); }
 
-  footer { text-align: center; font-size: 15px; color: var(--muted); margin-top: 32px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--line); }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg.three.tool { grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr) minmax(0, .85fr); }
+.seg button {
+  min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 16px; font-weight: 550; padding: 4px 6px; min-width: 0;
+}
+@media (max-width: 430px), (max-height: 500px) { .seg.three button { font-size: 15px; padding: 4px 2px; } }
+.seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .16); color: var(--blue); }
 
-  /* плашка «Вышла новая версия» */
-  #updbar {
-    position: fixed;
-    left: 50%;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    width: min(560px, calc(100% - 32px));
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 12px 12px 20px;
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
-    z-index: 100;
-  }
-  #updbar span { flex: 1; line-height: 1.3; }
-  #updbar small { display: block; color: var(--muted); font-size: 15px; }
-  #updbar .btn { min-height: 46px; padding: 10px 18px; }
-  #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 18px;
+  border: 1.5px solid var(--blue); border-radius: 13px; background: var(--blue); color: var(--on); font-size: 17px; font-weight: 600; text-align: center; line-height: 1.25;
+}
+.btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.btn.sec { background: var(--card); color: var(--ink); border-color: var(--line); }
+.btn.ghost { background: transparent; color: var(--blue); border-color: transparent; }
+.btn.wide { width: 100%; margin-top: 10px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:active:not(:disabled) { opacity: .8; }
+.btn.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
 
-  #toast {
-    position: fixed;
-    left: 50%;
-    top: calc(16px + env(safe-area-inset-top));
-    transform: translateX(-50%);
-    max-width: calc(100% - 32px);
-    padding: 12px 20px;
-    border-radius: 14px;
-    background: var(--text);
-    color: var(--bg);
-    font-size: 17px;
-    z-index: 101;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .25s;
-  }
-  #toast.on { opacity: 1; }
+.res { padding: 14px 16px; border-radius: 14px; margin: 6px 0 8px; background: var(--card); border: 1px solid var(--line); }
+.res.ok { background: var(--ok-bg); border-color: transparent; color: var(--ink); }
+.res.ok b { color: var(--ok); }
+.res.bad { background: var(--bad-bg); border-color: transparent; }
+.res.bad b { color: var(--bad); }
+.small { font-size: 16px; color: var(--muted); margin-top: 4px; }
+.steps { padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-top: 8px; box-shadow: var(--shadow); }
+.sh { font-size: 15px; font-weight: 600; color: var(--muted); }
+.stx { margin-top: 6px; font-size: 18px; line-height: 1.45; min-height: 4.4em; }
+.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 
-  @media (min-width: 700px) {
-    main { padding-top: 48px; }
-    h1 { font-size: 40px; }
-    .card { padding: 32px; }
-  }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* широкие экраны: рисунок слева, панель справа */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  .task { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 420px); height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top)); }
+  .stagebox { height: auto; min-height: 0; }
+  .panel { overflow-y: auto; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 70%, transparent); padding-top: 6px; max-width: none; margin: 0; }
+}
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .cond { padding: 8px 0 10px; margin-bottom: 8px; }
+  .msg { min-height: 0; margin: 8px 2px; }
+  .btn { min-height: 46px; }
+}
+@media (min-width: 700px) and (max-aspect-ratio: 5/4) {
+  .stagebox { height: min(56vh, 760px); }
+}
+
+/* ---------- учебник ---------- */
+.lesson .lh { font-size: 26px; line-height: 1.25; margin: 4px 0 14px; }
+.ltext p { margin: 0 0 12px; }
+.ldemo-h { color: var(--muted); font-size: 17px; }
+.ldemo { margin: 8px 0 4px; }
+.ldemo .stagebox { height: min(50vh, 92vw, 560px); border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--card) 40%, transparent); }
+.lend { margin-top: 12px; }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .lesson.has-demo { max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
+  .lesson.has-demo .ldemo { position: sticky; top: calc(var(--bar-h) + env(safe-area-inset-top) + 12px); grid-row: 1 / span 2; grid-column: 2; margin: 0; }
+  .lesson.has-demo .ldemo .stagebox { height: min(56vh, 600px); }
+  .lesson.has-demo .lend { grid-column: 1; }
+}
+
+/* ---------- рисунок ---------- */
+.pic .face { fill: var(--blue); }
+.pic .secfill { fill: var(--red-fill); }
+.pic line { stroke-linecap: round; fill: none; }
+.pic .edge { stroke: var(--ink); stroke-width: 2.2; }
+.pic .edge.hid { stroke: var(--ink-h); stroke-width: 1.5; stroke-dasharray: 7 6; stroke-linecap: butt; }
+.pic .ext { stroke: var(--ink-h); stroke-width: 1.3; }
+.pic .ext.hid { stroke-dasharray: 5 5; stroke-linecap: butt; }
+.pic .ln { stroke: var(--blue); stroke-width: 1.9; }
+.pic .ln.hid { stroke-width: 1.5; stroke-dasharray: 6 5; stroke-linecap: butt; }
+.pic .ln.hl, .pic .ext.hl { stroke: var(--hl); stroke-width: 3; }
+.pic .ln.hl.hid, .pic .ext.hl.hid { stroke-width: 2.2; }
+.pic .side { stroke: var(--red); stroke-width: 3.4; }
+.pic .side.hid { stroke-width: 2.4; stroke-dasharray: 8 6; stroke-linecap: butt; }
+.pic .pick { fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 2 7; stroke-linecap: round; stroke-linejoin: round; }
+.pic .pt.v { fill: var(--ink); }
+.pic .pt.g { fill: var(--red); }
+.pic .pt.a { fill: var(--blue); }
+.pic .pt.hl { fill: var(--hl); }
+.pic .sel { fill: var(--blue-t); stroke: var(--blue); stroke-width: 2; }
+.pic .halo { fill: none; stroke: var(--hl); stroke-width: 2.5; }
+.pic .lb, .pic .num {
+  font: 600 18px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4.5px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central;
+}
+.pic .lb.g { fill: var(--red); }
+.pic .lb.a { fill: var(--blue); }
+.pic .lb.hl { fill: var(--hl); }
+.pic .num { font-size: 15px; font-weight: 700; fill: var(--red); }
+
+/* ---------- окно ---------- */
+#veil { position: fixed; inset: 0; background: rgba(10, 14, 22, .4); z-index: 40; }
+#sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+  background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 40px rgba(0, 0, 0, .2);
+  padding: 6px max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+@media (min-width: 700px) {
+  #sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 560px; border-radius: 22px; padding: 8px 28px 28px; }
+}
+.shead { display: flex; align-items: center; justify-content: space-between; min-height: 56px; position: sticky; top: -6px; background: var(--card); z-index: 1; }
+.shead h2 { font-size: 24px; }
+#sheet h3 { font-size: 18px; margin: 20px 0 8px; }
+.pline { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.pline span:last-child { color: var(--muted); text-align: right; }
+.code {
+  display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+  font: 16px/1.4 ui-monospace, "SF Mono", Menlo, monospace; word-break: break-all; resize: vertical; outline: none;
+}
+.code:focus { border-color: var(--blue); }
+.diff { margin: 8px 0; padding-left: 20px; font-size: 17px; }
+.ver { margin-top: 22px; font-size: 15px; color: var(--muted); }
+.lnk { border: 0; background: none; color: var(--blue); padding: 0; min-height: 44px; font-size: 15px; text-decoration: underline; }
+
+#toast {
+  position: fixed; left: 50%; top: calc(var(--bar-h) + 10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 32px);
+  padding: 12px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 17px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+#toast.on { opacity: 1; }
+#updbar {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 32px));
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); z-index: 50;
+}
+#updbar span { flex: 1; line-height: 1.3; }
+#updbar small { display: block; color: var(--muted); font-size: 15px; }
+#updbar .btn { min-height: 46px; }
+#updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Приложение</h1>
-    <div class="theme" role="group" aria-label="Тема">
-      <button type="button" data-theme-set="auto" title="Как в системе" aria-label="Как в системе"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
-      <button type="button" data-theme-set="light" title="Светлая" aria-label="Светлая"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
-      <button type="button" data-theme-set="dark" title="Тёмная" aria-label="Тёмная"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
-    </div>
-  </header>
-
-  <section class="card">
-    <h2>Здравствуйте!</h2>
-    <p>Это стартовое приложение из шаблона. Замените этот текст и примеры ниже на своё.</p>
-    <p class="muted">Добавьте на экран «Домой»: «Поделиться» → «На экран „Домой“».</p>
-  </section>
-
-  <section class="card">
-    <h2>Счётчик</h2>
-    <div class="row">
-      <button type="button" class="btn big" id="minus" aria-label="Меньше">−</button>
-      <div class="counter" id="count" aria-live="polite">0</div>
-      <button type="button" class="btn big" id="plus" aria-label="Больше">+</button>
-      <button type="button" class="btn ghost" id="reset">Сбросить</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Заметка</h2>
-    <label for="note">Сохраняется на этом устройстве</label>
-    <textarea id="note" placeholder="Напишите что-нибудь…"></textarea>
-    <p class="muted" style="margin-top:12px">Пока вы печатаете, приложение не обновится само — покажет кнопку «Обновить».</p>
-  </section>
-
-  <footer>Версия <span id="ver"></span> · <button type="button" class="btn ghost" id="checkupd" style="min-height:44px;font-size:15px;padding:6px 10px">проверить обновление</button></footer>
-</main>
+<div id="app"></div>
+<div id="veil" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Прогресс" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
-
 <script>
-(() => {
-  'use strict';
+'use strict';
+// ===== 00-q.js =====
+// ===== Точная арифметика =====
+// Все построения считаются в рациональных числах на BigInt, без погрешностей:
+// «лежит ли точка в плоскости», «пересекаются ли прямые или скрещиваются» решается точно.
+// Плавающая запятая — только для рисунка.
 
-  // ---------- хранилище: localStorage может быть недоступен (частный режим) — тогда просто не сохраняем ----------
-  const APP_KEY = 'app-' + location.pathname.replace(/[^a-z0-9]+/gi, '-'); // у каждого приложения на github.io свой ключ
-  const store = {
-    get(k, def) { try { const v = localStorage.getItem(APP_KEY + ':' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set(k, v) { try { localStorage.setItem(APP_KEY + ':' + k, JSON.stringify(v)); } catch (e) { /* нет хранилища */ } }
+function bgcd(a, b) {
+  if (a < 0n) a = -a;
+  if (b < 0n) b = -b;
+  while (b) { const t = a % b; a = b; b = t; }
+  return a;
+}
+function Q(n, d) {
+  n = BigInt(n);
+  d = d === undefined ? 1n : BigInt(d);
+  if (d === 0n) throw new Error('деление на ноль');
+  if (d < 0n) { n = -n; d = -d; }
+  const g = bgcd(n, d);
+  if (g > 1n) { n /= g; d /= g; }
+  return { n, d };
+}
+const Q0 = Q(0), Q1 = Q(1);
+const qadd = (a, b) => (a.d === b.d ? Q(a.n + b.n, a.d) : Q(a.n * b.d + b.n * a.d, a.d * b.d));
+const qsub = (a, b) => (a.d === b.d ? Q(a.n - b.n, a.d) : Q(a.n * b.d - b.n * a.d, a.d * b.d));
+const qmul = (a, b) => Q(a.n * b.n, a.d * b.d);
+const qdiv = (a, b) => { if (b.n === 0n) throw new Error('деление на ноль'); return Q(a.n * b.d, a.d * b.n); };
+const qneg = (a) => ({ n: -a.n, d: a.d });
+const qsgn = (a) => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
+const qeq = (a, b) => a.n === b.n && a.d === b.d;
+const qcmp = (a, b) => qsgn(qsub(a, b));
+const qf = (a) => Number(a.n) / Number(a.d);
+// «2/3», «-1/2», «4» или число-целое
+function qp(x) {
+  if (typeof x === 'object') return x;
+  if (typeof x === 'number') { if (!Number.isInteger(x)) throw new Error('нужна дробь строкой: ' + x); return Q(x); }
+  const m = String(x).trim().match(/^(-?\d+)(?:\/(\d+))?$/);
+  if (!m) throw new Error('не дробь: ' + x);
+  return Q(m[1], m[2] || 1);
+}
+const qs = (a) => (a.d === 1n ? String(a.n) : a.n + '/' + a.d);
+
+// векторы — массивы из трёх Q
+const V3 = (x, y, z) => [qp(x), qp(y), qp(z)];
+const vadd = (a, b) => [qadd(a[0], b[0]), qadd(a[1], b[1]), qadd(a[2], b[2])];
+const vsub = (a, b) => [qsub(a[0], b[0]), qsub(a[1], b[1]), qsub(a[2], b[2])];
+const vmul = (a, k) => [qmul(a[0], k), qmul(a[1], k), qmul(a[2], k)];
+const vdot = (a, b) => qadd(qadd(qmul(a[0], b[0]), qmul(a[1], b[1])), qmul(a[2], b[2]));
+const vcross = (a, b) => [
+  qsub(qmul(a[1], b[2]), qmul(a[2], b[1])),
+  qsub(qmul(a[2], b[0]), qmul(a[0], b[2])),
+  qsub(qmul(a[0], b[1]), qmul(a[1], b[0])),
+];
+const vzero = (a) => a[0].n === 0n && a[1].n === 0n && a[2].n === 0n;
+const veq = (a, b) => qeq(a[0], b[0]) && qeq(a[1], b[1]) && qeq(a[2], b[2]);
+const vf = (a) => [qf(a[0]), qf(a[1]), qf(a[2])];
+const vkey = (a) => a.map(qs).join(',');
+// точка на отрезке/прямой: a + (b − a)·t
+const vlerp = (a, b, t) => vadd(a, vmul(vsub(b, a), qp(t)));
+
+// пересечение прямых p1 + s·d1 и p2 + t·d2: точка или null (параллельны, совпадают или скрещиваются)
+function lineX(p1, d1, p2, d2) {
+  const c = vcross(d1, d2);
+  if (vzero(c)) return null;
+  const w = vsub(p2, p1);
+  if (qsgn(vdot(w, c)) !== 0) return null; // не в одной плоскости — скрещиваются
+  const s = qdiv(vdot(vcross(w, d2), c), vdot(c, c));
+  return vadd(p1, vmul(d1, s));
+}
+// лежит ли точка P на прямой p + t·d
+const onLine = (P, p, d) => vzero(vcross(vsub(P, p), d));
+// плоскость {n, c}: n·x = c
+const planeOf = (a, b, c) => { const n = vcross(vsub(b, a), vsub(c, a)); return { n, c: vdot(n, a) }; };
+const inPlane = (P, pl) => qeq(vdot(pl.n, P), pl.c);
+// параметр точки P на прямой p + t·d (P лежит на прямой)
+function lineT(P, p, d) {
+  const w = vsub(P, p);
+  return qdiv(vdot(w, d), vdot(d, d));
+}
+
+// мелкая плавающая геометрия для рисунка
+const fsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const fadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const fmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const fdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const flen = (a) => Math.sqrt(fdot(a, a));
+
+// случайные числа по зерну
+function rngOf(seed) {
+  let s = seed >>> 0;
+  const r = () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  r.int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  r.pick = (arr) => arr[Math.floor(r() * arr.length)];
+  r.shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  return r;
+}
 
-  const $ = (s) => document.querySelector(s);
-  let toastTm = 0;
-  function toast(text, ms) {
-    const el = $('#toast');
-    el.textContent = text;
-    el.classList.add('on');
-    clearTimeout(toastTm);
-    toastTm = setTimeout(() => el.classList.remove('on'), ms || 2400);
-  }
+// ===== 05-fig.js =====
+// ===== Фигуры =====
+// Вершины — целые координаты: x вправо, y вверх, z к зрителю. Имена как в учебнике (A₁ пишется «A1»).
+// Рёбра и грани задаются строками имён: 'AA1' — ребро AA₁, 'ABB1A1' — грань ABB₁A₁.
 
-  // ---------- тема: как в системе / светлая / тёмная ----------
-  function applyTheme(t) {
-    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-    else delete document.documentElement.dataset.theme;
-    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === (t || 'auto'))));
-  }
-  applyTheme(store.get('theme', 'auto'));
-  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
-    store.set('theme', b.dataset.themeSet);
-    applyTheme(b.dataset.themeSet);
-  }));
+const nm = (id) => String(id).replace(/([A-Z])1/g, '$1₁'); // 'A1B1' → 'A₁B₁'
+const ids = (s) => s.match(/[A-Z]1?/g);
 
-  // ---------- пример: счётчик ----------
-  let count = store.get('count', 0);
-  const showCount = () => { $('#count').textContent = count; store.set('count', count); };
-  $('#plus').addEventListener('click', () => { count++; showCount(); });
-  $('#minus').addEventListener('click', () => { count--; showCount(); });
-  $('#reset').addEventListener('click', () => { count = 0; showCount(); });
-  showCount();
+const FIG_DEF = {
+  tet: {
+    title: 'Треугольная пирамида', short: 'Пирамида', of: 'пирамиды', name: 'DABC',
+    verts: () => ({ A: [0, 0, 3], B: [5, 0, 7], C: [9, 0, 2], D: [4, 7, 3] }),
+    edges: ['AB', 'BC', 'AC', 'DA', 'DB', 'DC'],
+    faces: ['ABC', 'ABD', 'BCD', 'ACD'],
+    view: { yaw: 0.3, pitch: 0.22 },
+  },
+  box: {
+    title: 'Прямоугольный параллелепипед', short: 'Параллелепипед', of: 'параллелепипеда', name: 'ABCDA1B1C1D1',
+    verts: (d) => ({
+      A: [0, 0, d.d], B: [d.w, 0, d.d], C: [d.w, 0, 0], D: [0, 0, 0],
+      A1: [0, d.h, d.d], B1: [d.w, d.h, d.d], C1: [d.w, d.h, 0], D1: [0, d.h, 0],
+    }),
+    edges: ['AB', 'BC', 'CD', 'AD', 'A1B1', 'B1C1', 'C1D1', 'A1D1', 'AA1', 'BB1', 'CC1', 'DD1'],
+    faces: ['ABCD', 'A1B1C1D1', 'ABB1A1', 'BCC1B1', 'CDD1C1', 'ADD1A1'],
+    view: { yaw: 0.5, pitch: 0.3 },
+  },
+  pri: {
+    title: 'Треугольная призма', short: 'Призма', of: 'призмы', name: 'ABCA1B1C1',
+    verts: (d) => ({
+      A: [0, 0, 3], B: [4, 0, 7], C: [8, 0, 2],
+      A1: [0, d.h, 3], B1: [4, d.h, 7], C1: [8, d.h, 2],
+    }),
+    edges: ['AB', 'BC', 'AC', 'A1B1', 'B1C1', 'A1C1', 'AA1', 'BB1', 'CC1'],
+    faces: ['ABC', 'A1B1C1', 'ABB1A1', 'BCC1B1', 'ACC1A1'],
+    view: { yaw: 0.3, pitch: 0.3 },
+  },
+  pyr: {
+    title: 'Правильная четырёхугольная пирамида', short: 'Четырёхугольная пирамида', of: 'пирамиды', name: 'SABCD',
+    verts: (d) => ({ A: [0, 0, 6], B: [6, 0, 6], C: [6, 0, 0], D: [0, 0, 0], S: [3, d.h, 3] }),
+    edges: ['AB', 'BC', 'CD', 'AD', 'SA', 'SB', 'SC', 'SD'],
+    faces: ['ABCD', 'SAB', 'SBC', 'SCD', 'SAD'],
+    view: { yaw: 0.45, pitch: 0.28 },
+  },
+};
 
-  // ---------- пример: заметка (сохраняется при каждом вводе) ----------
-  const note = $('#note');
-  note.value = store.get('note', '');
-  note.addEventListener('input', () => store.set('note', note.value));
-
-  // ---------- самообновление ----------
-  // В начале index.html лежит метка сборки <meta name="app-build">, её ставит tools/stamp.py.
-  // При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html (несколько КБ)
-  // и сравниваем метки. Нашлась новая сборка: если человек ничем не занят — перезагружаемся сразу,
-  // если занят (см. isBusy) — показываем плашку «Обновить».
-  const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
-  const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-  const UPD_KEY = APP_KEY + ':upd';
-  let updNew = null, updAt = 0, updBusy = false, updGoing = false;
-  $('#ver').textContent = BUILD || '—';
-
-  // «Посреди работы»: курсор в поле ввода или приложение само сказало, что занято.
-  // В своём приложении добавьте сюда свои условия (идёт тест, открыто окно, не сохранена форма…).
-  window.appBusy = window.appBusy || (() => false);
-  function isBusy() {
-    const a = document.activeElement;
-    if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
-    try { return !!window.appBusy(); } catch (e) { return false; }
-  }
-
-  const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
-  const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
-
-  async function updCheck(force) {
-    if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
-    updBusy = true; updAt = Date.now();
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    const tm = setTimeout(() => ctl && ctl.abort(), 9000);
-    let found = null;
-    try {
-      // ?upd=время — чтобы не получить старую копию из кэша браузера или GitHub Pages
-      const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
-      let txt = '';
-      if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
-        const rd = r.body.getReader(), dec = new TextDecoder();
-        while (txt.length < 16384) {
-          const x = await rd.read();
-          if (x.done) break;
-          txt += dec.decode(x.value, { stream: true });
-          if (/name="app-build" content="[^"]*"/.test(txt)) break;
-        }
-        try { rd.cancel(); } catch (e) { /* уже закрыт */ }
-      } else txt = (await r.text()).slice(0, 16384);
-      const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-      if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
-    } catch (e) { /* нет связи — проверим в следующий раз */ }
-    clearTimeout(tm); updBusy = false;
-    return found;
-  }
-
-  function updTick() {
-    if (!updNew || updGoing) return;
-    const tried = updGet();
-    // защита от петли: если уже дважды за 10 минут пытались обновиться до этой сборки — только плашка
-    const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-    if (isBusy() || looping) updBar(true); else updGo();
-  }
-
-  function updGo() {
-    if (!updNew || updGoing) return;
-    updGoing = true;
-    const tried = updGet();
-    updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
-    toast('Обновляю приложение…', 2000);
-    setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
-  }
-
-  function updBar(on) {
-    let el = document.getElementById('updbar');
-    if (!on) { if (el) el.remove(); return; }
-    if (el) return;
-    el = document.createElement('div');
-    el.id = 'updbar';
-    el.setAttribute('role', 'status');
-    el.innerHTML = '<span><b>Вышла новая версия</b><small>Обновление займёт пару секунд</small></span>'
-      + '<button type="button" class="btn" data-upd="go">Обновить</button>'
-      + '<button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-upd]');
-      if (!b) return;
-      if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
-    });
-    document.body.appendChild(el);
-  }
-
-  $('#checkupd').addEventListener('click', async () => {
-    if (!UPD_ON) { toast('Проверка работает только на сайте'); return; }
-    toast('Проверяю…', 1200);
-    const f = await updCheck(true);
-    if (!f) toast('Это последняя версия');
+// Собрать фигуру: точные вершины, рёбра, грани с внешними нормалями, пары параллельных граней.
+function makeFig(kind, dims) {
+  const def = FIG_DEF[kind];
+  dims = dims || {};
+  const vv = def.verts(dims);
+  const V = Object.keys(vv).map((id) => ({ id, name: nm(id), P: V3(...vv[id]), F: vv[id].slice() }));
+  const vi = {};
+  V.forEach((v, i) => { vi[v.id] = i; });
+  const E = def.edges.map((s) => { const [a, b] = ids(s); return { a: vi[a], b: vi[b], name: nm(s), faces: [] }; });
+  let cen = V3(0, 0, 0);
+  V.forEach((v) => { cen = vadd(cen, v.P); });
+  cen = vmul(cen, Q(1, V.length));
+  const Fc = def.faces.map((s, fi) => {
+    const vs = ids(s).map((x) => vi[x]);
+    let pl = planeOf(V[vs[0]].P, V[vs[1]].P, V[vs[2]].P);
+    vs.forEach((k) => { if (!inPlane(V[k].P, pl)) throw new Error('грань не плоская: ' + s); });
+    if (qcmp(vdot(pl.n, cen), pl.c) > 0) pl = { n: vmul(pl.n, Q(-1)), c: qneg(pl.c) };
+    const nf = vf(pl.n), len = flen(nf);
+    const edges = [];
+    E.forEach((e, ei) => { if (vs.includes(e.a) && vs.includes(e.b)) { edges.push(ei); e.faces.push(fi); } });
+    return { vs, name: nm(s), pl, nf: fmul(nf, 1 / len), cf: qf(pl.c) / len, edges };
   });
+  E.forEach((e) => { if (e.faces.length !== 2) throw new Error('ребро не на двух гранях: ' + e.name); });
+  // выпуклость: все вершины по одну сторону каждой грани
+  Fc.forEach((f) => V.forEach((v) => { if (qcmp(vdot(f.pl.n, v.P), f.pl.c) > 0) throw new Error('фигура не выпуклая'); }));
+  const par = [];
+  Fc.forEach((f, i) => Fc.forEach((g, j) => { if (i < j && vzero(vcross(f.pl.n, g.pl.n))) par.push([i, j]); }));
+  const cf = vf(cen);
+  const R = Math.max(...V.map((v) => flen(fsub(v.F, cf))));
+  return { kind, def, dims, V, E, F: Fc, par, cen, cf, R, name: nm(def.name) };
+}
 
+// грани (номера), в плоскостях которых лежит точка — точно
+const planesOf = (fig, P) => fig.F.map((f, i) => (inPlane(P, f.pl) ? i : -1)).filter((i) => i >= 0);
+// точка внутри фигуры или на её поверхности — точно
+const insideFig = (fig, P) => fig.F.every((f) => qcmp(vdot(f.pl.n, P), f.pl.c) <= 0);
+// грани, параллельные грани fi
+const parOf = (fig, fi) => fig.par.filter((p) => p.includes(fi)).map((p) => (p[0] === fi ? p[1] : p[0]));
+const edgeName = (fig, ei) => fig.E[ei].name;
+
+// ===== Вид: параллельная (ортогональная) проекция, поворот вокруг вертикали (yaw) и наклон (pitch) =====
+function viewOf(yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const c = [cp * sy, sp, cp * cy];          // направление к зрителю
+  const r = [cy, 0, -sy];                    // вправо на экране
+  const u = [-sp * sy, cp, -sp * cy];        // вверх на экране
+  return { yaw, pitch, c, r, u, p: (F) => [fdot(F, r), -fdot(F, u), fdot(F, c)] };
+}
+
+// ===== 10-cons.js =====
+// ===== Сечение и построение =====
+
+// Сечение фигуры плоскостью через точки A, B, C — точно.
+// Возвращает {pl, pts: [{P, e}] по порядку обхода, sides: [{f, i, j}]} или {bad: 'line' | 'vertex' | 'empty'}.
+// 'vertex' — плоскость проходит через вершину фигуры (такие задания не даём: вершины сечения — только внутри рёбер).
+function sectionOf(fig, A, B, C) {
+  const pl = planeOf(A, B, C);
+  if (vzero(pl.n)) return { bad: 'line' };
+  const s = fig.V.map((v) => qcmp(vdot(pl.n, v.P), pl.c));
+  if (s.includes(0)) return { bad: 'vertex' };
+  if (s.every((x) => x > 0) || s.every((x) => x < 0)) return { bad: 'empty' };
+  const X = {};
+  fig.E.forEach((e, ei) => {
+    if (s[e.a] === s[e.b]) return;
+    const a = fig.V[e.a].P, b = fig.V[e.b].P;
+    const t = qdiv(qsub(pl.c, vdot(pl.n, a)), vdot(pl.n, vsub(b, a)));
+    X[ei] = vadd(a, vmul(vsub(b, a), t));
+  });
+  const sd = [];
+  fig.F.forEach((f, fi) => {
+    const cr = f.edges.filter((ei) => X[ei]);
+    if (cr.length === 2) sd.push({ f: fi, e: cr });
+    else if (cr.length) throw new Error('грань пересечена не по двум рёбрам');
+  });
+  // обход: от ребра к ребру через грани
+  const order = [sd[0].e[0], sd[0].e[1]];
+  const used = [sd[0]];
+  const sides = [{ f: sd[0].f }];
+  while (used.length < sd.length) {
+    const last = order[order.length - 1];
+    const nx = sd.find((x) => !used.includes(x) && x.e.includes(last));
+    if (!nx) throw new Error('сечение не замкнуто');
+    used.push(nx);
+    sides.push({ f: nx.f });
+    const other = nx.e[0] === last ? nx.e[1] : nx.e[0];
+    if (other === order[0]) break;
+    order.push(other);
+  }
+  const pts = order.map((ei) => ({ P: X[ei], e: ei }));
+  // стороны: i-я сторона соединяет вершины i и i+1
+  const side = [];
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length;
+    const f = fig.F.findIndex((ff) => ff.edges.includes(pts[i].e) && ff.edges.includes(pts[j].e));
+    side.push({ f, i, j });
+  }
+  return { pl, pts, sides: side };
+}
+
+const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник' };
+
+// Пользовательское построение. Точки: вершины фигуры ('v'), точки условия ('g'), найденные ('a').
+// Прямые: рёбра ('e'), проведённые через две точки ('l'), параллельные ('p').
+// Новая прямая сразу пересекается со всеми прямыми; точка ставится, только если прямые
+// действительно пересекаются (лежат в одной плоскости и не параллельны) и точка не слишком далеко.
+const RANGE_UI = 2.4;
+const AUTO_NAMES = ['N', 'P', 'Q', 'R', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'E', 'F', 'G', 'H', 'O', 'I', 'J'];
+
+class Cons {
+  // frame(F) — точка в пределах рисунка (в приложении — рамка «учебного» вида); без него — шар радиуса RANGE_UI·R
+  constructor(fig, given, frame) {
+    this.fig = fig;
+    this.given = given;
+    this.frame = frame || null;
+    this.acts = [];
+    this.reset();
+  }
+  reset() {
+    const fig = this.fig;
+    this.pts = [];
+    this.lines = [];
+    this.keys = new Map();
+    this.used = new Set();
+    fig.V.forEach((v) => this._pt(v.P, 'v', v.name));
+    this.given.forEach((g) => this._pt(g.P, 'g', g.name));
+    fig.E.forEach((e, ei) => {
+      const a = fig.V[e.a].P;
+      this.lines.push({ p: a, d: vsub(fig.V[e.b].P, a), kind: 'e', ei, planes: e.faces.slice(), pts: [] });
+    });
+    this.lines.forEach((L) => this.pts.forEach((pt, i) => { if (onLine(pt.P, L.p, L.d)) L.pts.push(i); }));
+  }
+  inRange(F) { return this.frame ? this.frame(F) : flen(fsub(F, this.fig.cf)) <= RANGE_UI * this.fig.R + 1e-9; }
+  _name() {
+    for (const n of AUTO_NAMES) if (!this.used.has(n)) return n;
+    let k = 2;
+    while (this.used.has('N' + k)) k++;
+    return 'N' + k;
+  }
+  _pt(P, kind, name) {
+    const key = vkey(P);
+    if (this.keys.has(key)) return this.keys.get(key);
+    const id = this.pts.length;
+    name = name || this._name();
+    this.used.add(name.replace('₁', '1'));
+    this.used.add(name);
+    this.pts.push({ P, F: vf(P), kind, name, planes: planesOf(this.fig, P) });
+    this.keys.set(key, id);
+    this.lines.forEach((L) => { if (onLine(P, L.p, L.d)) L.pts.push(id); });
+    return id;
+  }
+  _line(L) {
+    const fig = this.fig;
+    const q = vadd(L.p, L.d);
+    L.planes = fig.F.map((f, i) => (inPlane(L.p, f.pl) && inPlane(q, f.pl) ? i : -1)).filter((i) => i >= 0);
+    L.pts = [];
+    this.pts.forEach((pt, i) => { if (onLine(pt.P, L.p, L.d)) L.pts.push(i); });
+    const n0 = this.lines.length;
+    this.lines.push(L);
+    const fresh = [];
+    for (let k = 0; k < n0; k++) {
+      const M = this.lines[k];
+      const X = lineX(L.p, L.d, M.p, M.d);
+      if (!X || !this.inRange(vf(X))) continue;
+      const before = this.pts.length;
+      const id = this._pt(X, 'a');
+      if (id >= before) fresh.push(id);
+    }
+    L.fresh = fresh;
+    return n0;
+  }
+  common(i, j) { const b = this.pts[j].planes; return this.pts[i].planes.filter((f) => b.includes(f)); }
+  lineWith(i, j) { return this.lines.findIndex((L) => L.pts.includes(i) && L.pts.includes(j)); }
+
+  // прямая через точки i и j. Ошибки: same, noface (не в плоскости одной грани), edge (это ребро), dup (уже есть)
+  line(i, j, replay) {
+    if (i === j) return { err: 'same' };
+    if (!this.common(i, j).length) return { err: 'noface', i, j };
+    const k = this.lineWith(i, j);
+    if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
+    const P = this.pts[i].P;
+    const n = this._line({ p: P, d: vsub(this.pts[j].P, P), kind: 'l', a: i, b: j });
+    if (!replay) this.acts.push(['l', i, j]);
+    return { ok: true, line: n };
+  }
+  // прямая через точку t параллельно прямой ab — только в грани, параллельной грани с прямой ab
+  par(t, a, b, replay) {
+    if (a === b || t === a || t === b) return { err: 'same' };
+    const cab = this.common(a, b);
+    if (!cab.length) return { err: 'noface', i: a, j: b };
+    const pt = this.pts[t].planes;
+    let ok = false;
+    cab.forEach((f) => parOf(this.fig, f).forEach((g) => { if (pt.includes(g)) ok = true; }));
+    if (!ok) return { err: 'nopar', cab };
+    const d = vsub(this.pts[b].P, this.pts[a].P);
+    const k = this.lines.findIndex((L) => L.pts.includes(t) && vzero(vcross(L.d, d)));
+    if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
+    const n = this._line({ p: this.pts[t].P, d, kind: 'p', a: t, ref: [a, b] });
+    if (!replay) this.acts.push(['p', t, a, b]);
+    return { ok: true, line: n };
+  }
+  undo() {
+    if (!this.acts.length) return false;
+    this.acts.pop();
+    this.replay(this.acts);
+    return true;
+  }
+  replay(acts) {
+    this.acts = acts.slice();
+    this.reset();
+    for (const a of this.acts) {
+      if (a[0] === 'l') this.line(a[1], a[2], true);
+      else this.par(a[1], a[2], a[3], true);
+    }
+  }
+  // проверка ответа: ids — выбранные вершины по порядку
+  check(ids, sec) {
+    const want = sec.pts.map((p) => vkey(p.P));
+    const got = ids.map((i) => vkey(this.pts[i].P));
+    const bad = got.filter((k) => !want.includes(k));
+    if (bad.length) return { ok: false, why: 'extra', pt: ids[got.indexOf(bad[0])] };
+    if (new Set(got).size !== got.length) return { ok: false, why: 'repeat' };
+    if (got.length < want.length) return { ok: false, why: 'few', n: want.length };
+    const n = want.length, s = want.indexOf(got[0]);
+    const fw = got.every((k, i) => k === want[(s + i) % n]);
+    const bw = got.every((k, i) => k === want[(s - i + n) % n]);
+    if (!fw && !bw) return { ok: false, why: 'order' };
+    return { ok: true };
+  }
+}
+
+// ===== 20-solve.js =====
+// ===== Решатель: как построить сечение тем, что разрешено ученику =====
+// Ученик проводит прямые только через две точки, лежащие в плоскости одной грани (и параллельные —
+// в параллельных гранях). Любая такая прямая через две точки секущей плоскости — это её след на плоскости грани.
+// Значит, построение — это порядок, в котором проводятся следы на плоскостях граней.
+// Состояние — набор граней с проведённым следом (не больше 2⁶ = 64 состояний), ищем самое короткое построение,
+// в котором проведены следы на всех гранях, пересекаемых сечением (это и есть стороны сечения).
+
+const RANGE_GEN = 1.75;
+
+function solveSection(fig, given, sec, allowPar) {
+  const S = sec.pl;
+  const pts = [], byKey = new Map();
+  const add = (P, kind, extra) => {
+    const k = vkey(P);
+    if (byKey.has(k)) return byKey.get(k);
+    const F = vf(P);
+    const planes = planesOf(fig, P);
+    const inside = insideFig(fig, P);
+    const p = Object.assign({ P, F, kind, planes, region: inside ? planes.slice() : [] }, extra || {});
+    pts.push(p);
+    byKey.set(k, pts.length - 1);
+    return pts.length - 1;
+  };
+  given.forEach((g) => add(g.P, 'g', { name: g.name }));
+  // точки, которые даёт след на плоскости грани: пересечения секущей плоскости с прямыми рёбер этой грани
+  const edgeX = fig.E.map((e, ei) => {
+    const a = fig.V[e.a].P, b = fig.V[e.b].P;
+    const den = vdot(S.n, vsub(b, a));
+    if (den.n === 0n) return -1;
+    const t = qdiv(qsub(S.c, vdot(S.n, a)), den);
+    const P = vadd(a, vmul(vsub(b, a), t));
+    if (flen(fsub(vf(P), fig.cf)) > RANGE_GEN * fig.R) return -1;
+    const inSeg = qsgn(t) > 0 && qcmp(t, Q1) < 0;
+    return add(P, inSeg ? 'v' : 'a', { ei, t: qf(t) });
+  });
+  const hasTrace = fig.F.map((f) => !vzero(vcross(f.pl.n, S.n)));
+  const rev = fig.F.map((f) => f.edges.map((ei) => edgeX[ei]).filter((i) => i >= 0));
+  const crossed = sec.sides.map((s) => s.f);
+  const goal = crossed.reduce((m, f) => m | (1 << f), 0);
+  const nF = fig.F.length;
+  const known = (mask) => {
+    const s = new Set(given.map((g, i) => i));
+    for (let f = 0; f < nF; f++) if (mask & (1 << f)) rev[f].forEach((i) => s.add(i));
+    return [...s];
+  };
+  const isAux = (i) => !pts[i].region.length;
+  const dist = (i, j) => flen(fsub(pts[i].F, pts[j].F));
+  const rk = (i) => (i < given.length ? i : 3); // при равенстве — сначала точки условия по порядку (K, L, M)
+
+  // лучший ход на грани f из состояния mask
+  function moveOn(mask, f) {
+    if (!hasTrace[f]) return null;
+    const cand = known(mask).filter((i) => pts[i].planes.includes(f));
+    let best = null;
+    if (cand.length >= 2) {
+      for (let x = 0; x < cand.length; x++) {
+        for (let y = x + 1; y < cand.length; y++) {
+          const a = cand[x], b = cand[y];
+          const aux = (isAux(a) ? 1 : 0) + (isAux(b) ? 1 : 0);
+          const cost = 1 + 0.3 * aux;
+          const tie = (pts[a].kind === 'g' ? 0 : 0.01) + (pts[b].kind === 'g' ? 0 : 0.01) - dist(a, b) / fig.R * 0.001 + 0.002 * (rk(a) + rk(b));
+          if (!best || cost + tie < best.cost + best.tie) best = { f, how: 'thr', a, b, cost, tie };
+        }
+      }
+    }
+    if (allowPar && cand.length >= 1 && crossed.includes(f)) {
+      parOf(fig, f).forEach((g) => {
+        if (!(mask & (1 << g)) || !crossed.includes(g)) return;
+        cand.forEach((t) => {
+          const cost = 1 + (isAux(t) ? 0.3 : 0) + 0.05;
+          const tie = pts[t].kind === 'g' ? 0 : 0.01;
+          if (!best || cost + tie < best.cost + best.tie) best = { f, how: 'par', t, ref: g, cost, tie };
+        });
+      });
+    }
+    return best;
+  }
+
+  const N = 1 << nF;
+  const D = new Array(N).fill(Infinity), prev = new Array(N).fill(null), done = new Array(N).fill(false);
+  D[0] = 0;
+  for (;;) {
+    let m = -1;
+    for (let i = 0; i < N; i++) if (!done[i] && D[i] < Infinity && (m < 0 || D[i] < D[m])) m = i;
+    if (m < 0) break;
+    done[m] = true;
+    if ((m & goal) === goal) {
+      const moves = [];
+      for (let x = m; x; x = prev[x].from) moves.unshift(prev[x].mv);
+      return { pts, moves, crossed, edgeX, cost: D[m] };
+    }
+    for (let f = 0; f < nF; f++) {
+      if (m & (1 << f)) continue;
+      const mv = moveOn(m, f);
+      if (!mv) continue;
+      const nm2 = m | (1 << f), nd = D[m] + mv.cost + mv.tie;
+      if (nd < D[nm2] - 1e-12) { D[nm2] = nd; prev[nm2] = { from: m, mv }; }
+    }
+  }
+  return null;
+}
+
+// ===== Шаги решения с объяснениями =====
+// Шаг: что добавить на рисунок (точки, следы, продолжения рёбер, стороны) и текст «что делаем и почему».
+const V_NAMES = ['N', 'P', 'Q', 'R', 'T'], X_NAMES = ['X', 'Y', 'Z', 'U', 'V', 'W'];
+const pl2 = (n) => (n === 1 ? 'точке' : 'точках');
+const andList = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1]);
+
+function buildSteps(fig, given, sec, sol) {
+  const pts = sol.pts;
+  const S = { pts: new Set(), traces: [], exts: [], sides: [] };
+  const names = {};
+  given.forEach((g, i) => { names[i] = g.name; });
+  let vn = 0, xn = 0;
+  const namedOrder = [];
+  const nameOf = (i) => {
+    if (!(i in names)) namedOrder.push(i);
+    if (!(i in names)) names[i] = pts[i].kind === 'v' ? (V_NAMES[vn++] || 'V' + vn) : (X_NAMES[xn++] || 'X' + xn);
+    return names[i];
+  };
+  const F = (f) => fig.F[f].name;
+  const rank = (i) => (i < given.length ? i : namedOrder.includes(i) ? 10 + namedOrder.indexOf(i) : 100);
+  const steps = [];
+  const snap = (o) => steps.push(Object.assign({
+    pts: [...S.pts], traces: S.traces.slice(), exts: S.exts.slice(), sides: S.sides.slice(),
+  }, o));
+  given.forEach((g, i) => S.pts.add(i));
+  const vfirst = given.map((g, i) => i);
+  snap({ text: 'Дано: ' + givenText(fig, given) + ' Секущая плоскость (' + given.map((g) => g.name).join('') + ') пересекает каждую грань не больше чем по одному отрезку — их и ищем.', hl: { pts: vfirst } });
+
+  const revealedBy = {}; // точка → грань, след на которой её дал
+  const sideOf = (f) => sec.sides.find((s) => s.f === f);
+  const sideIdx = (f) => { const s = sideOf(f); return [sol.edgeX[sec.pts[s.i].e], sol.edgeX[sec.pts[s.j].e]]; };
+  const traceName = {}; // грань → как назвать проведённую прямую
+
+  for (const mv of sol.moves) {
+    const need = mv.how === 'thr' ? [mv.a, mv.b] : [mv.t];
+    for (const p of need) {
+      if (S.pts.has(p)) continue;
+      // точка на продолжении ребра: продлеваем след и ребро
+      const g = revealedBy[p];
+      const ei = pts[p].ei;
+      const other = fig.E[ei].faces.find((x) => x !== g);
+      const nmP = nameOf(p);
+      S.pts.add(p);
+      S.exts.push({ e: ei, p });
+      snap({
+        text: `Прямые ${traceName[g]} и ${fig.E[ei].name} лежат в одной плоскости ${F(g)} — продлеваем их до пересечения в точке ${nmP}. `
+          + `${nmP} лежит на ${traceName[g]}, значит, в секущей плоскости, и на прямой ${fig.E[ei].name}, значит, в плоскости ${F(pts[p].planes.includes(mv.f) ? mv.f : other)}.`,
+        hl: { pts: [p], ext: ei, trace: g },
+      });
+    }
+    const f = mv.f, cr = sol.crossed.includes(f);
+    const newV = cr ? sideIdx(f) : [];
+    rev(f);
+    let text;
+    if (mv.how === 'thr') {
+      const fresh = newV.filter((i) => !S.pts.has(i));
+      if (cr && !fresh.length) { mv.a = newV[0]; mv.b = newV[1]; }
+      if (rank(mv.b) < rank(mv.a)) { const x = mv.a; mv.a = mv.b; mv.b = x; }
+      const a = nameOf(mv.a), b = nameOf(mv.b);
+      const ab = a + b;
+      traceName[f] = ab;
+      fresh.forEach((i) => nameOf(i));
+      if (cr && !fresh.length) {
+        text = `${a} и ${b} лежат в одной грани ${F(f)} — соединяем. Секущая плоскость и плоскость грани пересекаются по прямой ${ab}, поэтому отрезок ${ab} — сторона сечения.`;
+      } else if (cr) {
+        const sn = newV.map((i) => names[i]).join('');
+        const eds = fresh.map((i) => fig.E[pts[i].ei].name);
+        text = `${a} и ${b} лежат в плоскости грани ${F(f)} — проводим прямую ${ab}: по ней секущая плоскость пересекает эту плоскость. `
+          + `${ab} пересекает ${eds.length > 1 ? 'рёбра' : 'ребро'} ${andList(eds)} в ${pl2(fresh.length)} ${andList(fresh.map((i) => names[i]))}: ${sn} — сторона сечения.`;
+        traceName[f] = ab;
+      } else {
+        text = `${a} и ${b} лежат в плоскости ${F(f)} — проводим прямую ${ab}. Это след: по ней секущая плоскость пересекает плоскость ${F(f)}. Саму грань ${F(f)} сечение не задевает — прямая нужна, чтобы найти новые точки.`;
+      }
+      S.traces.push({ f, via: [mv.a, mv.b] });
+    } else {
+      const t = nameOf(mv.t);
+      const [r1, r2] = sideIdx(mv.ref).sort((x, y) => rank(x) - rank(y)).map((i) => names[i]);
+      const fresh = newV.filter((i) => !S.pts.has(i));
+      fresh.forEach((i) => nameOf(i));
+      const eds = fresh.map((i) => fig.E[pts[i].ei].name);
+      const sn = newV.map((i) => names[i]).join('');
+      text = `Грани ${F(mv.ref)} и ${F(f)} параллельны, а секущая плоскость пересекает параллельные плоскости по параллельным прямым. `
+        + `Проводим через ${t} прямую, параллельную ${r1}${r2}.`
+        + (cr ? ` Она пересекает ${eds.length > 1 ? 'рёбра' : 'ребро'} ${andList(eds)} в ${pl2(fresh.length)} ${andList(fresh.map((i) => names[i]))}: ${sn} — сторона сечения.` : '');
+      traceName[f] = cr ? sn : t + '…';
+      S.traces.push({ f, via: [mv.t], par: mv.ref });
+    }
+    newV.forEach((i) => S.pts.add(i));
+    if (cr) S.sides.push(f);
+    snap({ text, hl: { pts: newV.concat(mv.how === 'thr' ? [] : [mv.t]), trace: f } });
+  }
+
+  function rev(f) { fig.F[f].edges.forEach((ei) => { const i = sol.edgeX[ei]; if (i >= 0 && !(i in revealedBy)) revealedBy[i] = f; }); }
+
+  const poly = sec.pts.map((p) => names[sol.edgeX[p.e]]);
+  const pn = startName(poly, given);
+  let text = `Все стороны найдены. Сечение — ${POLY_NAME[poly.length]} ${pn}.`;
+  const pp = parallelSides(fig, sec);
+  if (pp.length) {
+    const s = pp.map(([a, b]) => sideName(sec, a, names, sol) + ' ∥ ' + sideName(sec, b, names, sol));
+    text += ` Проверка: стороны на параллельных гранях параллельны (${s.join(', ')}).`;
+  }
+  snap({ text, hl: { pts: [] }, fill: true });
+  return { steps, names, poly: pn };
+}
+
+// имя многоугольника: начиная с первой точки условия, в порядке обхода
+function startName(poly, given) {
+  const n = poly.length;
+  let s = 0;
+  for (const g of given) { const k = poly.indexOf(g.name); if (k >= 0) { s = k; break; } }
+  const fw = [], bw = [];
+  for (let i = 0; i < n; i++) { fw.push(poly[(s + i) % n]); bw.push(poly[(s - i + n) % n]); }
+  // направление — то, где следующая буква раньше по алфавиту условия (KL…, а не KM…)
+  const rank = (x) => { const k = given.findIndex((g) => g.name === x); return k < 0 ? 10 + x.charCodeAt(0) : k; };
+  return (rank(fw[1]) <= rank(bw[1]) ? fw : bw).join('');
+}
+function parallelSides(fig, sec) {
+  const out = [];
+  sec.sides.forEach((a, i) => sec.sides.forEach((b, j) => {
+    if (i < j && parOf(fig, a.f).includes(b.f)) out.push([i, j]);
+  }));
+  return out;
+}
+function sideName(sec, k, names, sol) {
+  const s = sec.sides[k];
+  return names[sol.edgeX[sec.pts[s.i].e]] + names[sol.edgeX[sec.pts[s.j].e]];
+}
+
+// условие задачи словами
+function givenText(fig, given) {
+  return given.map((g) => {
+    if (g.kind === 'e') return `${g.name} ∈ ${fig.E[g.e].name}`;
+    if (g.kind === 'f') return `${g.name} лежит в грани ${fig.F[g.f].name}`;
+    const e = fig.E[g.e];
+    const far = g.t > 1 ? fig.V[e.b].name : fig.V[e.a].name;
+    return `${g.name} лежит на продолжении ребра ${e.name} за точку ${far}`;
+  }).join(', ') + '.';
+}
+
+// ===== 25-gen.js =====
+// ===== Типы заданий и генератор =====
+// Задание задаётся «спецификацией»: фигура, размеры, три точки (на ребре, в грани, на продолжении ребра).
+// Генератор перебирает случайные спецификации по зерну, пока не найдёт подходящую:
+// нужное сечение, вершины сечения внутри рёбер, построение не длиннее 7 ходов, рисунок читается
+// (точки не слипаются, не лежат почти на чужих рёбрах, прямые пересекаются под заметным углом).
+
+const SECTIONS = [
+  { id: 'tet', title: 'Пирамида', sub: 'треугольная пирамида DABC' },
+  { id: 'box', title: 'Параллелепипед', sub: 'прямоугольный параллелепипед ABCDA₁B₁C₁D₁' },
+  { id: 'oth', title: 'Другие фигуры', sub: 'призма и четырёхугольная пирамида' },
+];
+
+const TYPES = [
+  { id: 't1', sec: 'tet', fig: 'tet', lvl: 1, name: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 't2', sec: 'tet', fig: 'tet', lvl: 2, name: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 't3', sec: 'tet', fig: 'tet', lvl: 3, name: 'Точка на продолжении ребра', how: 'ext' },
+  { id: 't4', sec: 'tet', fig: 'tet', lvl: 3, name: 'Точка в грани', how: 'face' },
+  { id: 'b1', sec: 'box', fig: 'box', lvl: 1, name: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'b2', sec: 'box', fig: 'box', lvl: 2, name: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 'b3', sec: 'box', fig: 'box', lvl: 2, name: 'Пятиугольник', how: 'edges', size: 5 },
+  { id: 'b4', sec: 'box', fig: 'box', lvl: 3, name: 'Шестиугольник', how: 'edges', size: 6 },
+  { id: 'b5', sec: 'box', fig: 'box', lvl: 3, name: 'Точка в грани', how: 'face' },
+  { id: 'r1', sec: 'oth', fig: 'pri', lvl: 1, name: 'Призма: треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'r2', sec: 'oth', fig: 'pri', lvl: 2, name: 'Призма: четырёхугольник', how: 'edges', size: 4 },
+  { id: 'r3', sec: 'oth', fig: 'pri', lvl: 3, name: 'Призма: пятиугольник', how: 'edges', size: 5 },
+  { id: 'q1', sec: 'oth', fig: 'pyr', lvl: 1, name: 'SABCD: треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'q2', sec: 'oth', fig: 'pyr', lvl: 2, name: 'SABCD: четырёхугольник', how: 'edges', size: 4 },
+  { id: 'q3', sec: 'oth', fig: 'pyr', lvl: 3, name: 'SABCD: пятиугольник', how: 'edges', size: 5 },
+];
+const TYPE = {};
+TYPES.forEach((t) => { TYPE[t.id] = t; });
+const LVL_NAME = { 1: 'Уровень 1 · соединяем точки', 2: 'Уровень 2 · метод следов и параллельные грани', 3: 'Уровень 3 · сложнее' };
+
+const T_IN = ['1/4', '1/3', '2/5', '1/2', '3/5', '2/3', '3/4'];
+const T_OUT = ['-1/2', '-1/3', '-2/5', '4/3', '3/2', '7/5'];
+const MAX_MOVES = 7;
+
+function dimsFor(kind, r) {
+  if (kind === 'box') return { w: r.int(4, 8), d: r.int(3, 6), h: r.int(3, 7) };
+  if (kind === 'pri') return { h: r.int(4, 8) };
+  if (kind === 'pyr') return { h: r.int(6, 9) };
+  return {};
+}
+
+// найти ребро по строке ('DA', 'AA1'); если записано наоборот — rev = true
+function edgeByName(fig, s) {
+  const [a, b] = ids(s);
+  for (let i = 0; i < fig.E.length; i++) {
+    const e = fig.E[i], ea = fig.V[e.a].id, eb = fig.V[e.b].id;
+    if (ea === a && eb === b) return { ei: i, rev: false };
+    if (ea === b && eb === a) return { ei: i, rev: true };
+  }
+  throw new Error('нет ребра ' + s);
+}
+const faceByName = (fig, s) => { const k = fig.F.findIndex((f) => f.name === nm(s)); if (k < 0) throw new Error('нет грани ' + s); return k; };
+
+// спецификация → фигура и точки условия
+function specGiven(spec) {
+  const fig = makeFig(spec.fig, spec.dims);
+  const given = spec.G.map((g, i) => {
+    const name = g.name || 'KLM'[i];
+    if (g.kind === 'f') {
+      const f = typeof g.f === 'number' ? g.f : faceByName(fig, g.f);
+      const vs = fig.F[f].vs;
+      let P = V3(0, 0, 0), s = 0;
+      vs.forEach((v, k) => { P = vadd(P, vmul(fig.V[v].P, Q(g.w[k]))); s += g.w[k]; });
+      return { name, kind: 'f', f, P: vmul(P, Q(1, s)) };
+    }
+    let ei, t = qp(g.t);
+    if (typeof g.e === 'number') ei = g.e;
+    else { const r = edgeByName(fig, g.e); ei = r.ei; if (r.rev) t = qsub(Q1, t); }
+    const e = fig.E[ei];
+    return { name, kind: g.kind, e: ei, t: qf(t), P: vlerp(fig.V[e.a].P, fig.V[e.b].P, t) };
+  });
+  return { fig, given };
+}
+// спецификация → задание {spec, fig, given, sec, sol, steps} или {bad}
+function buildTask(spec, want) {
+  const { fig, given } = specGiven(spec);
+  const sec = sectionOf(fig, given[0].P, given[1].P, given[2].P);
+  if (sec.bad) return { bad: sec.bad };
+  if (want && want.size && sec.pts.length !== want.size) return { bad: 'size' };
+  const sol = solveSection(fig, given, sec, fig.par.length > 0);
+  if (!sol) return { bad: 'nosol' };
+  if (sol.moves.length > MAX_MOVES) return { bad: 'long' };
+  const st = buildSteps(fig, given, sec, sol);
+  return { spec, fig, given, sec, sol, steps: st.steps, names: st.names, poly: st.poly };
+}
+
+function randomSpec(T, r) {
+  const fig = makeFig(T.fig, dimsFor(T.fig, r));
+  const spec = { fig: T.fig, dims: fig.dims, G: [] };
+  const nE = fig.E.length;
+  if (T.how === 'vertex') {
+    const deg = fig.V.map((v, i) => fig.E.filter((e) => e.a === i || e.b === i).length);
+    const vs = fig.V.map((v, i) => i).filter((i) => deg[i] === 3);
+    const v = r.pick(vs);
+    fig.E.forEach((e, ei) => {
+      if (e.a !== v && e.b !== v) return;
+      const t = qp(r.pick(T_IN));
+      spec.G.push({ kind: 'e', e: ei, t: qs(e.a === v ? t : qsub(Q1, t)) });
+    });
+    spec.G = r.shuffle(spec.G);
+  } else {
+    const es = r.shuffle(fig.E.map((e, i) => i));
+    if (T.how === 'edges') es.slice(0, 3).forEach((ei) => spec.G.push({ kind: 'e', e: ei, t: r.pick(T_IN) }));
+    else if (T.how === 'ext') {
+      spec.G.push({ kind: 'x', e: es[0], t: r.pick(T_OUT) });
+      spec.G.push({ kind: 'e', e: es[1], t: r.pick(T_IN) });
+      spec.G.push({ kind: 'e', e: es[2], t: r.pick(T_IN) });
+      spec.G = r.shuffle(spec.G);
+    } else if (T.how === 'face') {
+      const f = r.int(0, fig.F.length - 1);
+      spec.G.push({ kind: 'f', f, w: fig.F[f].vs.map(() => r.int(1, 4)) });
+      spec.G.push({ kind: 'e', e: es[0], t: r.pick(T_IN) });
+      spec.G.push({ kind: 'e', e: es[1], t: r.pick(T_IN) });
+      spec.G = r.shuffle(spec.G);
+    }
+  }
+  if (nE < 3) throw new Error('мало рёбер');
+  return spec;
+}
+
+// ---- читается ли рисунок в «учебном» виде ----
+function seg2(p, a, b) { // расстояние от точки до отрезка на плоскости
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const L = dx * dx + dy * dy;
+  let t = L ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function ang2(u, v) { // угол между направлениями (без учёта знака), 0…π/2
+  const c = Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]) || 1);
+  return Math.acos(Math.min(1, c));
+}
+function visualCheck(task) {
+  const { fig, sec, sol, steps } = task;
+  const view = viewOf(fig.def.view.yaw, fig.def.view.pitch);
+  const P2 = (F) => view.p(F);
+  const vx = fig.V.map((v) => P2(v.F));
+  const xs = vx.map((p) => p[0]), ys = vx.map((p) => p[1]);
+  const W = Math.max(...xs) - Math.min(...xs), H = Math.max(...ys) - Math.min(...ys), u = Math.max(W, H);
+  const last = steps[steps.length - 1];
+  // все точки, которые появляются на рисунках решения (и вершины сечения, и вспомогательные X, Y…)
+  const used = [...new Set(steps.flatMap((s) => s.pts))];
+  const sp = used.map((i) => sol.pts[i]);
+  // сечение не видно «с ребра»
+  const nS = vf(sec.pl.n);
+  if (Math.abs(fdot(nS, view.c)) / flen(nS) < 0.2) return 'edge-on';
+  const all = vx.concat(sp.map((p) => P2(p.F)));
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      if (Math.hypot(all[i][0] - all[j][0], all[i][1] - all[j][1]) < 0.065 * u) return 'close';
+    }
+  }
+  for (const p of sp) {
+    const q = P2(p.F);
+    for (let ei = 0; ei < fig.E.length; ei++) {
+      const e = fig.E[ei];
+      if (onLine(p.P, fig.V[e.a].P, vsub(fig.V[e.b].P, fig.V[e.a].P))) continue;
+      if (seg2(q, vx[e.a], vx[e.b]) < 0.035 * u) return 'near-edge';
+    }
+  }
+  const sx = all.map((p) => p[0]), sy = all.map((p) => p[1]);
+  if (Math.max(...sx) - Math.min(...sx) > W + 0.9 * u || Math.max(...sy) - Math.min(...sy) > H + 0.9 * u) return 'far';
+  // следы пересекают рёбра под заметным углом
+  const traceDir = (f) => { const d = vf(vcross(fig.F[f].pl.n, sec.pl.n)); return [fdot(d, view.r), fdot(d, view.u)]; };
+  for (const tr of last.traces) {
+    const td = traceDir(tr.f);
+    for (const i of last.pts) {
+      const p = sol.pts[i];
+      const ei = p.ei !== undefined ? p.ei : i < task.given.length && task.given[i].e !== undefined ? task.given[i].e : undefined;
+      if (ei === undefined || !p.planes.includes(tr.f)) continue;
+      const e = fig.E[ei];
+      const ed = fsub(fig.V[e.b].F, fig.V[e.a].F);
+      if (ang2(td, [fdot(ed, view.r), fdot(ed, view.u)]) < 0.24) return 'angle';
+    }
+  }
+  return '';
+}
+
+function genTask(typeId, seed) {
+  const T = TYPE[typeId];
+  const r = rngOf(seed);
+  for (let at = 0; at < 6000; at++) {
+    const spec = randomSpec(T, r);
+    const t = buildTask(spec, T);
+    if (t.bad) continue;
+    if (T.lvl === 1 && t.sol.moves.some((m) => m.how !== 'thr' || !t.sol.pts[m.a].region.length || !t.sol.pts[m.b].region.length)) continue;
+    if (T.lvl > 1 && t.sol.moves.length < 3) continue;
+    if (visualCheck(t)) continue;
+    spec.type = typeId;
+    t.type = typeId;
+    t.seed = seed;
+    t.tries = at + 1;
+    return t;
+  }
+  return null;
+}
+
+// рамка рисунка: точка помещается в «учебный» вид (с небольшим запасом) — только такие точки пересечения ставим
+function frameOf(task) {
+  const fig = task.fig, v = viewOf(fig.def.view.yaw, fig.def.view.pitch);
+  const ps = fitPoints(task).map((F) => v.p(F));
+  const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const m = 0.025 * Math.max(x1 - x0, y1 - y0);
+  return (F) => { const p = v.p(F); return p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m; };
+}
+// какие точки должны помещаться в «учебном» виде
+function fitPoints(task) {
+  const used = [...new Set(task.steps.flatMap((s) => s.pts))];
+  return task.fig.V.map((v) => v.F).concat(used.map((i) => task.sol.pts[i].F));
+}
+
+// ===== 30-store.js =====
+// ===== Хранение и прогресс =====
+// Ключи sec:… в localStorage (на github.io у всех приложений владельца один адрес).
+// Прогресс по типу: n — попыток, ok — решено верно, st — серия верных подряд (с первой проверки, без «Решения»),
+// m — освоено (серия дошла до MASTER_N), ts — время последнего изменения.
+
+const KEY = 'sec:';
+const MASTER_N = 3;
+let saveFail = false;
+const store = {
+  get(k, def) { try { const v = localStorage.getItem(KEY + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { saveFail = true; } },
+  del(k) { try { localStorage.removeItem(KEY + k); } catch (e) { /* нет хранилища */ } },
+};
+
+function progLoad() {
+  const p = store.get('prog', null);
+  return sanitizeProg(p) || { t: {}, l: {} };
+}
+function sanitizeProg(p) {
+  if (!p || typeof p !== 'object') return null;
+  const out = { t: {}, l: {} };
+  const num = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
+  if (p.t && typeof p.t === 'object') {
+    for (const id of Object.keys(p.t)) {
+      if (!TYPE[id]) continue;
+      const r = p.t[id] || {};
+      out.t[id] = { n: num(r.n), ok: num(r.ok), st: num(r.st), m: r.m ? 1 : 0, ts: num(r.ts) };
+      if (out.t[id].ok > out.t[id].n) out.t[id].n = out.t[id].ok;
+    }
+  }
+  if (p.l && typeof p.l === 'object') for (const id of Object.keys(p.l)) if (p.l[id]) out.l[id] = 1;
+  return out;
+}
+let PROG = null;
+const prog = () => (PROG || (PROG = progLoad()));
+const progSave = () => store.set('prog', PROG);
+const tp = (id) => prog().t[id] || { n: 0, ok: 0, st: 0, m: 0, ts: 0 };
+
+// результат задания: 'ok' — верно с первой проверки без решения; 'bad' — неверно или открыто решение
+function progResult(id, res) {
+  const r = Object.assign({}, tp(id));
+  r.n++;
+  if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else r.st = 0;
+  r.ts = Date.now();
+  prog().t[id] = r;
+  progSave();
+  return r;
+}
+function lessonDone(id) { if (!prog().l[id]) { prog().l[id] = 1; progSave(); } }
+
+// ---- код прогресса: SEC1.<base64url JSON>.<контрольная сумма> ----
+function fnv(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return (h >>> 0).toString(16).padStart(8, '0').slice(0, 6);
+}
+function b64e(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64d(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+function progCode(p) {
+  p = p || prog();
+  const t = {};
+  Object.keys(p.t).forEach((id) => { const r = p.t[id]; if (r.n || r.m) t[id] = [r.n, r.ok, r.st, r.m, Math.round(r.ts / 1000)]; });
+  const body = b64e(JSON.stringify({ v: 1, t, l: Object.keys(p.l) }));
+  return 'SEC1.' + body + '.' + fnv(body);
+}
+// разбор кода → прогресс или {err}
+function progParse(code) {
+  const s = String(code || '').replace(/\s+/g, '');
+  const m = s.match(/SEC1\.([A-Za-z0-9_-]+)\.([0-9a-f]{6})/);
+  if (!m) return { err: 'Это не код прогресса «Сечений». Код начинается с SEC1.' };
+  if (fnv(m[1]) !== m[2]) return { err: 'Код скопирован не целиком или с ошибкой. Скопируйте его ещё раз.' };
+  let j;
+  try { j = JSON.parse(b64d(m[1])); } catch (e) { return { err: 'Код повреждён.' }; }
+  const p = { t: {}, l: {} };
+  if (j && j.t) Object.keys(j.t).forEach((id) => { const a = j.t[id]; if (Array.isArray(a)) p.t[id] = { n: a[0], ok: a[1], st: a[2], m: a[3], ts: (a[4] || 0) * 1000 }; });
+  if (j && Array.isArray(j.l)) j.l.forEach((id) => { p.l[id] = 1; });
+  return sanitizeProg(p) || { err: 'Код повреждён.' };
+}
+// объединение: счётчики — по максимуму, «освоено» не теряется, серия — из более свежей записи
+function progMerge(a, b) {
+  const out = { t: {}, l: Object.assign({}, a.l, b.l) };
+  new Set(Object.keys(a.t).concat(Object.keys(b.t))).forEach((id) => {
+    const x = a.t[id], y = b.t[id];
+    if (!x || !y) { out.t[id] = Object.assign({}, x || y); return; }
+    const newer = (y.ts || 0) > (x.ts || 0) ? y : x;
+    out.t[id] = { n: Math.max(x.n, y.n), ok: Math.max(x.ok, y.ok), st: newer.st, m: x.m || y.m ? 1 : 0, ts: Math.max(x.ts || 0, y.ts || 0) };
+  });
+  return out;
+}
+// что изменится при объединении — строки для показа
+function progDiff(a, b) {
+  const m = progMerge(a, b), out = [];
+  TYPES.forEach((T) => {
+    const x = a.t[T.id] || { n: 0, ok: 0, m: 0 }, y = m.t[T.id];
+    if (!y) return;
+    const parts = [];
+    if (y.ok !== x.ok) parts.push(`решено ${x.ok} → ${y.ok}`);
+    if (y.m && !x.m) parts.push('освоено');
+    if (parts.length) out.push(`${SECTIONS.find((s) => s.id === T.sec).title} · ${T.name}: ${parts.join(', ')}`);
+  });
+  const nl = Object.keys(m.l).filter((id) => !a.l[id]).length;
+  if (nl) out.push(`Учебник: пройдено уроков +${nl}`);
+  return { merged: m, lines: out };
+}
+
+// ===== 40-draw.js =====
+// ===== Рисунок =====
+// Параллельная проекция (как в учебнике): параллельные прямые остаются параллельными.
+// Невидимые части линий — пунктиром: точка не видна, если между ней и зрителем есть тело фигуры
+// (луч к зрителю проходит через внутренность выпуклого многогранника).
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function occluded(fig, p, c) {
+  const eps = 1e-7 * fig.R;
+  let t0 = eps, t1 = Infinity;
+  for (const f of fig.F) {
+    const den = fdot(f.nf, c), num = f.cf - fdot(f.nf, p);
+    if (Math.abs(den) < 1e-12) { if (num < -eps) return false; continue; }
+    const t = num / den;
+    if (den > 0) { if (t < t1) t1 = t; } else if (t > t0) t0 = t;
+  }
+  return t1 - t0 > 1e-5 * fig.R;
+}
+// отрезок a→b → куски [s0, s1, видим ли]
+function visPieces(fig, a, b, c) {
+  const N = 28, at = (s) => fadd(a, fmul(fsub(b, a), s));
+  const vis = (s) => !occluded(fig, at(s), c);
+  const si = (i) => (i + 0.5) / N;
+  const out = [];
+  let start = 0, cur = vis(si(0));
+  for (let i = 1; i < N; i++) {
+    const v = vis(si(i));
+    if (v === cur) continue;
+    let lo = si(i - 1), hi = si(i);
+    for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (vis(m) === cur) lo = m; else hi = m; }
+    const x = (lo + hi) / 2;
+    out.push([start, x, cur]);
+    start = x;
+    cur = v;
+  }
+  out.push([start, 1, cur]);
+  return out;
+}
+
+class Stage {
+  constructor(host, o) {
+    this.host = host;
+    this.o = o || {};
+    host.classList.add('stage');
+    host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
+      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>');
+    this.svg = host.querySelector('svg');
+    this.btn = host.querySelector('.b3d');
+    this.free = false;
+    if (this.btn) this.btn.addEventListener('click', () => this.set3D(!this.free));
+    this.scene = null;
+    this.W = 300; this.H = 300;
+    if (!this.o.static) this._bind();
+    this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
+    if (this.ro) this.ro.observe(host);
+    else window.addEventListener('resize', () => this.resize());
+  }
+  destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
+  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде
+  setFig(fig, fit, keepView) {
+    this.fig = fig;
+    this.fitPts = fit;
+    if (!keepView || !this.view) { this.yaw = fig.def.view.yaw; this.pitch = fig.def.view.pitch; }
+    this.view = viewOf(this.yaw, this.pitch);
+    this.resize(true);
+  }
+  set3D(on, quiet) {
+    this.free = on;
+    if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
+    this.host.classList.toggle('free', on);
+    const d = this.fig.def.view;
+    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); } this.draw(); }
+    else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
+    else this.anim(d.yaw, d.pitch, 0);
+    if (this.o.on3D && !quiet) this.o.on3D(on);
+  }
+  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
+  anim(y1, p1, z1) {
+    const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cancelAnimationFrame(this.raf);
+    const tick = (now) => {
+      const k = reduce ? 1 : Math.min(1, (now - t0) / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      this.yaw = y0 + (y1 - y0) * e;
+      this.pitch = p0 + (p1 - p0) * e;
+      this.z = z0 + (z1 - z0) * e;
+      this.view = viewOf(this.yaw, this.pitch);
+      this.draw();
+      if (k < 1 && !this.dead) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  resize(force) {
+    const r = this.host.getBoundingClientRect();
+    const W = Math.max(120, Math.round(r.width)), H = Math.max(120, Math.round(r.height));
+    if (!force && W === this.W && H === this.H) return;
+    if (!this.fig) { this.W = W; this.H = H; return; }
+    // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
+    const v0 = viewOf(this.fig.def.view.yaw, this.fig.def.view.pitch);
+    const ps = this.fitPts.map((F) => v0.p(F));
+    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const pad = this.o.static ? 10 : Math.max(28, Math.min(W, H) * 0.07);
+    const top = this.o.static ? 10 : 66; // сверху — место под кнопку «3D»
+    // узкий экран: высота рисунка — по фигуре, чтобы под ней не оставалось пустоты
+    if (this.o.autoH) {
+      const narrow = !(window.matchMedia && matchMedia('(min-width: 640px) and (min-aspect-ratio: 5/4)').matches);
+      if (narrow) {
+        const kw = (W - 2 * pad) / Math.max(1e-6, x1 - x0);
+        const want = Math.round(Math.max(260, Math.min(window.innerHeight * 0.62, (y1 - y0) * kw + top + pad + 8)));
+        if (Math.abs(want - H) > 2) { this.host.style.height = want + 'px'; if (!this.ro) this.resize(true); return; }
+      } else if (this.host.style.height) { this.host.style.height = ''; if (!this.ro) this.resize(true); return; }
+    }
+    this.W = W; this.H = H;
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    this.svg.setAttribute('width', W);
+    this.svg.setAttribute('height', H);
+    this.k0 = Math.min((W - 2 * pad) / Math.max(1e-6, x1 - x0), (H - top - pad) / Math.max(1e-6, y1 - y0));
+    const c = v0.p(this.fig.cf);
+    this.off0 = [(c[0] - (x0 + x1) / 2) * this.k0, (c[1] - (y0 + y1) / 2) * this.k0 + (top - pad) / 2];
+    const rho = Math.max(...this.fitPts.map((F) => flen(fsub(F, this.fig.cf))));
+    this.k1 = Math.min(this.k0, Math.min(W - 2 * pad, H - top - pad) / (2 * rho));
+    this.off1 = [0, (top - pad) / 2];
+    this.off = true;
+    this.draw();
+  }
+  scr(F) {
+    const p = this.view.p(F), c = this.view.p(this.fig.cf), z = this.z || 0;
+    const k = this.k0 + (this.k1 - this.k0) * z;
+    const ox = this.off0[0] + (this.off1[0] - this.off0[0]) * z, oy = this.off0[1] + (this.off1[1] - this.off0[1]) * z;
+    return [this.W / 2 + ox + (p[0] - c[0]) * k, this.H / 2 + oy + (p[1] - c[1]) * k];
+  }
+  setScene(fn) { this.sceneFn = fn; this.draw(); }
+
+  draw() {
+    if (!this.fig || !this.sceneFn || this.dead || !this.off) return;
+    const sc = this.sceneFn();
+    this.scene = sc;
+    const fig = this.fig, c = this.view.c;
+    const out = [];
+    const f1 = (x) => x.toFixed(1);
+    // грани в режиме 3D — лёгкая заливка видимых
+    if (this.free) {
+      fig.F.forEach((f) => {
+        const k = fdot(f.nf, c);
+        if (k <= 0) return;
+        const d = f.vs.map((i) => this.scr(fig.V[i].F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+        out.push(`<polygon class="face" points="${d}" style="opacity:${(0.05 + 0.13 * (1 - k)).toFixed(3)}"/>`);
+      });
+    }
+    if (sc.fill) {
+      const d = sc.fill.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polygon class="secfill" points="${d}"/>`);
+    }
+    const segs2 = [];
+    for (const s of sc.segs) {
+      const pieces = visPieces(fig, s.a, s.b, c);
+      const A = this.scr(s.a), B = this.scr(s.b);
+      segs2.push([A, B]);
+      for (const [s0, s1, v] of pieces) {
+        if (s1 - s0 < 1e-4) continue;
+        const p = [A[0] + (B[0] - A[0]) * s0, A[1] + (B[1] - A[1]) * s0], q = [A[0] + (B[0] - A[0]) * s1, A[1] + (B[1] - A[1]) * s1];
+        out.push(`<line class="${s.cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
+      }
+    }
+    if (sc.path && sc.path.length > 1) {
+      const d = sc.path.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polyline class="pick" points="${d}"/>`);
+    }
+    // точки и подписи
+    const P = sc.pts.map((p) => Object.assign({ s: this.scr(p.F) }, p));
+    this.hits = P.filter((p) => p.id !== undefined).map((p) => ({ id: p.id, s: p.s }));
+    const cen = this.scr(fig.cf);
+    const placed = [];
+    const lab = [];
+    const order = P.map((p, i) => i).sort((i, j) => (P[i].kind === 'v' ? 0 : 1) - (P[j].kind === 'v' ? 0 : 1));
+    for (const i of order) {
+      const p = P[i];
+      if (p.sel) out.push(`<circle class="sel" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="12"/>`);
+      if (p.hl) out.push(`<circle class="halo" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="11"/>`);
+      if (p.num) out.push(`<text class="num" x="${f1(p.s[0])}" y="${f1(p.s[1] - 16)}">${p.num}</text>`);
+      const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
+      let best = null;
+      const w = 9 * [...p.name].length + 4;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2, rr = 17;
+        const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
+        let m = 60;
+        for (const q of P) if (q !== p) m = Math.min(m, Math.hypot(q.s[0] - L[0], q.s[1] - L[1]) - 4);
+        for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
+        for (const [A, B] of segs2) m = Math.min(m, seg2(L, A, B) - 3);
+        if (L[0] < 8 || L[0] > this.W - 8 || L[1] < 14 || L[1] > this.H - 6) m -= 30;
+        const score = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
+        if (!best || score > best.score) best = { score, L };
+      }
+      placed.push([best.L[0], best.L[1], w]);
+      lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
+      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+    }
+    this.svg.innerHTML = out.join('') + lab.join('');
+  }
+
+  _bind() {
+    let st = null;
+    const pos = (e) => { const r = this.svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    this.svg.addEventListener('pointerdown', (e) => {
+      if (st) return;
+      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false };
+      try { this.svg.setPointerCapture(e.pointerId); } catch (x) { /* ничего */ }
+    });
+    this.svg.addEventListener('pointermove', (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
+      if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
+      if (st.moved && this.free) {
+        this.yaw = st.y - dx * 0.009;
+        this.pitch = Math.max(-1.45, Math.min(1.45, st.pi + dy * 0.009));
+        this.view = viewOf(this.yaw, this.pitch);
+        cancelAnimationFrame(this.raf);
+        this.raf = requestAnimationFrame(() => this.draw());
+      }
+    });
+    const up = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const s0 = st;
+      st = null;
+      if (s0.moved) { if (!this.free && this.o.onDragHint) this.o.onDragHint(); return; }
+      if (e.type === 'pointercancel') return;
+      this.tapAt(pos(e));
+    };
+    this.svg.addEventListener('pointerup', up);
+    this.svg.addEventListener('pointercancel', up);
+  }
+  tapAt(p) {
+    if (!this.o.onTap || !this.hits) return;
+    let best = null, bd = 30;
+    for (const h of this.hits) { const d = Math.hypot(h.s[0] - p[0], h.s[1] - p[1]); if (d < bd) { bd = d; best = h; } }
+    this.o.onTap(best ? best.id : null);
+  }
+  // экранные координаты точки (для проверок)
+  where(id) { const h = (this.hits || []).find((x) => x.id === id); return h ? h.s : null; }
+}
+
+// ===== Сцены =====
+// построение ученика
+function consScene(cons, o) {
+  const fig = cons.fig, segs = [], pts = [];
+  o = o || {};
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  cons.lines.forEach((L, li) => {
+    const ts = L.pts.map((i) => qf(lineT(cons.pts[i].P, L.p, L.d)));
+    const at = (t) => fadd(vf(L.p), fmul(vf(L.d), t));
+    if (L.kind === 'e') {
+      const lo = Math.min(0, ...ts), hi = Math.max(1, ...ts);
+      if (lo < -1e-9) segs.push({ a: at(lo), b: at(0), cls: 'ext' });
+      if (hi > 1 + 1e-9) segs.push({ a: at(1), b: at(hi), cls: 'ext' });
+      return;
+    }
+    let lo = Math.min(...ts), hi = Math.max(...ts);
+    if (hi - lo < 1e-9) { const k = 0.45 * fig.R / flen(vf(L.d)); lo -= k; hi += k; }
+    const pad = 0.06 * fig.R / flen(vf(L.d));
+    segs.push({ a: at(lo - pad), b: at(hi + pad), cls: 'ln' + (li === o.hlLine ? ' hl' : '') });
+  });
+  if (o.done) {
+    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side' }); });
+  }
+  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '' }));
+  return {
+    segs, pts,
+    path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
+    fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
+  };
+}
+
+// шаг решения
+function stepScene(task, k) {
+  const { fig, sol, steps, names, given } = task;
+  const st = steps[k], segs = [], pts = [];
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  const P = (i) => sol.pts[i];
+  // продолжение рёбер: к точкам условия вне рёбер и к найденным точкам
+  const ext = (ei, F, hl) => {
+    const e = fig.E[ei], a = fig.V[e.a].F, b = fig.V[e.b].F;
+    const near = flen(fsub(F, a)) < flen(fsub(F, b)) ? a : b;
+    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : '') });
+  };
+  given.forEach((g, i) => { if (g.kind === 'x') ext(g.e, P(i).F); });
+  st.exts.forEach((x) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e));
+  // следы: от крайней до крайней из показанных точек этой плоскости
+  st.traces.forEach((tr) => {
+    const on = st.pts.filter((i) => P(i).planes.includes(tr.f));
+    const d = vf(vcross(fig.F[tr.f].pl.n, task.sec.pl.n));
+    const o = P(on[0]).F;
+    const ts = on.map((i) => fdot(fsub(P(i).F, o), d) / fdot(d, d));
+    let lo = Math.min(...ts), hi = Math.max(...ts);
+    if (hi - lo < 1e-9) { const kk = 0.45 * fig.R / flen(d); lo -= kk; hi += kk; }
+    const pad = 0.06 * fig.R / flen(d);
+    const hl = st.hl && st.hl.trace === tr.f;
+    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : '') });
+  });
+  st.sides.forEach((f) => {
+    const s = task.sec.sides.find((x) => x.f === f);
+    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side' });
+  });
+  fig.V.forEach((v) => pts.push({ F: v.F, name: v.name, kind: 'v' }));
+  st.pts.forEach((i) => pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: st.hl && st.hl.pts && st.hl.pts.includes(i) }));
+  return { segs, pts, fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+}
+
+// ===== 50-ui.js =====
+// ===== Экраны =====
+const $ = (s, r) => (r || document).querySelector(s);
+const UI = {
+  view: 'home', sec: null, type: null, lesson: null,
+  task: null, cons: null, mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, sheet: null,
+};
+let stage = null;
+const minis = [];
+
+const ICON = {
+  prof: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.9-6 7.4-6s6.5 2.1 7.4 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4.5V2.5"/><path d="M4.8 7A8 8 0 1 1 4 13"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+};
+
+function toast(text, ms) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toast.tm);
+  toast.tm = setTimeout(() => el.classList.remove('on'), ms || 2600);
+}
+function bar(backTo, backLabel, title) {
+  return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="Назад: ${esc(backLabel)}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
+    + `<h1 class="bt">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
+}
+function killStages() {
+  if (stage) { stage.destroy(); stage = null; }
+  while (minis.length) minis.pop().destroy();
+}
+function saveUI() {
+  store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson });
+  if (UI.view === 'task' && UI.task) {
+    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why });
+  }
+}
+
+function show(view, o) {
+  o = o || {};
+  killStages();
+  UI.view = view;
+  const app = $('#app');
+  app.className = 'v-' + view;
+  if (view === 'home') renderHome(app);
+  else if (view === 'sec') renderSec(app);
+  else if (view === 'task') renderTask(app, o);
+  else if (view === 'learn') renderLearn(app);
+  else if (view === 'lesson') renderLesson(app);
+  saveUI();
+  if (!o.keepScroll) window.scrollTo(0, 0);
+}
+
+// ---------- главный экран ----------
+function secStats(sid) {
+  const ts = TYPES.filter((t) => t.sec === sid);
+  return { n: ts.length, m: ts.filter((t) => tp(t.id).m).length };
+}
+function renderHome(app) {
+  const ln = LESSONS.filter((l) => prog().l[l.id]).length;
+  const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-pic="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
+  app.innerHTML = `<header class="bar home"><div class="brand"><h1>Сечения</h1></div><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>
+  <main class="wrap">
+    <p class="lead">Строим сечения многогранников по трём точкам. Рисунок можно повернуть кнопкой «3D».</p>
+    <div class="tiles">
+      ${tile('learn', '', 'Учебник', `${LESSONS.length} уроков · пройдено ${ln}`, 'learn')}
+      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, s.id); }).join('')}
+    </div>
+  </main>`;
+  app.querySelectorAll('[data-pic]').forEach((el) => {
+    const t = MINI[el.dataset.pic]();
+    if (!t) return;
+    const s = new Stage(el, { static: true });
+    s.setFig(t.fig, fitPoints(t));
+    s.setScene(() => stepScene(t, t.steps.length - 1));
+    minis.push(s);
+  });
+}
+// картинки на плитках — задания из учебника
+const MINI_CACHE = {};
+const MINI = {
+  learn: () => miniOf('trace', null),
+  tet: () => miniOf('sec', null),
+  box: () => miniOf('many', null),
+  oth: () => miniOf(null, { fig: 'pri', dims: { h: 6 }, G: [{ kind: 'e', e: 'AA1', t: '2/3' }, { kind: 'e', e: 'BB1', t: '1/3' }, { kind: 'e', e: 'C1A1', t: '1/2' }] }),
+};
+function miniOf(lid, spec) {
+  const k = lid || JSON.stringify(spec);
+  if (!(k in MINI_CACHE)) {
+    const t = buildTask(lid ? LESSONS.find((l) => l.id === lid).demo : spec);
+    MINI_CACHE[k] = t.bad ? null : t;
+  }
+  return MINI_CACHE[k];
+}
+
+// ---------- раздел ----------
+function renderSec(app) {
+  const S = SECTIONS.find((s) => s.id === UI.sec);
+  const ts = TYPES.filter((t) => t.sec === S.id);
+  let h = bar('home', 'Сечения', S.title) + `<main class="wrap"><p class="sub">${S.sub}</p>`;
+  [1, 2, 3].forEach((lv) => {
+    const tl = ts.filter((t) => t.lvl === lv);
+    if (!tl.length) return;
+    h += `<h2 class="lvl">${LVL_NAME[lv]}</h2><div class="list">`;
+    tl.forEach((t) => {
+      const r = tp(t.id);
+      const st = r.m ? '<span class="mast">✓ освоено</span>'
+        : `<span class="dots" aria-label="серия ${r.st} из ${MASTER_N}">${'●'.repeat(Math.min(r.st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(r.st, MASTER_N))}</span>`;
+      h += `<button type="button" class="row" data-a="type" data-id="${t.id}"><span class="rn">${esc(t.name)}</span><span class="rs">${st}${r.ok ? `<small>решено ${r.ok}</small>` : ''}</span></button>`;
+    });
+    h += '</div>';
+  });
+  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки и без «Решения».</p></main>`;
+  app.innerHTML = h;
+}
+
+// ---------- задание ----------
+function newTask(typeId, seed) {
+  for (let k = 0; k < 20; k++) {
+    const t = genTask(typeId, (seed + k * 7919) >>> 0);
+    if (t) { t.seed = (seed + k * 7919) >>> 0; return t; }
+  }
+  throw new Error('не удалось составить задание');
+}
+const rndSeed = () => (Math.random() * 4294967296) >>> 0;
+
+function renderTask(app, o) {
+  const T = TYPE[UI.type];
+  const S = SECTIONS.find((s) => s.id === T.sec);
+  if (!o.restore) {
+    UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
+    UI.cons = new Cons(UI.task.fig, UI.task.given, frameOf(UI.task));
+    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1 });
+  }
+  app.innerHTML = bar('sec', S.title, T.name) + `<div class="task"><div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>`;
+  stage = new Stage($('#stg'), {
+    autoH: true,
+    onTap: onTap,
+    onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
+    on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); },
+  });
+  stage.setFig(UI.task.fig, fitPoints(UI.task));
+  stage.setScene(taskScene);
+  renderPanel();
+}
+function taskScene() {
+  if (UI.state === 'sol') return stepScene(UI.task, UI.step);
+  if (UI.state === 'done') return consScene(UI.cons, { done: UI.pick });
+  const nums = {};
+  if (UI.mode === 'sec') UI.pick.forEach((i, k) => { nums[i] = String(k + 1); });
+  return consScene(UI.cons, { sel: UI.mode === 'sec' ? [] : UI.sel, path: UI.mode === 'sec' ? UI.pick : null, nums, hlLine: UI.hlLine, hl: UI.mode === 'sec' ? UI.pick : [] });
+}
+const pn = (i) => UI.cons.pts[i].name;
+
+function hintText() {
+  if (UI.mode === 'line') {
+    if (!UI.sel.length) return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.';
+    return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую.`;
+  }
+  if (UI.mode === 'par') {
+    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную ей прямую.';
+    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… — отметьте вторую точку образца.`;
+    return `Образец ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести прямую, параллельную ${pn(UI.sel[0])}${pn(UI.sel[1])}.`;
+  }
+  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода, потом нажмите «Проверить».';
+  return `Сечение: ${UI.pick.map(pn).join('')}… Повторное нажатие на последнюю точку убирает её.`;
+}
+
+function renderPanel() {
+  const p = $('#pnl');
+  if (!p) return;
+  const t = UI.task, fig = t.fig;
+  const cond = `<div class="cond"><p class="ct">Постройте сечение ${fig.def.of} ${fig.name} плоскостью ${t.given.map((g) => g.name).join('')}.</p><p class="cg">${esc(givenText(fig, t.given))}</p></div>`;
+  let h = cond;
+  if (UI.state === 'work') {
+    const hasPar = fig.par.length > 0;
+    const mb = (m, label) => `<button type="button" data-mode="${m}" aria-pressed="${UI.mode === m}">${label}</button>`;
+    h += `<div class="seg${hasPar ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${hasPar ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
+    const m = UI.msg;
+    h += `<p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`;
+    h += `<div class="acts"><button type="button" class="btn sec" data-a="undo" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>${ICON.undo}<span>Отменить</span></button>`
+      + `<button type="button" class="btn sec" data-a="clear" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>Очистить</button></div>`;
+    if (UI.mode === 'sec') h += `<button type="button" class="btn wide" data-a="check" ${UI.pick.length >= 3 ? '' : 'disabled'}>${ICON.check}<span>Проверить</span></button>`;
+    h += `<button type="button" class="btn ghost wide" data-a="sol">Показать решение</button>`;
+  } else if (UI.state === 'done') {
+    const r = tp(t.type);
+    const sname = UI.pick.map(pn).join('');
+    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
+    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button><button type="button" class="btn ghost wide" data-a="showsol">Посмотреть решение</button>`;
+  } else {
+    if (UI.why) h += `<div class="res bad"><p><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение:</p></div>`;
+    h += stepsBox(t, UI.step);
+    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button>`;
+  }
+  p.innerHTML = h;
+}
+function stepsBox(t, k) {
+  const n = t.steps.length - 1;
+  return `<div class="steps"><p class="sh">${k ? `Шаг ${k} из ${n}` : 'Условие'}</p><p class="stx">${esc(t.steps[k].text)}</p>`
+    + `<div class="nav"><button type="button" class="btn sec" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">‹ Назад</button>`
+    + `<button type="button" class="btn sec" data-a="snext" ${k < n ? '' : 'disabled'}>Дальше ›</button></div></div>`;
+}
+
+function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
+function onTap(id) {
+  if (UI.view !== 'task' || UI.state !== 'work') return;
+  const c = UI.cons;
+  UI.hlLine = -1;
+  setMsg(null);
+  if (id === null) { UI.sel = []; refresh(); return; }
+  if (UI.mode === 'line') {
+    if (!UI.sel.length) UI.sel = [id];
+    else if (UI.sel[0] === id) UI.sel = [];
+    else {
+      const a = UI.sel[0];
+      UI.sel = [];
+      const r = c.line(a, id);
+      lineMsg(r, a, id);
+    }
+  } else if (UI.mode === 'par') {
+    if (UI.sel.includes(id)) { UI.sel = UI.sel.filter((x) => x !== id); refresh(); return; }
+    UI.sel.push(id);
+    if (UI.sel.length === 2 && !c.common(UI.sel[0], UI.sel[1]).length) {
+      setMsg(`${pn(UI.sel[0])} и ${pn(UI.sel[1])} не лежат в плоскости одной грани — такой прямой-образца нет. Начните заново.`, 'err');
+      UI.sel = [];
+    } else if (UI.sel.length === 3) {
+      const [a, b, t] = UI.sel;
+      UI.sel = [];
+      const r = c.par(t, a, b);
+      if (r.err === 'nopar') setMsg(`Параллельную можно провести только в грани, параллельной грани с прямой ${pn(a)}${pn(b)}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
+      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${pn(a)}${pn(b)}`);
+    }
+  } else {
+    if (UI.pick[UI.pick.length - 1] === id) UI.pick.pop();
+    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже выбрана.`, 'err');
+    else UI.pick.push(id);
+  }
+  refresh();
+}
+function lineMsg(r, a, b, parText) {
+  const c = UI.cons;
+  if (r.ok) {
+    const L = c.lines[r.line];
+    UI.hlLine = r.line;
+    const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
+    setMsg(nm2 + (L.fresh.length ? ` Новые точки: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
+  } else if (r.err === 'noface') {
+    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани — соединять нельзя. Соединяют только точки одной грани: тогда прямая лежит и в грани, и в секущей плоскости.`, 'err');
+  } else if (r.err === 'edge') {
+    const L = c.lines[r.line];
+    setMsg(`Это прямая ${c.fig.E[L.ei].name} — она уже на рисунке.`, 'err');
+  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'err');
+}
+function refresh() {
+  if (stage) stage.draw();
+  renderPanel();
+  saveUI();
+}
+
+function doCheck() {
+  const r = UI.cons.check(UI.pick, UI.task.sec);
+  if (r.ok) {
+    progResult(UI.type, 'ok');
+    UI.state = 'done';
+  } else {
+    progResult(UI.type, 'bad');
+    UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} не лежит в сечении.`
+      : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
+        : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
+    UI.state = 'sol';
+    UI.step = 1;
+  }
+  setMsg(null);
+  refresh();
+}
+let confirmTm = 0;
+function twoTap(btn, label, fn) {
+  if (btn.dataset.armed) { clearTimeout(confirmTm); fn(); return; }
+  btn.dataset.armed = '1';
+  const old = btn.innerHTML;
+  btn.innerHTML = `<span>${label}</span>`;
+  btn.classList.add('armed');
+  confirmTm = setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; btn.classList.remove('armed'); } }, 3000);
+}
+
+// ---------- учебник ----------
+function renderLearn(app) {
+  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="list">';
+  LESSONS.forEach((l, i) => {
+    h += `<button type="button" class="row" data-a="lesson" data-id="${l.id}"><span class="rn">${i + 1}. ${esc(l.title)}</span><span class="rs">${prog().l[l.id] ? '<span class="mast">✓</span>' : ''}</span></button>`;
+  });
+  app.innerHTML = h + '</div></main>';
+}
+let LT = null; // задание-пример урока
+function renderLesson(app) {
+  const L = LESSONS.find((l) => l.id === UI.lesson);
+  const i = LESSONS.indexOf(L);
+  LT = L.demo ? buildTask(L.demo) : null;
+  UI.step = 0;
+  let h = bar('learn', 'Учебник', `Урок ${i + 1}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
+  if (LT) h += `<p class="ldemo-h">Пример: ${esc(LT.fig.name)}, ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
+  h += '</div>';
+  if (LT) h += `<div class="ldemo"><div class="stagebox" id="stg"></div><div id="lsteps"></div></div>`;
+  h += '<div class="lend">';
+  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(TYPE[L.practice].name)}</button>`;
+  if (i + 1 < LESSONS.length) h += `<button type="button" class="btn ghost wide" data-a="lesson" data-id="${LESSONS[i + 1].id}">Следующий урок: ${esc(LESSONS[i + 1].title)}</button>`;
+  h += '</div></main>';
+  app.innerHTML = h;
+  if (LT) {
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); } });
+    stage.setFig(LT.fig, fitPoints(LT));
+    stage.setScene(() => stepScene(LT, UI.step));
+    lessonSteps();
+  } else lessonDone(L.id);
+}
+function lessonSteps() {
+  const box = $('#lsteps');
+  if (!box || !LT) return;
+  box.innerHTML = stepsBox(LT, UI.step);
+  if (UI.step === LT.steps.length - 1) lessonDone(UI.lesson);
+}
+
+// ---------- прогресс (окно) ----------
+function openSheet(kind) {
+  UI.sheet = kind;
+  const sh = $('#sheet');
+  sh.hidden = false;
+  $('#veil').hidden = false;
+  document.body.classList.add('noscroll');
+  renderSheet();
+}
+function closeSheet() {
+  UI.sheet = null;
+  $('#sheet').hidden = true;
+  $('#veil').hidden = true;
+  document.body.classList.remove('noscroll');
+  if (UI.view === 'home' || UI.view === 'sec' || UI.view === 'learn') show(UI.view, { keepScroll: true });
+}
+let pendingMerge = null;
+function renderSheet(extra) {
+  const sh = $('#sheet');
+  const th = store.get('theme', 'auto');
+  let h = `<div class="shead"><h2>Прогресс</h2><button type="button" class="ib x" data-a="close" aria-label="Закрыть">✕</button></div><div class="sbody">`;
+  SECTIONS.forEach((s) => {
+    const ts = TYPES.filter((t) => t.sec === s.id);
+    const ok = ts.reduce((a, t) => a + tp(t.id).ok, 0);
+    const st = secStats(s.id);
+    h += `<div class="pline"><span>${s.title}</span><span>освоено ${st.m} из ${st.n} · решено ${ok}</span></div>`;
+  });
+  h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
+  if (UI.sheet === 'save') {
+    const code = progCode();
+    h += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
+      + `<textarea class="code" readonly rows="4" aria-label="Код прогресса">${esc(code)}</textarea>`
+      + `<div class="acts"><button type="button" class="btn" data-a="copy">Скопировать</button>${navigator.share ? '<button type="button" class="btn sec" data-a="share">Поделиться</button>' : ''}</div>`;
+  } else if (UI.sheet === 'load') {
+    h += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
+      + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="Код прогресса"></textarea>`
+      + (extra || '')
+      + `<div class="acts"><button type="button" class="btn" data-a="parse">Показать, что изменится</button></div>`;
+  } else {
+    h += `<div class="acts"><button type="button" class="btn" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
+  }
+  const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
+  h += `<h3>Тема</h3><div class="seg three" role="group" aria-label="Тема">${tb('auto', 'Как в системе')}${tb('light', 'Светлая')}${tb('dark', 'Тёмная')}</div>`;
+  h += `<p class="ver">Версия ${esc(BUILD || '—')} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
+  sh.innerHTML = h;
+}
+
+// ---------- нажатия ----------
+document.addEventListener('click', (e) => {
+  const tb = e.target.closest('[data-theme-set]');
+  if (tb) { store.set('theme', tb.dataset.themeSet); applyTheme(tb.dataset.themeSet); renderSheet(); return; }
+  const mb = e.target.closest('[data-mode]');
+  if (mb && UI.view === 'task') {
+    UI.mode = mb.dataset.mode;
+    UI.sel = [];
+    setMsg(null);
+    refresh();
+    return;
+  }
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a === 'home') show('home');
+  else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec'); }
+  else if (a === 'type') { UI.type = b.dataset.id; show('task'); }
+  else if (a === 'learn') show('learn');
+  else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
+  else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
+  else if (a === 'prog') openSheet('main');
+  else if (a === 'close') closeSheet();
+  else if (a === 'save') { UI.sheet = 'save'; renderSheet(); }
+  else if (a === 'load') { UI.sheet = 'load'; renderSheet(); }
+  else if (a === 'copy') copyCode();
+  else if (a === 'share') navigator.share({ text: progCode() }).catch(() => {});
+  else if (a === 'parse') parseCode();
+  else if (a === 'merge') doMerge();
+  else if (a === 'upd') {
+    if (!UPD_ON) toast('Проверка работает только на сайте');
+    else { toast('Проверяю…', 1200); updCheck(true).then((f) => { if (!f) toast('Это последняя версия'); }); }
+  }
+  else if (a === 'undo') {
+    if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
+    else { UI.cons.undo(); UI.hlLine = -1; }
+    UI.sel = [];
+    setMsg(null);
+    refresh();
+  }
+  else if (a === 'clear') {
+    const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; setMsg(null); refresh(); };
+    if (UI.cons.acts.length > 1) twoTap(b, 'Точно очистить?', go); else go();
+  }
+  else if (a === 'check') doCheck();
+  else if (a === 'sol') twoTap(b, 'Показать решение? Задание не засчитается', () => { progResult(UI.type, 'bad'); UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); });
+  else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); }
+  else if (a === 'next') { if (stage) stage.set3D(false, true); show('task'); }
+  else if (a === 'sprev' || a === 'snext') {
+    UI.step += a === 'snext' ? 1 : -1;
+    if (UI.view === 'lesson') { stage.draw(); lessonSteps(); } else refresh();
+  }
+});
+function copyCode() {
+  const ta = $('#sheet .code');
+  const code = ta ? ta.value : progCode();
+  const done = () => toast('Код скопирован');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
+  else { ta.select(); document.execCommand('copy'); done(); }
+}
+function parseCode() {
+  const v = $('#codein').value;
+  const r = progParse(v);
+  if (r.err) { renderSheet(`<p class="msg err">${esc(r.err)}</p>`); $('#codein').value = v; return; }
+  const d = progDiff(prog(), r);
+  pendingMerge = d.merged;
+  const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="msg">Ничего нового: этот прогресс уже есть.</p>';
+  renderSheet(`<div class="res">${d.lines.length ? '<p><b>Что изменится:</b></p>' : ''}${list}${d.lines.length ? '<button type="button" class="btn wide" data-a="merge">Объединить</button>' : ''}</div>`);
+  $('#codein').value = v;
+}
+function doMerge() {
+  if (!pendingMerge) return;
+  store.set('prog-backup', prog());
+  PROG = pendingMerge;
+  progSave();
+  pendingMerge = null;
+  UI.sheet = 'main';
+  renderSheet();
+  toast('Прогресс загружен');
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); });
+
+function applyTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+
+// ===== 60-lessons.js =====
+// ===== Учебник =====
+// Каждый урок: короткий текст «что и почему» + пример (задание) с пошаговым решением.
+// Примеры задаются вручную; tests/core.js проверяет, что каждый строится и рисунок читается.
+
+const LESSONS = [
+  {
+    id: 'how', title: 'Как работать в тренажёре',
+    html: `<p>В каждом задании даны фигура и три точки <b>K</b>, <b>L</b>, <b>M</b>. Нужно построить сечение — многоугольник, по которому плоскость <b>KLM</b> режет фигуру.</p>
+<p><b>Прямая.</b> Нажмите на две точки — через них пройдёт прямая. Провести её можно, только если обе точки лежат в плоскости одной грани. Иначе приложение не даст и объяснит почему.</p>
+<p><b>Параллельная</b> (в параллелепипеде и призме). Сначала две точки прямой-образца, потом точка, через которую провести прямую, параллельную образцу.</p>
+<p><b>Точки пересечения</b> ставятся сами — но только там, где прямые действительно пересекаются в пространстве. Если на рисунке прямые перекрещиваются, а точки не появилось — значит, прямые скрещиваются (лежат в разных плоскостях). Нажмите «3D» и поверните фигуру — это видно сразу.</p>
+<p><b>Сечение.</b> Когда все вершины найдены, переключитесь на «Сечение», отметьте вершины по порядку обхода и нажмите «Проверить».</p>
+<p><b>3D.</b> Кнопка в углу рисунка: фигуру можно поворачивать пальцем. Строить можно и в повёрнутом виде. Нажмите «3D» ещё раз — рисунок вернётся к виду из учебника. Невидимые линии всегда пунктиром.</p>
+<p>Ошиблись при проверке — приложение сразу покажет решение по шагам. Тип задания освоен, когда три задания подряд решены верно с первой проверки.</p>`,
+  },
+  {
+    id: 'sec', title: 'Что такое сечение', practice: 't1',
+    html: `<p><b>Секущая плоскость</b> — плоскость, которая пересекает многогранник. Часть плоскости внутри многогранника — <b>сечение</b>. Это многоугольник: его стороны лежат на гранях, вершины — на рёбрах.</p>
+<p><b>Главное правило.</b> Если две точки секущей плоскости лежат в одной грани, соединяем их — это сторона сечения. Почему: по аксиоме, если две точки прямой лежат в плоскости, то и вся прямая лежит в ней. Значит, прямая через эти точки лежит и в секущей плоскости, и в плоскости грани. Две разные плоскости пересекаются по одной прямой — это она.</p>
+<p><b>Точки разных граней не соединяют.</b> Например, если K на ребре DA, а M на ребре BC, отрезок KM идёт сквозь пирамиду, а не по её поверхности, — сторон сечения так не найти.</p>
+<p>На одной грани — не больше одной стороны сечения: плоскости пересекаются только по одной прямой.</p>`,
+    demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/3' }, { kind: 'e', e: 'DB', t: '2/5' }, { kind: 'e', e: 'DC', t: '1/2' }] },
+  },
+  {
+    id: 'par', title: 'Параллельные грани', practice: 'b2',
+    html: `<p><b>Теорема.</b> Если две параллельные плоскости пересечены третьей, то линии их пересечения параллельны. (Эти линии лежат в одной плоскости и не имеют общих точек, потому что не имеют общих точек сами параллельные плоскости.)</p>
+<p>У параллелепипеда противоположные грани параллельны. Значит, стороны сечения на противоположных гранях параллельны.</p>
+<p><b>Как строить.</b> Если на одной грани сторона сечения уже есть, а на противоположной грани известна только одна точка, — проводим через эту точку прямую, параллельную найденной стороне. В тренажёре это инструмент «Параллельная».</p>
+<p>У треугольной призмы параллельны только основания — там работает то же правило.</p>`,
+    demo: { fig: 'box', dims: { w: 6, d: 4, h: 5 }, G: [{ kind: 'e', e: 'AA1', t: '1/3' }, { kind: 'e', e: 'BB1', t: '2/5' }, { kind: 'e', e: 'CC1', t: '2/5' }] },
+  },
+  {
+    id: 'trace', title: 'Метод следов', practice: 't2',
+    html: `<p>Бывает, что в грани известна только одна точка сечения, а параллельных граней нет. Тогда вторую точку ищем на <b>продолжении ребра</b>.</p>
+<p><b>След</b> — прямая, по которой секущая плоскость пересекает плоскость грани. Отрезок KL — часть следа на плоскости грани ABD.</p>
+<p><b>Почему это работает.</b> Прямая KL и ребро DA лежат в одной плоскости ABD — значит, их можно продлить до пересечения в точке X. X лежит на KL — значит, в секущей плоскости. X лежит на прямой DA — значит, и в плоскости грани ACD. Теперь в плоскости ACD две точки секущей плоскости: X и M. Проводим XM — это след на ACD, он и даёт новую вершину.</p>
+<p><b>Важно:</b> продлевать до пересечения можно только прямые из одной плоскости. Прямые из разных граней обычно скрещиваются: на рисунке они «пересекаются», а в пространстве — нет.</p>`,
+    demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DB', t: '2/3' }, { kind: 'e', e: 'AB', t: '2/5' }, { kind: 'e', e: 'AC', t: '1/3' }] },
+  },
+  {
+    id: 'ext', title: 'Точка на продолжении ребра', practice: 't3',
+    html: `<p>Точка условия может лежать вне фигуры — на продолжении ребра. Её всё равно можно использовать.</p>
+<p><b>Почему.</b> Ребро лежит в двух гранях. Прямая этого ребра лежит в плоскостях обеих граней, значит, и любая её точка — тоже. Поэтому точку на продолжении ребра соединяем с точками этих двух граней: получаем следы секущей плоскости.</p>
+<p>Сама такая точка — не вершина сечения: вершины сечения лежат на рёбрах, а не на их продолжениях.</p>`,
+    demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'AC', t: '1/2' }, { kind: 'x', e: 'BC', t: '-2/5' }, { kind: 'e', e: 'DC', t: '2/5' }] },
+  },
+  {
+    id: 'face', title: 'Точка в грани', practice: 't4',
+    html: `<p>Точка может лежать внутри грани. Тогда она лежит в плоскости только этой грани, и соединять её можно только с точками этой грани или её плоскости — например, с точкой на продолжении ребра.</p>
+<p>Прямая через такую точку пересекает края грани в двух местах — это вершины сечения. Сама точка лежит на стороне сечения, но вершиной не является: при проверке её отмечать не нужно.</p>`,
+    demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/3' }, { kind: 'e', e: 'AC', t: '1/3' }, { kind: 'f', f: 'ABD', w: [2, 1, 2] }] },
+  },
+  {
+    id: 'many', title: 'Пятиугольник и шестиугольник', practice: 'b4',
+    html: `<p>Сколько сторон может быть у сечения? На каждой грани — не больше одной стороны, поэтому сторон не больше, чем граней.</p>
+<p>Сечение тетраэдра — только треугольник или четырёхугольник: плоскость отделяет либо одну вершину от трёх (и пересекает 3 ребра), либо две вершины от двух (и пересекает 4 ребра). У параллелепипеда 6 граней — сечение бывает от треугольника до шестиугольника.</p>
+<p><b>Порядок работы:</b> 1) соединить точки, которые лежат в одной грани; 2) где можно — провести параллельные в противоположных гранях; 3) остальное — методом следов. После каждого шага смотрите, в какой грани появилось две точки.</p>`,
+    demo: { fig: 'box', dims: { w: 5, d: 4, h: 4 }, G: [{ kind: 'e', e: 'AA1', t: '1/3' }, { kind: 'e', e: 'AD', t: '3/4' }, { kind: 'e', e: 'A1B1', t: '2/3' }] },
+  },
+  {
+    id: 'check', title: 'Как проверить себя', practice: 'b3',
+    html: `<p>Перед тем как нажать «Проверить», пройдитесь по списку:</p>
+<p>1. <b>Каждая сторона лежит на грани</b>, и на одной грани — не больше одной стороны.</p>
+<p>2. <b>Вершины сечения — на рёбрах.</b> Точки на продолжениях рёбер и точки внутри граней вершинами не бывают.</p>
+<p>3. <b>Сечение выпуклое</b> — это часть плоскости внутри выпуклого многогранника.</p>
+<p>4. <b>Стороны на параллельных гранях параллельны</b> (в параллелепипеде и призме). Если на рисунке они явно не параллельны — где-то ошибка.</p>
+<p>5. <b>Вершины по порядку:</b> соседние вершины лежат в одной грани.</p>`,
+    demo: { fig: 'box', dims: { w: 7, d: 5, h: 5 }, G: [{ kind: 'e', e: 'A1B1', t: '1/2' }, { kind: 'e', e: 'C1D1', t: '3/4' }, { kind: 'e', e: 'BC', t: '2/5' }] },
+  },
+];
+
+// ===== 95-boot.js =====
+// ===== Самообновление и запуск =====
+// В начале index.html лежит метка сборки <meta name="app-build">, её ставит tools/stamp.py.
+// При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html и сравниваем метки.
+// Новая сборка: ученик ничем не занят — перезагружаемся сразу; строит сечение или открыто окно — плашка «Обновить».
+// Построение сохраняется после каждого действия, поэтому обновление ничего не теряет.
+const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
+const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
+const UPD_KEY = KEY + 'upd';
+let updNew = null, updAt = 0, updBusy = false, updGoing = false;
+
+window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0));
+function isBusy() {
+  const a = document.activeElement;
+  if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
+  try { return !!window.appBusy(); } catch (e) { return false; }
+}
+const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
+const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
+
+async function updCheck(force) {
+  if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
+  updBusy = true;
+  updAt = Date.now();
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = setTimeout(() => ctl && ctl.abort(), 9000);
+  let found = null;
+  try {
+    // ?upd=время — мимо кэша браузера, GitHub Pages и service worker
+    const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
+    let txt = '';
+    if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      while (txt.length < 16384) {
+        const x = await rd.read();
+        if (x.done) break;
+        txt += dec.decode(x.value, { stream: true });
+        if (/name="app-build" content="[^"]*"/.test(txt)) break;
+      }
+      try { rd.cancel(); } catch (e) { /* уже закрыт */ }
+    } else txt = (await r.text()).slice(0, 16384);
+    const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
+    if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
+  } catch (e) { /* нет связи — проверим в следующий раз */ }
+  clearTimeout(tm);
+  updBusy = false;
+  return found;
+}
+function updTick() {
+  if (!updNew || updGoing) return;
+  const tried = updGet();
+  // защита от петли: если уже дважды за 10 минут пытались обновиться до этой сборки — только плашка
+  const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
+  if (isBusy() || looping) updBar(true); else updGo();
+}
+function updGo() {
+  if (!updNew || updGoing) return;
+  updGoing = true;
+  saveUI();
+  const tried = updGet();
+  updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
+  toast('Обновляю приложение…', 2000);
+  setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
+}
+function updBar(on) {
+  let el = document.getElementById('updbar');
+  if (!on) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement('div');
+  el.id = 'updbar';
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<span><b>Вышла новая версия</b><small>Построение сохранится</small></span>'
+    + '<button type="button" class="btn" data-upd="go">Обновить</button>'
+    + '<button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-upd]');
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
+  });
+  document.body.appendChild(el);
+}
+
+function restore() {
+  const u = store.get('ui', null);
+  if (!u) { show('home'); return; }
+  UI.sec = SECTIONS.some((s) => s.id === u.sec) ? u.sec : null;
+  UI.type = TYPE[u.type] ? u.type : null;
+  UI.lesson = LESSONS.some((l) => l.id === u.lesson) ? u.lesson : null;
+  if (u.view === 'task' && UI.type) {
+    const c = store.get('cur', null);
+    if (c && c.type === UI.type && Number.isFinite(c.seed)) {
+      try {
+        const t = genTask(c.type, c.seed);
+        if (t) {
+          UI.task = t;
+          UI.cons = new Cons(t.fig, t.given, frameOf(t));
+          UI.cons.replay(Array.isArray(c.acts) ? c.acts : []);
+          const np = UI.cons.pts.length;
+          Object.assign(UI, {
+            mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line', sel: [],
+            pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
+            state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
+            step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null, msg: null, hlLine: -1,
+          });
+          if (UI.mode === 'par' && !t.fig.par.length) UI.mode = 'line';
+          show('task', { restore: true });
+          return;
+        }
+      } catch (e) { /* сохранённое построение не читается — начнём новое задание */ }
+    }
+    show('task');
+    return;
+  }
+  if (u.view === 'sec' && UI.sec) show('sec');
+  else if (u.view === 'learn') show('learn');
+  else if (u.view === 'lesson' && UI.lesson) show('lesson');
+  else show('home');
+}
+
+function boot() {
+  applyTheme(store.get('theme', 'auto'));
+  $('#veil').addEventListener('click', closeSheet);
+  restore();
   if (UPD_ON) {
     const was = updGet();
     if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast('Приложение обновлено'), 500); }
-    // убираем ?v=… из адреса после обновления
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
     setTimeout(() => updCheck(true), 1500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); else saveUI(); });
     window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
     window.addEventListener('online', () => updCheck(true));
   }
+  if ('serviceWorker' in navigator && /^https:$/.test(location.protocol)) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* без офлайна */ }); });
+  }
+  if (saveFail) toast('Не получается сохранять прогресс: возможно, включён частный режим браузера', 6000);
+}
 
-  // для проверок (tools/check.js)
-  window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
-})();
+// для проверок (tools/check.js)
+window.__app = {
+  get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
+  ui: UI, get stage() { return stage; }, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, show,
+};
+boot();
+
 </script>
 </body>
 </html>

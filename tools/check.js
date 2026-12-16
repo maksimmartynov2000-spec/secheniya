@@ -1,84 +1,428 @@
-// Проверка шаблона: вид на ширине 393 (iPhone 15) и 744 (iPad mini), светлая и тёмная тема, и самообновление.
-// Запуск: node tools/check.js   (нужен Playwright; скриншоты — в .work/)
+// Проверка приложения в браузере: вид на телефонах, планшетах и компьютере (обе ориентации, светлая и тёмная тема);
+// каждый тип задания решается настоящими нажатиями по рисунку (как ученик: прямые, параллельные, вершины сечения, «Проверить»);
+// неверный ответ → решение по шагам; отказ соединять точки разных граней; 3D-поворот и построение в повёрнутом виде;
+// сохранение построения при перезапуске; учебник целиком; код прогресса (сохранить → загрузить на «другом устройстве»);
+// самообновление и работа без интернета. Скриншоты — в .work/check/ (посмотреть их глазами).
+// Запуск: node tools/check.js          — всё (пара минут; нужен Playwright)
+//         node tools/check.js quick    — меньше устройств
+//         node tools/check.js -v       — печатать и пройденные проверки
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORK = path.join(ROOT, '.work');
+const WORK = path.join(ROOT, '.work', 'check');
+fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
+const QUICK = process.argv.includes('quick');
+const VERBOSE = process.argv.includes('-v');
 
 // копия сайта во временной папке: в ней меняем метку, чтобы изобразить «вышла новая версия»
-const SITE = path.join(WORK, 'site');
+const SITE = path.join(ROOT, '.work', 'site');
+fs.rmSync(SITE, { recursive: true, force: true });
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
-
+for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+const TYPES_MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const p = path.join(SITE, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(SITE) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(200, { 'Content-Type': TYPES_MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   res.end(fs.readFileSync(p));
 });
 
-let fails = 0;
-const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); if (!cond) fails++; };
+let fails = 0, passed = 0;
+const ok = (cond, what) => { if (!cond) { console.log('  ✗ ' + what); fails++; } else { passed++; if (VERBOSE) console.log('  ✓ ' + what); } return cond; };
+
+const DEVICES = [
+  ['iphone15', 393, 852, true], ['ipadpro11', 834, 1194, true], ['ipadpro11-land', 1194, 834, true],
+  ['iphone15-land', 852, 393, true], ['ipadmini', 744, 1133, true], ['small', 360, 640, true], ['desktop', 1440, 900, false],
+];
+const DEV = QUICK ? DEVICES.filter((d) => ['iphone15', 'ipadpro11', 'ipadpro11-land'].includes(d[0])) : DEVICES;
+
+async function layoutOk(page, label, w) {
+  const r = await page.evaluate(() => {
+    const vis = (el) => !!(el.offsetParent || el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none';
+    const sw = document.documentElement.scrollWidth;
+    const small = [...document.querySelectorAll('body *')].filter((el) => {
+      if (!vis(el) || el.closest('.tpic') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
+      return parseFloat(getComputedStyle(el).fontSize) < 15;
+    }).map((el) => (el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || el.tagName);
+    const btns = [...document.querySelectorAll('button')].filter(vis).filter((b) => { const q = b.getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; })
+      .map((b) => b.textContent.trim().slice(0, 20) || b.className);
+    const over = [...document.querySelectorAll('.btn, .seg button, .row .rn, .tt, .bt, .back')].filter(vis).filter((b) => b.scrollWidth > b.clientWidth + 1 && !b.classList.contains('bt') && !b.classList.contains('back')).map((b) => b.textContent.trim().slice(0, 40));
+    const txt = document.body.innerText;
+    const junk = (txt.match(/[{}]|\bundefined\b|\bNaN\b|\bnull\b|\[object/g) || []).slice(0, 3);
+    // рисунок: все точки внутри рамки рисунка
+    let outside = [];
+    const st = window.__app.stage;
+    if (st && st.hits && st.W) {
+      outside = st.hits.filter((h) => h.s[0] < 4 || h.s[0] > st.W - 4 || h.s[1] < 4 || h.s[1] > st.H - 4).map((h) => h.id);
+    }
+    return { sw, small, btns, over, junk, outside };
+  });
+  ok(r.sw <= w, `${label}: нет прокрутки вбок (${r.sw} ≤ ${w})`);
+  ok(r.small.length === 0, `${label}: нет текста мельче 15px ${r.small.slice(0, 3).join(', ')}`);
+  ok(r.btns.length === 0, `${label}: кнопки не меньше 44px ${r.btns.slice(0, 4).join(' | ')}`);
+  ok(r.over.length === 0, `${label}: надписи помещаются ${r.over.slice(0, 2).join(' | ')}`);
+  ok(r.junk.length === 0, `${label}: в тексте нет служебных знаков ${r.junk.join(' ')}`);
+  ok(r.outside.length === 0, `${label}: все точки рисунка внутри рамки ${r.outside.join(',')}`);
+}
+
+// нажать на точку рисунка (как пальцем или мышью)
+async function tapPt(page, id, touch) {
+  const p = await page.evaluate((i) => {
+    const st = window.__app.stage, w = st.where(i);
+    if (!w) return null;
+    const r = st.svg.getBoundingClientRect();
+    return [r.left + w[0], r.top + w[1]];
+  }, id);
+  if (!p) throw new Error('точки нет на рисунке: ' + id);
+  if (touch) await page.touchscreen.tap(p[0], p[1]); else await page.mouse.click(p[0], p[1]);
+  await page.waitForTimeout(30);
+}
+// открыть задание нужного типа с заданным зерном
+async function openTask(page, type, seed) {
+  await page.evaluate(([t, s]) => { const a = window.__app; a.ui.type = t; a.ui.sec = a.TYPES.find((x) => x.id === t).sec; a.show('task', { seed: s }); }, [type, seed]);
+  await page.waitForSelector('#pnl .cond');
+  await page.waitForFunction(() => window.__app.stage && window.__app.stage.hits && window.__app.stage.hits.length > 0);
+}
+// решить открытое задание нажатиями: ходы решения → вершины по порядку → «Проверить»
+async function solveByTaps(page, touch, label, o) {
+  o = o || {};
+  const plan = await page.evaluate(() => {
+    const u = window.__app.ui, t = u.task, c = u.cons;
+    const key = (P) => P.map((q) => q.n + '/' + q.d).join(',');
+    const id = (P) => c.pts.findIndex((p) => key(p.P) === key(P));
+    return {
+      moves: t.sol.moves.map((m) => (m.how === 'thr' ? { how: 'thr', a: key(t.sol.pts[m.a].P), b: key(t.sol.pts[m.b].P) }
+        : (() => { const sd = t.sec.sides.find((s) => s.f === m.ref); return { how: 'par', t: key(t.sol.pts[m.t].P), a: key(t.sec.pts[sd.i].P), b: key(t.sec.pts[sd.j].P) }; })())),
+      poly: t.sec.pts.map((p) => key(p.P)),
+      n0: id(t.sec.pts[0].P),
+    };
+  });
+  const idOf = (k) => page.evaluate((kk) => {
+    const c = window.__app.ui.cons;
+    return c.pts.findIndex((p) => p.P.map((q) => q.n + '/' + q.d).join(',') === kk);
+  }, k);
+  for (const m of plan.moves) {
+    if (m.how === 'thr') {
+      await page.click('[data-mode="line"]');
+      const a = await idOf(m.a), b = await idOf(m.b);
+      if (a < 0 || b < 0) { ok(false, `${label}: точки хода нет на рисунке`); return false; }
+      await tapPt(page, a, touch);
+      await tapPt(page, b, touch);
+    } else {
+      await page.click('[data-mode="par"]');
+      const a = await idOf(m.a), b = await idOf(m.b), t = await idOf(m.t);
+      await tapPt(page, a, touch);
+      await tapPt(page, b, touch);
+      await tapPt(page, t, touch);
+    }
+    const msg = await page.$eval('#pnl .msg', (e) => e.className + '|' + e.textContent);
+    if (!ok(/ok/.test(msg.split('|')[0]), `${label}: ход принят (${msg.split('|')[1].slice(0, 70)})`)) return false;
+  }
+  if (o.shotBuilt) await o.shotBuilt();
+  await page.click('[data-mode="sec"]');
+  for (const k of plan.poly) await tapPt(page, await idOf(k), touch);
+  if (o.shotPick) await o.shotPick();
+  await page.click('[data-a="check"]');
+  await page.waitForSelector('.res.ok');
+  return true;
+}
 
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-
-  console.log('Вид:');
   put('2026-01-01·aaaaaaaa');
-  for (const [name, w, h] of [['iphone15', 393, 852], ['ipadmini', 744, 1133], ['ipadmini-land', 1133, 744]]) {
-    for (const scheme of ['light', 'dark']) {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, hasTouch: true });
+  const allErrs = [];
+  const watch = (page, label) => {
+    page.on('pageerror', (e) => allErrs.push(label + ': ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) allErrs.push(label + ': ' + m.text()); });
+  };
+
+  // ---------- вид на устройствах ----------
+  for (const [name, w, h, touch] of DEV) {
+    for (const dark of [false, true]) {
+      if (dark && !['iphone15', 'ipadpro11', 'ipadpro11-land', 'iphone15-land'].includes(name)) continue;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 600, colorScheme: dark ? 'dark' : 'light' });
       const page = await ctx.newPage();
-      const errs = [];
-      page.on('pageerror', (e) => errs.push(String(e)));
+      const L = `${name}${dark ? ' тёмная' : ''}`;
+      watch(page, L);
+      const shot = (n) => page.screenshot({ path: path.join(WORK, `${name}${dark ? '-dark' : ''}-${n}.png`) });
       await page.goto(url);
-      await page.waitForTimeout(300);
-      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-      const small = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.offsetParent && el.childNodes.length && parseFloat(getComputedStyle(el).fontSize) < 15).length);
-      ok(sw <= w, `${name} ${scheme}: нет прокрутки вбок (${sw} ≤ ${w})`);
-      ok(small === 0, `${name} ${scheme}: нет текста мельче 15px`);
-      ok(errs.length === 0, `${name} ${scheme}: без ошибок JS ${errs.join('; ')}`);
-      await page.screenshot({ path: path.join(WORK, `${name}-${scheme}.png`), fullPage: true });
+      await page.waitForSelector('.tiles');
+      await page.waitForTimeout(150);
+      await layoutOk(page, `${L} главная`, w);
+      await shot('1-home');
+      await page.click('[data-a="sec"][data-id="box"]');
+      await layoutOk(page, `${L} раздел`, w);
+      await shot('2-sec');
+      await openTask(page, 'b4', 4242);
+      await layoutOk(page, `${L} задание`, w);
+      await shot('3-task');
+      // решить нажатиями
+      const solved = await solveByTaps(page, touch, `${L} шестиугольник`, { shotBuilt: () => shot('4-built'), shotPick: () => shot('5-pick') });
+      ok(solved, `${L}: шестиугольник решён нажатиями`);
+      await layoutOk(page, `${L} верно`, w);
+      await shot('6-done');
+      await page.click('[data-a="showsol"]');
+      await page.click('[data-a="snext"]');
+      await page.click('[data-a="snext"]');
+      await layoutOk(page, `${L} решение`, w);
+      await shot('7-sol');
+      // 3D
+      await page.click('.b3d');
+      await page.waitForTimeout(500);
+      const box = await page.$eval('#stg', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.mouse.move(box[0], box[1]);
+      await page.mouse.down();
+      await page.mouse.move(box[0] + 70, box[1] + 30, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      await shot('8-3d');
+      // учебник
+      await page.evaluate(() => { window.__app.ui.lesson = 'trace'; window.__app.show('lesson'); });
+      await page.waitForSelector('#lsteps .steps');
+      for (let i = 0; i < 3; i++) await page.click('[data-a="snext"]');
+      await layoutOk(page, `${L} урок`, w);
+      await shot('9-lesson');
+      // прогресс
+      await page.click('[data-a="prog"]');
+      await page.click('[data-a="save"]');
+      await layoutOk(page, `${L} окно прогресса`, w);
+      await shot('10-progress');
       await ctx.close();
     }
   }
 
-  console.log('Самообновление:');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
-  const page = await ctx.newPage();
-  put('2026-01-01·aaaaaaaa');
-  await page.goto(url);
-  await page.waitForTimeout(2200); // первая проверка через 1,5 с
-  ok(await page.evaluate(() => window.__upd.on && window.__upd.found === null), 'та же сборка — ничего не происходит');
+  // ---------- все типы заданий: решение нажатиями ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    watch(page, 'типы');
+    await page.goto(url);
+    const types = await page.evaluate(() => window.__app.TYPES.map((t) => t.id));
+    for (const t of types) {
+      for (const seed of QUICK ? [11] : [11, 2027]) {
+        await openTask(page, t, seed);
+        const r = await solveByTaps(page, true, `${t} (${seed})`);
+        const st = await page.evaluate(() => window.__app.ui.state);
+        ok(r && st === 'done', `${t} зерно ${seed}: решено нажатиями, «Верно»`);
+      }
+    }
+    const pr = await page.evaluate(() => window.__app.prog().t);
+    ok(types.every((t) => pr[t] && pr[t].ok >= 1), 'прогресс: каждый тип засчитан');
+    ok(types.filter((t) => pr[t] && pr[t].st >= 1).length === types.length, 'серии растут');
+    await ctx.close();
+  }
 
-  put('2026-01-02·bbbbbbbb');
-  await page.evaluate(() => window.__upd.check());
-  await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-02·bbbbbbbb', null, { timeout: 5000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'новая сборка, человек свободен — обновилось само');
-  ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
+  // ---------- построение: отказы, скрещивающиеся, неверный ответ, 3D, сохранение ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 834, height: 1194 }, hasTouch: true });
+    const page = await ctx.newPage();
+    watch(page, 'построение');
+    await page.goto(url);
+    await openTask(page, 't2', 5);
+    const id = (n) => page.evaluate((nn) => window.__app.ui.cons.pts.findIndex((p) => p.name === nn), n);
+    // ищем две точки условия без общей грани
+    const pair = await page.evaluate(() => {
+      const c = window.__app.ui.cons, g = c.pts.map((p, i) => i).filter((i) => c.pts[i].kind === 'g');
+      for (const a of g) for (const b of g) if (a < b && !c.common(a, b).length) return [a, b];
+      return null;
+    });
+    if (pair) {
+      await tapPt(page, pair[0], true);
+      await tapPt(page, pair[1], true);
+      const m = await page.$eval('#pnl .msg', (e) => e.className + ' ' + e.textContent);
+      ok(/err/.test(m) && /не лежат в плоскости одной грани/.test(m), 'точки разных граней не соединяются, объяснение показано');
+      ok(await page.evaluate(() => window.__app.ui.cons.acts.length) === 0, 'отказ не добавил прямую');
+    }
+    // ребро
+    await tapPt(page, await id('A'), true);
+    await tapPt(page, await id('B'), true);
+    ok(/уже на рисунке/.test(await page.$eval('#pnl .msg', (e) => e.textContent)), 'A и B — «это ребро»');
+    // неверный ответ → решение
+    await page.click('[data-mode="sec"]');
+    const gs = await page.evaluate(() => window.__app.ui.cons.pts.map((p, i) => i).filter((i) => window.__app.ui.cons.pts[i].kind === 'g'));
+    for (const g of gs) await tapPt(page, g, true);
+    await page.click('[data-a="check"]');
+    await page.waitForSelector('.res.bad');
+    ok(await page.isVisible('.steps') && /Неверно/.test(await page.$eval('.res.bad', (e) => e.textContent)), 'неверно → сразу решение по шагам');
+    const r1 = await page.evaluate(() => window.__app.prog().t.t2);
+    ok(r1 && r1.st === 0 && r1.ok === 0 && r1.n === 1, 'неверная проверка: серия 0, попытка засчитана');
+    const nst = await page.evaluate(() => window.__app.ui.task.steps.length);
+    for (let i = 1; i < nst - 1; i++) await page.click('[data-a="snext"]');
+    ok(await page.$eval('.stx', (e) => /Сечение —/.test(e.textContent)), 'последний шаг называет сечение');
+    ok(await page.isDisabled('[data-a="snext"]'), 'на последнем шаге «Дальше» неактивна');
+    await page.screenshot({ path: path.join(WORK, 'wrong-solution.png') });
+    // «Показать решение» — два нажатия, задание не засчитано
+    await page.click('[data-a="next"]');
+    await page.waitForSelector('[data-a="sol"]');
+    await page.click('[data-a="sol"]');
+    ok(await page.evaluate(() => window.__app.ui.state) === 'work', 'одно нажатие на «Показать решение» — только вопрос');
+    await page.click('[data-a="sol"]');
+    ok(await page.evaluate(() => window.__app.ui.state) === 'sol', 'второе нажатие — решение');
+    // построение в повёрнутом виде
+    await openTask(page, 'b2', 77);
+    await page.click('.b3d');
+    await page.waitForTimeout(500);
+    const y0 = await page.evaluate(() => window.__app.stage.yaw);
+    const box = await page.$eval('#stg', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.down();
+    await page.mouse.move(box[0] - 120, box[1] + 40, { steps: 8 });
+    await page.mouse.up();
+    const y1 = await page.evaluate(() => window.__app.stage.yaw);
+    ok(Math.abs(y1 - y0) > 0.5, 'в режиме 3D фигура поворачивается перетаскиванием');
+    ok(await solveByTaps(page, true, 'b2 в 3D'), 'в повёрнутом виде задание решается нажатиями');
+    await page.click('.b3d');
+    await page.waitForTimeout(600);
+    const v = await page.evaluate(() => { const s = window.__app.stage; return [s.yaw, s.pitch, s.fig.def.view.yaw, s.fig.def.view.pitch]; });
+    ok(Math.abs(v[0] - v[2]) < 1e-6 && Math.abs(v[1] - v[3]) < 1e-6, '«3D» ещё раз — вид как в учебнике');
+    // без 3D перетаскивание не поворачивает
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.down();
+    await page.mouse.move(box[0] - 120, box[1], { steps: 5 });
+    await page.mouse.up();
+    ok(Math.abs(await page.evaluate(() => window.__app.stage.yaw) - v[2]) < 1e-9, 'без «3D» рисунок не крутится');
+    // сохранение построения при перезапуске
+    await openTask(page, 'b3', 31);
+    const plan = await page.evaluate(() => window.__app.ui.task.sol.moves.length);
+    await page.click('[data-mode="line"]');
+    const m0 = await page.evaluate(() => { const t = window.__app.ui.task, c = window.__app.ui.cons, m = t.sol.moves.find((x) => x.how === 'thr'); const k = (P) => P.map((q) => q.n + '/' + q.d).join(','); return [c.pts.findIndex((p) => k(p.P) === k(t.sol.pts[m.a].P)), c.pts.findIndex((p) => k(p.P) === k(t.sol.pts[m.b].P))]; });
+    await tapPt(page, m0[0], true);
+    await tapPt(page, m0[1], true);
+    ok(plan > 0 && await page.evaluate(() => window.__app.ui.cons.acts.length) === 1, 'проведена прямая');
+    const before = await page.evaluate(() => ({ seed: window.__app.ui.task.seed, n: window.__app.ui.cons.pts.length }));
+    await page.reload();
+    await page.waitForSelector('#pnl .cond');
+    const after = await page.evaluate(() => ({ seed: window.__app.ui.task.seed, n: window.__app.ui.cons.pts.length, a: window.__app.ui.cons.acts.length }));
+    ok(after.seed === before.seed && after.n === before.n && after.a === 1, 'после перезапуска — то же задание и то же построение');
+    // отменить / очистить
+    await page.click('[data-a="undo"]');
+    ok(await page.evaluate(() => window.__app.ui.cons.acts.length) === 0, '«Отменить» убирает прямую');
+    await ctx.close();
+  }
 
-  await page.fill('#note', 'пишу заметку');
-  await page.focus('#note');
-  put('2026-01-03·cccccccc');
-  await page.evaluate(() => window.__upd.check());
-  await page.waitForTimeout(500);
-  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'человек печатает — не перезагрузилось');
-  ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
-  await page.screenshot({ path: path.join(WORK, 'updbar.png') });
-  await page.click('#updbar [data-upd="go"]');
-  await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-03·cccccccc', null, { timeout: 5000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__upd.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
-  ok(await page.inputValue('#note') === 'пишу заметку', 'заметка сохранилась');
+  // ---------- учебник целиком ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    watch(page, 'учебник');
+    await page.goto(url);
+    await page.click('[data-a="learn"]');
+    const n = await page.$$eval('.row[data-a="lesson"]', (e) => e.length);
+    for (let i = 0; i < n; i++) {
+      await page.click(`.row[data-a="lesson"]:nth-child(${i + 1})`);
+      await page.waitForSelector('.lh');
+      if (await page.$('#lsteps')) {
+        while (!(await page.isDisabled('#lsteps [data-a="snext"]'))) await page.click('#lsteps [data-a="snext"]');
+        await page.screenshot({ path: path.join(WORK, `lesson-${i + 1}.png`), fullPage: true });
+      }
+      await page.click('.back');
+    }
+    const done = await page.evaluate(() => Object.keys(window.__app.prog().l).length);
+    ok(done === n, `учебник: пройдены все уроки (${done} из ${n})`);
+    ok((await page.$$eval('.row .mast', (e) => e.length)) === n, 'в списке уроков у всех ✓');
+    await page.click('.row[data-a="lesson"]:nth-child(3)');
+    await page.click('[data-a="practice"]');
+    await page.waitForSelector('#pnl .cond');
+    ok(await page.evaluate(() => window.__app.ui.type) === 'b2', '«Потренироваться» открывает задание нужного типа');
+    await ctx.close();
+  }
 
+  // ---------- код прогресса: сохранить на одном устройстве, загрузить на другом ----------
+  {
+    const c1 = await browser.newContext({ viewport: { width: 393, height: 852 } });
+    const p1 = await c1.newPage();
+    watch(p1, 'код');
+    await p1.goto(url);
+    await openTask(p1, 't1', 3);
+    await solveByTaps(p1, false, 'код t1');
+    await p1.click('[data-a="prog"]');
+    await p1.click('[data-a="save"]');
+    const code = await p1.$eval('#sheet .code', (e) => e.value);
+    ok(/^SEC1\./.test(code), 'код прогресса показан');
+    await p1.screenshot({ path: path.join(WORK, 'code-save.png') });
+    await c1.close();
+    const c2 = await browser.newContext({ viewport: { width: 834, height: 1194 } });
+    const p2 = await c2.newPage();
+    watch(p2, 'код 2');
+    await p2.goto(url);
+    await p2.click('[data-a="prog"]');
+    await p2.click('[data-a="load"]');
+    await p2.fill('#codein', 'не код');
+    await p2.click('[data-a="parse"]');
+    ok(await p2.isVisible('#sheet .msg.err'), 'не код — понятная ошибка');
+    await p2.fill('#codein', code);
+    await p2.click('[data-a="parse"]');
+    ok(/Треугольник у вершины: решено 0 → 1/.test(await p2.$eval('#sheet', (e) => e.textContent)), 'перед загрузкой показано, что изменится');
+    await p2.screenshot({ path: path.join(WORK, 'code-load.png') });
+    await p2.click('[data-a="merge"]');
+    ok(await p2.evaluate(() => window.__app.prog().t.t1.ok) === 1, 'прогресс загружен и объединён');
+    ok(await p2.evaluate(() => !!localStorage.getItem('sec:prog-backup')), 'перед загрузкой сохранена копия прежнего прогресса');
+    await c2.close();
+  }
+
+  // ---------- самообновление ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+    const page = await ctx.newPage();
+    watch(page, 'обновление');
+    put('2026-01-01·aaaaaaaa');
+    await page.goto(url);
+    await page.waitForTimeout(1800);
+    ok(await page.evaluate(() => window.__app.on && window.__app.found === null), 'та же сборка — ничего не происходит');
+    put('2026-01-02·bbbbbbbb');
+    await page.evaluate(() => window.__app.check());
+    await page.waitForFunction(() => window.__app && window.__app.build === '2026-01-02·bbbbbbbb', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__app.build) === '2026-01-02·bbbbbbbb', 'новая сборка, на главной — обновилось само');
+    ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
+    await openTask(page, 't2', 9);
+    const a = await page.evaluate(() => { const c = window.__app.ui.cons; const g = c.pts.map((p, i) => i).filter((i) => c.pts[i].kind === 'g'); for (const x of g) for (const y of g) if (x < y && c.common(x, y).length) return [x, y]; return null; });
+    await tapPt(page, a[0], false);
+    await tapPt(page, a[1], false);
+    const seed = await page.evaluate(() => window.__app.ui.task.seed);
+    put('2026-01-03·cccccccc');
+    await page.evaluate(() => window.__app.check());
+    await page.waitForTimeout(500);
+    ok(await page.evaluate(() => window.__app.build) === '2026-01-02·bbbbbbbb', 'идёт построение — не перезагрузилось');
+    ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
+    await page.screenshot({ path: path.join(WORK, 'updbar.png') });
+    await page.click('#updbar [data-upd="go"]');
+    await page.waitForFunction(() => window.__app && window.__app.build === '2026-01-03·cccccccc', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__app.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
+    await page.waitForSelector('#pnl .cond');
+    ok(await page.evaluate((s) => window.__app.ui.task.seed === s && window.__app.ui.cons.acts.length === 1, seed), 'после обновления — то же задание и построение');
+    await ctx.close();
+  }
+
+  // ---------- без интернета (service worker работает только на https или localhost) ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+    const page = await ctx.newPage();
+    const lurl = url.replace('127.0.0.1', 'localhost');
+    await page.goto(lurl);
+    await page.evaluate(() => navigator.serviceWorker.register('sw.js'));
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.waitForTimeout(500);
+    await ctx.setOffline(true);
+    await page.reload();
+    ok(await page.isVisible('.tiles'), 'без интернета приложение открывается');
+    await page.click('[data-a="sec"][data-id="tet"]');
+    await page.click('[data-id="t1"]');
+    ok(await page.isVisible('#pnl .cond'), 'без интернета задания составляются');
+    await ctx.close();
+  }
+
+  ok(allErrs.length === 0, 'без ошибок JS ' + allErrs.slice(0, 5).join('; '));
   await browser.close();
   server.close();
-  console.log(fails ? `\nНе прошло: ${fails}` : '\nВсё прошло. Скриншоты — в .work/');
+  console.log(fails ? `\nНе прошло: ${fails} (прошло ${passed})` : `\nВсё прошло (${passed} проверок). Скриншоты — в .work/check/`);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
