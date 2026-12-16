@@ -16,6 +16,8 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
 };
 
+const ROT_TIP = window.matchMedia && matchMedia('(pointer: coarse)').matches
+  ? 'Поворачивайте одним пальцем, увеличивайте двумя' : 'Поворачивайте мышью, увеличивайте колёсиком';
 function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
@@ -142,7 +144,7 @@ function renderTask(app, o) {
     onCross: onCross,
     hint: { on: UI.auto, onToggle: setAuto },
     onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
-    on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); },
+    on3D: (on) => { if (on) toast(ROT_TIP, 2400); },
   });
   stage.setFig(UI.task.fig, fitPoints(UI.task));
   stage.setScene(taskScene);
@@ -353,7 +355,7 @@ function renderLesson(app) {
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();
