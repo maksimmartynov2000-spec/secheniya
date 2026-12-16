@@ -205,7 +205,9 @@ function frameOf(task) {
   const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const m = 0.025 * Math.max(x1 - x0, y1 - y0);
-  return (F) => { const p = v.p(F); return p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m; };
+  const f = (F) => { const p = v.p(F); return p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m; };
+  f.box = { v, x0, x1, y0, y1, m };
+  return f;
 }
 // какие точки должны помещаться в «учебном» виде
 function fitPoints(task) {

@@ -7,7 +7,7 @@ module.exports = function load() {
   const files = fs.readdirSync(dir).filter((f) => /^([0-2]\d|30|60)-.*\.js$/.test(f)).sort();
   const code = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n');
   const names = ['Q', 'qp', 'qf', 'qs', 'qeq', 'qsub', 'qadd', 'qmul', 'qdiv', 'qcmp', 'Q1', 'V3', 'vadd', 'vsub', 'vmul', 'vdot', 'vcross', 'vzero', 'veq', 'vf', 'vkey', 'vlerp',
-    'lineX', 'onLine', 'planeOf', 'inPlane', 'rngOf', 'makeFig', 'planesOf', 'insideFig', 'parOf', 'viewOf', 'sectionOf', 'Cons', 'solveSection', 'buildSteps',
+    'lineX', 'onLine', 'planeOf', 'inPlane', 'lineT', 'rngOf', 'makeFig', 'planesOf', 'insideFig', 'parOf', 'viewOf', 'sectionOf', 'Cons', 'solveSection', 'buildSteps',
     'TYPES', 'TYPE', 'SECTIONS', 'genTask', 'buildTask', 'visualCheck', 'randomSpec', 'FIG_DEF', 'POLY_NAME', 'RANGE_UI', 'RANGE_GEN', 'fsub', 'flen', 'fdot', 'nm', 'ids',
     'LESSONS', 'progCode', 'progParse', 'progMerge', 'progDiff', 'sanitizeProg', 'MASTER_N', 'givenText', 'specGiven', 'frameOf', 'fitPoints'];
   const mem = {};

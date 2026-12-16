@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-16·a718162b">
+<meta name="app-build" content="2026-12-16·da09670b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -162,6 +162,13 @@ svg { flex-shrink: 0; }
   border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2;
 }
 .b3d[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
+.bhint {
+  position: absolute; top: 10px; right: 80px; width: 44px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center;
+  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); z-index: 2;
+}
+.bhint svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bhint svg circle { fill: currentColor; stroke: none; }
+.bhint[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
 .panel { padding: 8px max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-width: 760px; margin: 0 auto; }
 .cond { padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .ct { font-weight: 600; }
@@ -561,8 +568,11 @@ const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольн�
 
 // Пользовательское построение. Точки: вершины фигуры ('v'), точки условия ('g'), найденные ('a').
 // Прямые: рёбра ('e'), проведённые через две точки ('l'), параллельные ('p').
-// Новая прямая сразу пересекается со всеми прямыми; точка ставится, только если прямые
+// С подсказкой (auto) новая прямая сразу пересекается со всеми прямыми; точка ставится, только если прямые
 // действительно пересекаются (лежат в одной плоскости и не параллельны) и точка не слишком далеко.
+// Без подсказки — только с рёбрами в пределах самого ребра; ребро продлевают прямой через его две точки,
+// а пересечение двух прямых отмечают нажатием (cross) — точка ставится, только если они правда пересекаются.
+// Действия: ['l', i, j, ручная?], ['p', t, a, b, ручная?], ['e', номер ребра], ['x', прямая, прямая].
 const RANGE_UI = 2.4;
 const AUTO_NAMES = ['N', 'P', 'Q', 'R', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'E', 'F', 'G', 'H', 'O', 'I', 'J'];
 
@@ -572,6 +582,7 @@ class Cons {
     this.fig = fig;
     this.given = given;
     this.frame = frame || null;
+    this.auto = true;
     this.acts = [];
     this.reset();
   }
@@ -608,8 +619,9 @@ class Cons {
     this.lines.forEach((L) => { if (onLine(P, L.p, L.d)) L.pts.push(id); });
     return id;
   }
-  _line(L) {
+  _line(L, man) {
     const fig = this.fig;
+    L.man = !!man;
     const q = vadd(L.p, L.d);
     L.planes = fig.F.map((f, i) => (inPlane(L.p, f.pl) && inPlane(q, f.pl) ? i : -1)).filter((i) => i >= 0);
     L.pts = [];
@@ -619,8 +631,10 @@ class Cons {
     const fresh = [];
     for (let k = 0; k < n0; k++) {
       const M = this.lines[k];
+      if (man && M.kind !== 'e') continue;
       const X = lineX(L.p, L.d, M.p, M.d);
       if (!X || !this.inRange(vf(X))) continue;
+      if (man) { const t = lineT(X, M.p, M.d); if (qsgn(t) < 0 || qcmp(t, Q1) > 0) continue; }
       const before = this.pts.length;
       const id = this._pt(X, 'a');
       if (id >= before) fresh.push(id);
@@ -632,18 +646,61 @@ class Cons {
   lineWith(i, j) { return this.lines.findIndex((L) => L.pts.includes(i) && L.pts.includes(j)); }
 
   // прямая через точки i и j. Ошибки: same, noface (не в плоскости одной грани), edge (это ребро), dup (уже есть)
-  line(i, j, replay) {
+  // без подсказки прямая через две точки ребра продлевает это ребро (ext)
+  line(i, j, replay, man) {
+    if (!replay) man = !this.auto;
     if (i === j) return { err: 'same' };
     if (!this.common(i, j).length) return { err: 'noface', i, j };
     const k = this.lineWith(i, j);
-    if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
+    if (k >= 0) {
+      const L = this.lines[k];
+      if (L.kind === 'e' && man && !L.ext) { L.ext = true; if (!replay) this.acts.push(['e', L.ei]); return { ok: true, ext: true, line: k }; }
+      return { err: L.kind === 'e' && !man ? 'edge' : 'dup', line: k };
+    }
     const P = this.pts[i].P;
-    const n = this._line({ p: P, d: vsub(this.pts[j].P, P), kind: 'l', a: i, b: j });
-    if (!replay) this.acts.push(['l', i, j]);
+    const n = this._line({ p: P, d: vsub(this.pts[j].P, P), kind: 'l', a: i, b: j }, man);
+    if (!replay) this.acts.push(man ? ['l', i, j, 1] : ['l', i, j]);
     return { ok: true, line: n };
   }
+  // пересечение прямых a и b нажатием. Ошибки: skew (скрещиваются), par (параллельны), have (точка уже есть)
+  cross(a, b, replay) {
+    if (a === b) return { err: 'same' };
+    const A = this.lines[a], B = this.lines[b];
+    const X = lineX(A.p, A.d, B.p, B.d);
+    if (!X) return { err: vzero(vcross(A.d, B.d)) ? 'par' : 'skew', a, b };
+    const before = this.pts.length;
+    const id = this._pt(X, 'a');
+    if (id < before) return { err: 'have', pt: id };
+    if (!replay) this.acts.push(['x', a, b]);
+    return { ok: true, pt: id };
+  }
+  // есть ли действия, сделанные с подсказкой
+  hinted() { return this.acts.some((a) => (a[0] === 'l' && !a[3]) || (a[0] === 'p' && !a[4])); }
+  // на каком участке прямой (параметр t) она видна в пределах рисунка — для длинных «ручных» прямых:
+  // в рамке «учебного» вида и не дальше RANGE_UI·R от центра (чтобы и при повороте не уходила далеко)
+  span(L) {
+    const P = vf(L.p), D = vf(L.d);
+    const w = fsub(P, this.fig.cf), r = RANGE_UI * this.fig.R;
+    const A = fdot(D, D), B2 = fdot(w, D), C = fdot(w, w) - r * r, disc = B2 * B2 - A * C;
+    if (disc <= 0) return null;
+    const q = Math.sqrt(disc);
+    let lo = (-B2 - q) / A, hi = (-B2 + q) / A;
+    const b = this.frame && this.frame.box;
+    if (b) {
+      const p0 = b.v.p(P), p1 = b.v.p(fadd(P, D));
+      for (const k of [0, 1]) {
+        const d = p1[k] - p0[k], a0 = (k ? b.y0 : b.x0) - b.m, a1 = (k ? b.y1 : b.x1) + b.m;
+        if (Math.abs(d) < 1e-12) { if (p0[k] < a0 || p0[k] > a1) return null; continue; }
+        let t0 = (a0 - p0[k]) / d, t1 = (a1 - p0[k]) / d;
+        if (t0 > t1) [t0, t1] = [t1, t0];
+        lo = Math.max(lo, t0); hi = Math.min(hi, t1);
+      }
+    }
+    return hi > lo ? [lo, hi] : null;
+  }
   // прямая через точку t параллельно прямой ab — только в грани, параллельной грани с прямой ab
-  par(t, a, b, replay) {
+  par(t, a, b, replay, man) {
+    if (!replay) man = !this.auto;
     if (a === b || t === a || t === b) return { err: 'same' };
     const cab = this.common(a, b);
     if (!cab.length) return { err: 'noface', i: a, j: b };
@@ -654,8 +711,8 @@ class Cons {
     const d = vsub(this.pts[b].P, this.pts[a].P);
     const k = this.lines.findIndex((L) => L.pts.includes(t) && vzero(vcross(L.d, d)));
     if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
-    const n = this._line({ p: this.pts[t].P, d, kind: 'p', a: t, ref: [a, b] });
-    if (!replay) this.acts.push(['p', t, a, b]);
+    const n = this._line({ p: this.pts[t].P, d, kind: 'p', a: t, ref: [a, b] }, man);
+    if (!replay) this.acts.push(man ? ['p', t, a, b, 1] : ['p', t, a, b]);
     return { ok: true, line: n };
   }
   undo() {
@@ -668,8 +725,10 @@ class Cons {
     this.acts = acts.slice();
     this.reset();
     for (const a of this.acts) {
-      if (a[0] === 'l') this.line(a[1], a[2], true);
-      else this.par(a[1], a[2], a[3], true);
+      if (a[0] === 'l') this.line(a[1], a[2], true, !!a[3]);
+      else if (a[0] === 'p') this.par(a[1], a[2], a[3], true, !!a[4]);
+      else if (a[0] === 'e') { if (this.lines[a[1]]) this.lines[a[1]].ext = true; }
+      else if (a[0] === 'x') { if (this.lines[a[1]] && this.lines[a[2]]) this.cross(a[1], a[2], true); }
     }
   }
   // проверка ответа: ids — выбранные вершины по порядку
@@ -1139,7 +1198,9 @@ function frameOf(task) {
   const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const m = 0.025 * Math.max(x1 - x0, y1 - y0);
-  return (F) => { const p = v.p(F); return p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m; };
+  const f = (F) => { const p = v.p(F); return p[0] >= x0 - m && p[0] <= x1 + m && p[1] >= y0 - m && p[1] <= y1 + m; };
+  f.box = { v, x0, x1, y0, y1, m };
+  return f;
 }
 // какие точки должны помещаться в «учебном» виде
 function fitPoints(task) {
@@ -1190,7 +1251,8 @@ const tp = (id) => prog().t[id] || { n: 0, ok: 0, st: 0, m: 0, ts: 0 };
 function progResult(id, res) {
   const r = Object.assign({}, tp(id));
   r.n++;
-  if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else r.st = 0;
+  // 'hint' — решено верно, но с подсказкой: в «решено» идёт, серию не меняет
+  if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else if (res === 'hint') r.ok++; else r.st = 0;
   r.ts = Date.now();
   prog().t[id] = r;
   progSave();
@@ -1304,17 +1366,23 @@ function visPieces(fig, a, b, c) {
   return out;
 }
 
+// значок подсказки: две прямые и точка их пересечения
+const HINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 21 6.5M4 6 20 19"/><circle cx="12.35" cy="12.25" r="3.1"/></svg>';
+
 class Stage {
   constructor(host, o) {
     this.host = host;
     this.o = o || {};
     host.classList.add('stage');
     host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
-      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>');
+      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>')
+      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '');
     this.svg = host.querySelector('svg');
     this.btn = host.querySelector('.b3d');
     this.free = false;
     if (this.btn) this.btn.addEventListener('click', () => this.set3D(!this.free));
+    this.hbtn = host.querySelector('.bhint');
+    if (this.hbtn) this.hbtn.addEventListener('click', () => { const on = this.hbtn.getAttribute('aria-pressed') !== 'true'; this.setHint(on); this.o.hint.onToggle(on); });
     this.scene = null;
     this.W = 300; this.H = 300;
     if (!this.o.static) this._bind();
@@ -1322,6 +1390,7 @@ class Stage {
     if (this.ro) this.ro.observe(host);
     else window.addEventListener('resize', () => this.resize());
   }
+  setHint(on) { if (this.hbtn) this.hbtn.setAttribute('aria-pressed', String(on)); }
   destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
   // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде
   setFig(fig, fit, keepView) {
@@ -1420,10 +1489,12 @@ class Stage {
       out.push(`<polygon class="secfill" points="${d}"/>`);
     }
     const segs2 = [];
+    this.lsegs = [];
     for (const s of sc.segs) {
       const pieces = visPieces(fig, s.a, s.b, c);
       const A = this.scr(s.a), B = this.scr(s.b);
       segs2.push([A, B]);
+      if (s.line !== undefined) this.lsegs.push({ li: s.line, A, B });
       for (const [s0, s1, v] of pieces) {
         if (s1 - s0 < 1e-4) continue;
         const p = [A[0] + (B[0] - A[0]) * s0, A[1] + (B[1] - A[1]) * s0], q = [A[0] + (B[0] - A[0]) * s1, A[1] + (B[1] - A[1]) * s1];
@@ -1502,7 +1573,46 @@ class Stage {
     if (!this.o.onTap || !this.hits) return;
     let best = null, bd = 30;
     for (const h of this.hits) { const d = Math.hypot(h.s[0] - p[0], h.s[1] - p[1]); if (d < bd) { bd = d; best = h; } }
-    this.o.onTap(best ? best.id : null);
+    if (best) { this.o.onTap(best.id); return; }
+    const x = this.o.onCross ? this.crossAt(p) : null;
+    if (x) this.o.onCross(x[0], x[1]);
+    else this.o.onTap(null);
+  }
+  // пересечение двух прямых рисунка рядом с точкой нажатия → [прямая, прямая] или null
+  crossAt(p, R) {
+    R = R || 26;
+    const S = this.lsegs || [];
+    let best = null, bd = R;
+    for (let i = 0; i < S.length; i++) {
+      for (let j = i + 1; j < S.length; j++) {
+        const a = S[i], b = S[j];
+        if (a.li === b.li) continue;
+        const r = [a.B[0] - a.A[0], a.B[1] - a.A[1]], q = [b.B[0] - b.A[0], b.B[1] - b.A[1]];
+        const den = r[0] * q[1] - r[1] * q[0];
+        if (Math.abs(den) < 1e-6 * Math.hypot(...r) * Math.hypot(...q)) continue;
+        const w = [b.A[0] - a.A[0], b.A[1] - a.A[1]];
+        const s = (w[0] * q[1] - w[1] * q[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den;
+        if (s < -0.002 || s > 1.002 || u < -0.002 || u > 1.002) continue;
+        const X = [a.A[0] + r[0] * s, a.A[1] + r[1] * s];
+        const d = Math.hypot(X[0] - p[0], X[1] - p[1]);
+        if (d < bd) { bd = d; best = [Math.min(a.li, b.li), Math.max(a.li, b.li), X]; }
+      }
+    }
+    return best;
+  }
+  // экранная точка пересечения прямых a и b (для проверок)
+  crossPoint(a, b) {
+    const S = (this.lsegs || []);
+    for (const x of S) for (const y of S) {
+      if (x.li !== a || y.li !== b) continue;
+      const r = [x.B[0] - x.A[0], x.B[1] - x.A[1]], q = [y.B[0] - y.A[0], y.B[1] - y.A[1]];
+      const den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const w = [y.A[0] - x.A[0], y.A[1] - x.A[1]];
+      const s = (w[0] * q[1] - w[1] * q[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den;
+      if (s >= 0 && s <= 1 && u >= 0 && u <= 1) return [x.A[0] + r[0] * s, x.A[1] + r[1] * s];
+    }
+    return null;
   }
   // экранные координаты точки (для проверок)
   where(id) { const h = (this.hits || []).find((x) => x.id === id); return h ? h.s : null; }
@@ -1513,20 +1623,28 @@ class Stage {
 function consScene(cons, o) {
   const fig = cons.fig, segs = [], pts = [];
   o = o || {};
-  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  // line — номер прямой построения: по нему нажатие на пересечение двух прямых узнаёт, какие это прямые
+  fig.E.forEach((e, ei) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge', line: ei }));
   cons.lines.forEach((L, li) => {
     const ts = L.pts.map((i) => qf(lineT(cons.pts[i].P, L.p, L.d)));
     const at = (t) => fadd(vf(L.p), fmul(vf(L.d), t));
+    // продлённое ребро и «ручная» прямая (без подсказки) — через весь рисунок, как в тетради
+    const sp = L.ext || L.man ? cons.span(L) : null;
+    const hl = li === o.hlLine ? ' hl' : '';
     if (L.kind === 'e') {
-      const lo = Math.min(0, ...ts), hi = Math.max(1, ...ts);
-      if (lo < -1e-9) segs.push({ a: at(lo), b: at(0), cls: 'ext' });
-      if (hi > 1 + 1e-9) segs.push({ a: at(1), b: at(hi), cls: 'ext' });
+      let lo = Math.min(0, ...ts), hi = Math.max(1, ...ts);
+      if (sp) { lo = Math.min(lo, sp[0]); hi = Math.max(hi, sp[1]); }
+      if (lo < -1e-9) segs.push({ a: at(lo), b: at(0), cls: 'ext' + hl, line: li });
+      if (hi > 1 + 1e-9) segs.push({ a: at(1), b: at(hi), cls: 'ext' + hl, line: li });
       return;
     }
     let lo = Math.min(...ts), hi = Math.max(...ts);
-    if (hi - lo < 1e-9) { const k = 0.45 * fig.R / flen(vf(L.d)); lo -= k; hi += k; }
-    const pad = 0.06 * fig.R / flen(vf(L.d));
-    segs.push({ a: at(lo - pad), b: at(hi + pad), cls: 'ln' + (li === o.hlLine ? ' hl' : '') });
+    if (sp) { lo = Math.min(lo, sp[0]); hi = Math.max(hi, sp[1]); } else {
+      if (hi - lo < 1e-9) { const k = 0.45 * fig.R / flen(vf(L.d)); lo -= k; hi += k; }
+      const pad = 0.06 * fig.R / flen(vf(L.d));
+      lo -= pad; hi += pad;
+    }
+    segs.push({ a: at(lo), b: at(hi), cls: 'ln' + hl, line: li });
   });
   if (o.done) {
     o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side' }); });
@@ -1580,6 +1698,8 @@ const $ = (s, r) => (r || document).querySelector(s);
 const UI = {
   view: 'home', sec: null, type: null, lesson: null,
   task: null, cons: null, mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, sheet: null,
+  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была прямая с подсказкой
+  auto: store.get('auto', true) !== false, hu: false,
 };
 let stage = null;
 const minis = [];
@@ -1609,7 +1729,7 @@ function killStages() {
 function saveUI() {
   store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson });
   if (UI.view === 'task' && UI.task) {
-    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why });
+    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu });
   }
 }
 
@@ -1687,7 +1807,7 @@ function renderSec(app) {
     });
     h += '</div>';
   });
-  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки и без «Решения».</p></main>`;
+  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки, без «Решения» и без подсказки (значок рядом с «3D»).</p></main>`;
   app.innerHTML = h;
 }
 
@@ -1707,12 +1827,15 @@ function renderTask(app, o) {
   if (!o.restore) {
     UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
     UI.cons = new Cons(UI.task.fig, UI.task.given, frameOf(UI.task));
-    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1 });
+    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false });
   }
+  UI.cons.auto = UI.auto;
   app.innerHTML = bar('sec', S.title, T.name) + `<div class="task"><div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>`;
   stage = new Stage($('#stg'), {
     autoH: true,
     onTap: onTap,
+    onCross: onCross,
+    hint: { on: UI.auto, onToggle: setAuto },
     onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
     on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); },
   });
@@ -1731,7 +1854,11 @@ const pn = (i) => UI.cons.pts[i].name;
 
 function hintText() {
   if (UI.mode === 'line') {
-    if (!UI.sel.length) return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.';
+    if (!UI.sel.length) {
+      return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.'
+        + (UI.auto ? ' Подсказка включена: точки пересечения ставятся сами, но такое решение не идёт в серию.'
+          : ' Подсказка выключена: точки ставятся только на рёбрах. Ребро продлевают прямой через две его точки, пересечение двух прямых отмечают нажатием на него.');
+    }
     return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую.`;
   }
   if (UI.mode === 'par') {
@@ -1762,7 +1889,7 @@ function renderPanel() {
   } else if (UI.state === 'done') {
     const r = tp(t.type);
     const sname = UI.pick.map(pn).join('');
-    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
+    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${UI.hu ? 'Решено с подсказкой — в серию не идёт. ' : ''}${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
     h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button><button type="button" class="btn ghost wide" data-a="showsol">Посмотреть решение</button>`;
   } else {
     if (UI.why) h += `<div class="res bad"><p><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение:</p></div>`;
@@ -1779,6 +1906,38 @@ function stepsBox(t, k) {
 }
 
 function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
+function setAuto(on) {
+  UI.auto = on;
+  store.set('auto', on);
+  if (UI.cons) UI.cons.auto = on;
+  toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
+  setMsg(null);
+  refresh();
+}
+// имя прямой построения: ребро — по вершинам, проведённая — по двум её точкам
+function lineName(li) {
+  const c = UI.cons, L = c.lines[li];
+  if (L.kind === 'e') return c.fig.E[L.ei].name;
+  if (L.kind === 'l') return pn(L.a) + pn(L.b);
+  const other = L.pts.find((i) => i !== L.a);
+  return other !== undefined ? pn(L.a) + pn(other) : `через ${pn(L.a)} параллельно ${pn(L.ref[0])}${pn(L.ref[1])}`;
+}
+// нажатие на пересечение двух прямых рисунка (не на точку)
+function onCross(a, b) {
+  if (UI.view !== 'task' || UI.state !== 'work' || UI.mode === 'sec') { onTap(null); return; }
+  const c = UI.cons;
+  const r = c.cross(a, b);
+  if (r.err === 'have') { onTap(r.pt); return; }
+  UI.hlLine = -1;
+  const A = lineName(a), B = lineName(b);
+  if (r.ok) {
+    const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
+    setMsg(`Прямые ${A} и ${B} лежат в одной плоскости${f.length ? ' ' + c.fig.F[f[0]].name : ''} и пересекаются — отмечена точка ${pn(r.pt)}.`, 'ok');
+  } else if (r.err === 'skew') {
+    setMsg(`Прямые ${A} и ${B} не лежат в одной плоскости — они скрещиваются. На рисунке они пересекаются, а в пространстве общей точки у них нет.`, 'err');
+  } else setMsg(`Прямые ${A} и ${B} параллельны — общей точки нет.`, 'err');
+  refresh();
+}
 function onTap(id) {
   if (UI.view !== 'task' || UI.state !== 'work') return;
   const c = UI.cons;
@@ -1792,6 +1951,7 @@ function onTap(id) {
       const a = UI.sel[0];
       UI.sel = [];
       const r = c.line(a, id);
+      if (r.ok && !r.ext && UI.auto) UI.hu = true;
       lineMsg(r, a, id);
     }
   } else if (UI.mode === 'par') {
@@ -1804,6 +1964,7 @@ function onTap(id) {
       const [a, b, t] = UI.sel;
       UI.sel = [];
       const r = c.par(t, a, b);
+      if (r.ok && UI.auto) UI.hu = true;
       if (r.err === 'nopar') setMsg(`Параллельную можно провести только в грани, параллельной грани с прямой ${pn(a)}${pn(b)}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
       else lineMsg(r, t, null, `через ${pn(t)} параллельно ${pn(a)}${pn(b)}`);
     }
@@ -1816,7 +1977,10 @@ function onTap(id) {
 }
 function lineMsg(r, a, b, parText) {
   const c = UI.cons;
-  if (r.ok) {
+  if (r.ok && r.ext) {
+    UI.hlLine = r.line;
+    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено — теперь можно отметить его пересечение с другой прямой этой плоскости.`, 'ok');
+  } else if (r.ok) {
     const L = c.lines[r.line];
     UI.hlLine = r.line;
     const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
@@ -1837,7 +2001,7 @@ function refresh() {
 function doCheck() {
   const r = UI.cons.check(UI.pick, UI.task.sec);
   if (r.ok) {
-    progResult(UI.type, 'ok');
+    progResult(UI.type, UI.hu ? 'hint' : 'ok');
     UI.state = 'done';
   } else {
     progResult(UI.type, 'bad');
@@ -2201,6 +2365,8 @@ function restore() {
           UI.task = t;
           UI.cons = new Cons(t.fig, t.given, frameOf(t));
           UI.cons.replay(Array.isArray(c.acts) ? c.acts : []);
+          UI.cons.auto = UI.auto;
+          UI.hu = !!c.hu || UI.cons.hinted();
           const np = UI.cons.pts.length;
           Object.assign(UI, {
             mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line', sel: [],

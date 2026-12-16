@@ -95,6 +95,8 @@ function restore() {
           UI.task = t;
           UI.cons = new Cons(t.fig, t.given, frameOf(t));
           UI.cons.replay(Array.isArray(c.acts) ? c.acts : []);
+          UI.cons.auto = UI.auto;
+          UI.hu = !!c.hu || UI.cons.hinted();
           const np = UI.cons.pts.length;
           Object.assign(UI, {
             mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line', sel: [],

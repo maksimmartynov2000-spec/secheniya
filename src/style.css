@@ -135,6 +135,13 @@ svg { flex-shrink: 0; }
   border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2;
 }
 .b3d[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
+.bhint {
+  position: absolute; top: 10px; right: 80px; width: 44px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center;
+  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); z-index: 2;
+}
+.bhint svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bhint svg circle { fill: currentColor; stroke: none; }
+.bhint[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
 .panel { padding: 8px max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-width: 760px; margin: 0 auto; }
 .cond { padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .ct { font-weight: 600; }

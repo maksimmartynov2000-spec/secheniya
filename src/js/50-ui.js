@@ -3,6 +3,8 @@ const $ = (s, r) => (r || document).querySelector(s);
 const UI = {
   view: 'home', sec: null, type: null, lesson: null,
   task: null, cons: null, mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, sheet: null,
+  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была прямая с подсказкой
+  auto: store.get('auto', true) !== false, hu: false,
 };
 let stage = null;
 const minis = [];
@@ -32,7 +34,7 @@ function killStages() {
 function saveUI() {
   store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson });
   if (UI.view === 'task' && UI.task) {
-    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why });
+    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu });
   }
 }
 
@@ -110,7 +112,7 @@ function renderSec(app) {
     });
     h += '</div>';
   });
-  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки и без «Решения».</p></main>`;
+  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки, без «Решения» и без подсказки (значок рядом с «3D»).</p></main>`;
   app.innerHTML = h;
 }
 
@@ -130,12 +132,15 @@ function renderTask(app, o) {
   if (!o.restore) {
     UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
     UI.cons = new Cons(UI.task.fig, UI.task.given, frameOf(UI.task));
-    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1 });
+    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false });
   }
+  UI.cons.auto = UI.auto;
   app.innerHTML = bar('sec', S.title, T.name) + `<div class="task"><div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>`;
   stage = new Stage($('#stg'), {
     autoH: true,
     onTap: onTap,
+    onCross: onCross,
+    hint: { on: UI.auto, onToggle: setAuto },
     onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
     on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); },
   });
@@ -154,7 +159,11 @@ const pn = (i) => UI.cons.pts[i].name;
 
 function hintText() {
   if (UI.mode === 'line') {
-    if (!UI.sel.length) return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.';
+    if (!UI.sel.length) {
+      return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.'
+        + (UI.auto ? ' Подсказка включена: точки пересечения ставятся сами, но такое решение не идёт в серию.'
+          : ' Подсказка выключена: точки ставятся только на рёбрах. Ребро продлевают прямой через две его точки, пересечение двух прямых отмечают нажатием на него.');
+    }
     return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую.`;
   }
   if (UI.mode === 'par') {
@@ -185,7 +194,7 @@ function renderPanel() {
   } else if (UI.state === 'done') {
     const r = tp(t.type);
     const sname = UI.pick.map(pn).join('');
-    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
+    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${UI.hu ? 'Решено с подсказкой — в серию не идёт. ' : ''}${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
     h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button><button type="button" class="btn ghost wide" data-a="showsol">Посмотреть решение</button>`;
   } else {
     if (UI.why) h += `<div class="res bad"><p><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение:</p></div>`;
@@ -202,6 +211,38 @@ function stepsBox(t, k) {
 }
 
 function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
+function setAuto(on) {
+  UI.auto = on;
+  store.set('auto', on);
+  if (UI.cons) UI.cons.auto = on;
+  toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
+  setMsg(null);
+  refresh();
+}
+// имя прямой построения: ребро — по вершинам, проведённая — по двум её точкам
+function lineName(li) {
+  const c = UI.cons, L = c.lines[li];
+  if (L.kind === 'e') return c.fig.E[L.ei].name;
+  if (L.kind === 'l') return pn(L.a) + pn(L.b);
+  const other = L.pts.find((i) => i !== L.a);
+  return other !== undefined ? pn(L.a) + pn(other) : `через ${pn(L.a)} параллельно ${pn(L.ref[0])}${pn(L.ref[1])}`;
+}
+// нажатие на пересечение двух прямых рисунка (не на точку)
+function onCross(a, b) {
+  if (UI.view !== 'task' || UI.state !== 'work' || UI.mode === 'sec') { onTap(null); return; }
+  const c = UI.cons;
+  const r = c.cross(a, b);
+  if (r.err === 'have') { onTap(r.pt); return; }
+  UI.hlLine = -1;
+  const A = lineName(a), B = lineName(b);
+  if (r.ok) {
+    const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
+    setMsg(`Прямые ${A} и ${B} лежат в одной плоскости${f.length ? ' ' + c.fig.F[f[0]].name : ''} и пересекаются — отмечена точка ${pn(r.pt)}.`, 'ok');
+  } else if (r.err === 'skew') {
+    setMsg(`Прямые ${A} и ${B} не лежат в одной плоскости — они скрещиваются. На рисунке они пересекаются, а в пространстве общей точки у них нет.`, 'err');
+  } else setMsg(`Прямые ${A} и ${B} параллельны — общей точки нет.`, 'err');
+  refresh();
+}
 function onTap(id) {
   if (UI.view !== 'task' || UI.state !== 'work') return;
   const c = UI.cons;
@@ -215,6 +256,7 @@ function onTap(id) {
       const a = UI.sel[0];
       UI.sel = [];
       const r = c.line(a, id);
+      if (r.ok && !r.ext && UI.auto) UI.hu = true;
       lineMsg(r, a, id);
     }
   } else if (UI.mode === 'par') {
@@ -227,6 +269,7 @@ function onTap(id) {
       const [a, b, t] = UI.sel;
       UI.sel = [];
       const r = c.par(t, a, b);
+      if (r.ok && UI.auto) UI.hu = true;
       if (r.err === 'nopar') setMsg(`Параллельную можно провести только в грани, параллельной грани с прямой ${pn(a)}${pn(b)}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
       else lineMsg(r, t, null, `через ${pn(t)} параллельно ${pn(a)}${pn(b)}`);
     }
@@ -239,7 +282,10 @@ function onTap(id) {
 }
 function lineMsg(r, a, b, parText) {
   const c = UI.cons;
-  if (r.ok) {
+  if (r.ok && r.ext) {
+    UI.hlLine = r.line;
+    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено — теперь можно отметить его пересечение с другой прямой этой плоскости.`, 'ok');
+  } else if (r.ok) {
     const L = c.lines[r.line];
     UI.hlLine = r.line;
     const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
@@ -260,7 +306,7 @@ function refresh() {
 function doCheck() {
   const r = UI.cons.check(UI.pick, UI.task.sec);
   if (r.ok) {
-    progResult(UI.type, 'ok');
+    progResult(UI.type, UI.hu ? 'hint' : 'ok');
     UI.state = 'done';
   } else {
     progResult(UI.type, 'bad');

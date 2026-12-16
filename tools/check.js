@@ -103,10 +103,41 @@ async function solveByTaps(page, touch, label, o) {
       n0: id(t.sec.pts[0].P),
     };
   });
-  const idOf = (k) => page.evaluate((kk) => {
+  const idOf0 = (k) => page.evaluate((kk) => {
     const c = window.__app.ui.cons;
     return c.pts.findIndex((p) => p.P.map((q) => q.n + '/' + q.d).join(',') === kk);
   }, k);
+  // без подсказки точки на продолжении ребра нет: продлеваем ребро (две его вершины) и нажимаем на пересечение
+  const idOf = async (k) => {
+    let i = await idOf0(k);
+    if (i >= 0 || !o.manual) return i;
+    const pl = await page.evaluate((kk) => {
+      const u = window.__app.ui, c = u.cons, fig = c.fig;
+      const P = kk.split(',').map((s) => { const [n, d] = s.split('/'); return Number(n) / Number(d); });
+      const near = (L) => { const p = L.p.map((q) => Number(q.n) / Number(q.d)), d = L.d.map((q) => Number(q.n) / Number(q.d));
+        const w = [P[0] - p[0], P[1] - p[1], P[2] - p[2]], cr = [w[1] * d[2] - w[2] * d[1], w[2] * d[0] - w[0] * d[2], w[0] * d[1] - w[1] * d[0]];
+        return Math.hypot(...cr) / Math.hypot(...d) < 1e-9; };
+      const ei = c.lines.findIndex((L) => L.kind === 'e' && near(L));
+      const li = c.lines.findIndex((L) => L.kind !== 'e' && near(L));
+      if (ei < 0 || li < 0) return null;
+      return { va: fig.E[ei].a, vb: fig.E[ei].b, ei, li, ext: !!c.lines[ei].ext };
+    }, k);
+    if (!pl) return -1;
+    await page.click('[data-mode="line"]');
+    if (!pl.ext) { await tapPt(page, pl.va, touch); await tapPt(page, pl.vb, touch); }
+    const xy = await page.evaluate(([a, b]) => {
+      const st = window.__app.stage, w = st.crossPoint(a, b) || st.crossPoint(b, a);
+      if (!w) return null;
+      const r = st.svg.getBoundingClientRect();
+      return [r.left + w[0], r.top + w[1]];
+    }, [pl.li, pl.ei]);
+    if (!xy) return -1;
+    if (touch) await page.touchscreen.tap(xy[0], xy[1]); else await page.mouse.click(xy[0], xy[1]);
+    await page.waitForTimeout(30);
+    const msg = await page.$eval('#pnl .msg', (e) => e.className);
+    if (!/ok/.test(msg)) return -1;
+    return idOf0(k);
+  };
   for (const m of plan.moves) {
     if (m.how === 'thr') {
       await page.click('[data-mode="line"]');
@@ -206,17 +237,50 @@ async function solveByTaps(page, touch, label, o) {
     watch(page, 'типы');
     await page.goto(url);
     const types = await page.evaluate(() => window.__app.TYPES.map((t) => t.id));
+    // с подсказкой (по умолчанию): решено, но серия не растёт
+    await openTask(page, 't2', 11);
+    ok(await page.$eval('.bhint', (e) => e.getAttribute('aria-pressed')) === 'true', 'подсказка по умолчанию включена');
+    ok(await solveByTaps(page, true, 't2 с подсказкой'), 't2 с подсказкой решено');
+    let pr = await page.evaluate(() => window.__app.prog().t);
+    ok(pr.t2 && pr.t2.ok === 1 && pr.t2.st === 0, 'с подсказкой: в «решено» идёт, серия не растёт');
+    ok(/подсказкой/.test(await page.$eval('.res.ok', (e) => e.textContent)), 'с подсказкой: так и написано');
+    // выключаем подсказку — все типы решаются вручную: продлить ребро, нажать на пересечение
+    await page.click('[data-a="next"]');
+    await page.waitForSelector('.bhint');
+    await page.click('.bhint');
+    ok(await page.$eval('.bhint', (e) => e.getAttribute('aria-pressed')) === 'false' && await page.evaluate(() => localStorage.getItem('sec:auto')) === 'false', 'подсказка выключается и запоминается');
     for (const t of types) {
       for (const seed of QUICK ? [11] : [11, 2027]) {
         await openTask(page, t, seed);
-        const r = await solveByTaps(page, true, `${t} (${seed})`);
+        const shotBuilt = seed === 11 && ['t2', 'b4', 'r3', 'q3'].includes(t) ? () => page.screenshot({ path: path.join(WORK, `manual-${t}.png`) }) : null;
+        const r = await solveByTaps(page, true, `${t} (${seed}) без подсказки`, { manual: true, shotBuilt });
         const st = await page.evaluate(() => window.__app.ui.state);
-        ok(r && st === 'done', `${t} зерно ${seed}: решено нажатиями, «Верно»`);
+        ok(r && st === 'done', `${t} зерно ${seed}: решено нажатиями без подсказки, «Верно»`);
       }
     }
-    const pr = await page.evaluate(() => window.__app.prog().t);
+    pr = await page.evaluate(() => window.__app.prog().t);
     ok(types.every((t) => pr[t] && pr[t].ok >= 1), 'прогресс: каждый тип засчитан');
     ok(types.filter((t) => pr[t] && pr[t].st >= 1).length === types.length, 'серии растут');
+    // скрещивающиеся: нажатие на «пересечение» на рисунке — объяснение, точки нет
+    await openTask(page, 'b4', 4242);
+    const sk = await page.evaluate(() => {
+      const st = window.__app.stage, c = window.__app.ui.cons;
+      for (let a = 0; a < c.lines.length; a++) for (let b = a + 1; b < c.lines.length; b++) {
+        const w = st.crossPoint(a, b) || st.crossPoint(b, a);
+        if (!w) continue;
+        if (st.hits.some((h) => Math.hypot(h.s[0] - w[0], h.s[1] - w[1]) < 34)) continue;
+        const r = st.svg.getBoundingClientRect();
+        return [r.left + w[0], r.top + w[1], c.pts.length];
+      }
+      return null;
+    });
+    if (ok(sk, 'на рисунке параллелепипеда есть видимое пересечение скрещивающихся рёбер')) {
+      await page.touchscreen.tap(sk[0], sk[1]);
+      await page.waitForTimeout(50);
+      const m = await page.$eval('#pnl .msg', (e) => e.className + ' ' + e.textContent);
+      ok(/err/.test(m) && /скрещиваются/.test(m), 'скрещивающиеся: объяснение (' + m.slice(0, 60) + ')');
+      ok(await page.evaluate(() => window.__app.ui.cons.pts.length) === sk[2], 'скрещивающиеся: точки не появилось');
+    }
     await ctx.close();
   }
 
