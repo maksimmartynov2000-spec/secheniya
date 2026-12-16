@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-16·da09670b">
+<meta name="app-build" content="2026-12-16·5c7d6bdb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -1369,6 +1369,8 @@ function visPieces(fig, a, b, c) {
 // значок подсказки: две прямые и точка их пересечения
 const HINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 21 6.5M4 6 20 19"/><circle cx="12.35" cy="12.25" r="3.1"/></svg>';
 
+const ZOOM_MIN = 0.6, ZOOM_MAX = 4;
+
 class Stage {
   constructor(host, o) {
     this.host = host;
@@ -1385,6 +1387,8 @@ class Stage {
     if (this.hbtn) this.hbtn.addEventListener('click', () => { const on = this.hbtn.getAttribute('aria-pressed') !== 'true'; this.setHint(on); this.o.hint.onToggle(on); });
     this.scene = null;
     this.W = 300; this.H = 300;
+    // увеличение в режиме 3D: экран = рисунок · zm + pan (двумя пальцами, колёсиком или жестом трекпада)
+    this.zm = 1; this.pan = [0, 0];
     if (!this.o.static) this._bind();
     this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
     if (this.ro) this.ro.observe(host);
@@ -1405,7 +1409,7 @@ class Stage {
     if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
     this.host.classList.toggle('free', on);
     const d = this.fig.def.view;
-    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); } this.draw(); }
+    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
     if (this.o.on3D && !quiet) this.o.on3D(on);
@@ -1413,6 +1417,8 @@ class Stage {
   // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
   anim(y1, p1, z1) {
     const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;
+    // выход из 3D — увеличение возвращается к обычному
+    const m0 = this.zm, q0 = this.pan.slice(), m1 = z1 ? this.zm : 1, q1 = z1 ? this.pan.slice() : [0, 0];
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     cancelAnimationFrame(this.raf);
     const tick = (now) => {
@@ -1420,6 +1426,8 @@ class Stage {
       this.yaw = y0 + (y1 - y0) * e;
       this.pitch = p0 + (p1 - p0) * e;
       this.z = z0 + (z1 - z0) * e;
+      this.zm = m0 + (m1 - m0) * e;
+      this.pan = [q0[0] + (q1[0] - q0[0]) * e, q0[1] + (q1[1] - q0[1]) * e];
       this.view = viewOf(this.yaw, this.pitch);
       this.draw();
       if (k < 1 && !this.dead) this.raf = requestAnimationFrame(tick);
@@ -1464,7 +1472,26 @@ class Stage {
     const p = this.view.p(F), c = this.view.p(this.fig.cf), z = this.z || 0;
     const k = this.k0 + (this.k1 - this.k0) * z;
     const ox = this.off0[0] + (this.off1[0] - this.off0[0]) * z, oy = this.off0[1] + (this.off1[1] - this.off0[1]) * z;
-    return [this.W / 2 + ox + (p[0] - c[0]) * k, this.H / 2 + oy + (p[1] - c[1]) * k];
+    const zm = this.zm || 1;
+    return [(this.W / 2 + ox + (p[0] - c[0]) * k) * zm + this.pan[0], (this.H / 2 + oy + (p[1] - c[1]) * k) * zm + this.pan[1]];
+  }
+  // увеличить в f раз вокруг экранной точки at; центр фигуры не уходит за край рисунка
+  zoomBy(f, at) {
+    const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, this.zm * f));
+    this.zoomTo(z, at, at);
+  }
+  // увеличение z; точка рисунка, которая была под from, оказывается под to
+  zoomTo(z, from, to, zm0, pan0) {
+    zm0 = zm0 || this.zm; pan0 = pan0 || this.pan;
+    z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    const b = [(from[0] - pan0[0]) / zm0, (from[1] - pan0[1]) / zm0];
+    this.zm = z;
+    this.pan = [to[0] - b[0] * z, to[1] - b[1] * z];
+    const c = this.scr(this.fig.cf);
+    const cx = Math.max(0, Math.min(this.W, c[0])), cy = Math.max(0, Math.min(this.H, c[1]));
+    this.pan[0] += cx - c[0]; this.pan[1] += cy - c[1];
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(() => this.draw());
   }
   setScene(fn) { this.sceneFn = fn; this.draw(); }
 
@@ -1539,14 +1566,31 @@ class Stage {
   }
 
   _bind() {
-    let st = null;
+    let st = null, pinch = null;
+    const ptrs = new Map();
     const pos = (e) => { const r = this.svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
     this.svg.addEventListener('pointerdown', (e) => {
-      if (st) return;
-      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false };
+      ptrs.set(e.pointerId, pos(e));
       try { this.svg.setPointerCapture(e.pointerId); } catch (x) { /* ничего */ }
+      // второй палец в 3D — увеличение и сдвиг; до конца жеста нажатий и поворота нет
+      if (ptrs.size === 2 && this.free) {
+        const t = two();
+        pinch = { d0: Math.max(10, t.d), m0: t.m, zm0: this.zm, pan0: this.pan.slice() };
+        if (st) st.moved = true;
+        return;
+      }
+      if (st || pinch) return;
+      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false };
     });
     this.svg.addEventListener('pointermove', (e) => {
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, pos(e));
+      if (pinch) {
+        if (ptrs.size < 2) return;
+        const t = two();
+        this.zoomTo(pinch.zm0 * t.d / pinch.d0, pinch.m0, t.m, pinch.zm0, pinch.pan0);
+        return;
+      }
       if (!st || e.pointerId !== st.id) return;
       const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
       if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
@@ -1559,6 +1603,8 @@ class Stage {
       }
     });
     const up = (e) => {
+      ptrs.delete(e.pointerId);
+      if (pinch) { if (!ptrs.size) { pinch = null; st = null; } return; }
       if (!st || e.pointerId !== st.id) return;
       const s0 = st;
       st = null;
@@ -1568,6 +1614,15 @@ class Stage {
     };
     this.svg.addEventListener('pointerup', up);
     this.svg.addEventListener('pointercancel', up);
+    // колёсико мыши и жест трекпада (приходит как wheel с ctrlKey) — увеличение в 3D
+    this.svg.addEventListener('wheel', (e) => {
+      if (!this.free) return;
+      e.preventDefault();
+      const k = e.ctrlKey ? 0.01 : 0.0018, dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      this.zoomBy(Math.exp(-dy * k), pos(e));
+    }, { passive: false });
+    // Safari: свой жест увеличения страницы над рисунком не нужен
+    this.host.addEventListener('gesturestart', (e) => e.preventDefault());
   }
   tapAt(p) {
     if (!this.o.onTap || !this.hits) return;
@@ -1711,6 +1766,8 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
 };
 
+const ROT_TIP = window.matchMedia && matchMedia('(pointer: coarse)').matches
+  ? 'Поворачивайте одним пальцем, увеличивайте двумя' : 'Поворачивайте мышью, увеличивайте колёсиком';
 function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
@@ -1837,7 +1894,7 @@ function renderTask(app, o) {
     onCross: onCross,
     hint: { on: UI.auto, onToggle: setAuto },
     onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
-    on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); },
+    on3D: (on) => { if (on) toast(ROT_TIP, 2400); },
   });
   stage.setFig(UI.task.fig, fitPoints(UI.task));
   stage.setScene(taskScene);
@@ -2048,7 +2105,7 @@ function renderLesson(app) {
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast('Поворачивайте фигуру пальцем', 1800); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();

@@ -213,7 +213,9 @@ async function solveByTaps(page, touch, label, o) {
       await page.mouse.down();
       await page.mouse.move(box[0] + 70, box[1] + 30, { steps: 6 });
       await page.mouse.up();
+      await page.mouse.wheel(0, -160);
       await page.waitForTimeout(100);
+      await layoutOk(page, `${L} 3D увеличено`, w);
       await shot('8-3d');
       // учебник
       await page.evaluate(() => { window.__app.ui.lesson = 'trace'; window.__app.show('lesson'); });
@@ -342,11 +344,43 @@ async function solveByTaps(page, touch, label, o) {
     await page.mouse.up();
     const y1 = await page.evaluate(() => window.__app.stage.yaw);
     ok(Math.abs(y1 - y0) > 0.5, 'в режиме 3D фигура поворачивается перетаскиванием');
-    ok(await solveByTaps(page, true, 'b2 в 3D'), 'в повёрнутом виде задание решается нажатиями');
+    // увеличение двумя пальцами (события касания — от самой проверки) и колёсиком
+    const span = () => page.evaluate(() => { const s = window.__app.stage, a = s.where(0), b = s.where(6); return Math.hypot(a[0] - b[0], a[1] - b[1]); });
+    const s0 = await span();
+    await page.evaluate(([x, y]) => {
+      const svg = window.__app.stage.svg, r = svg.getBoundingClientRect();
+      const ev = (t, id, dx) => svg.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', isPrimary: id === 11, bubbles: true, clientX: x + dx, clientY: y }));
+      ev('pointerdown', 11, -40); ev('pointerdown', 12, 40);
+      for (let k = 1; k <= 6; k++) { ev('pointermove', 11, -40 - 3 * k); ev('pointermove', 12, 40 + 3 * k); }
+      ev('pointerup', 11, -58); ev('pointerup', 12, 58);
+    }, box);
+    await page.waitForTimeout(80);
+    const s1 = await span(), z1 = await page.evaluate(() => window.__app.stage.zm);
+    ok(z1 > 1.35 && s1 > s0 * 1.35, `двумя пальцами фигура увеличивается (×${z1.toFixed(2)})`);
+    ok(await page.evaluate(() => window.__app.ui.cons.acts.length) === 0 && Math.abs(await page.evaluate(() => window.__app.stage.yaw) - y1) < 1e-9, 'жест двумя пальцами не проводит прямых и не поворачивает');
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(80);
+    const z2 = await page.evaluate(() => window.__app.stage.zm);
+    ok(z2 < z1 && z2 > 1, 'колёсиком — уменьшается');
+    for (let k = 0; k < 12; k++) await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(80);
+    ok(await page.evaluate(() => window.__app.stage.zm) <= 4 + 1e-9, 'увеличение не больше ×4');
+    for (let k = 0; k < 12; k++) await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(80);
+    ok(Math.abs(await page.evaluate(() => window.__app.stage.zm) - 0.6) < 1e-9, 'уменьшение не меньше ×0,6');
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(80);
+    ok(await solveByTaps(page, true, 'b2 в 3D'), 'в повёрнутом и увеличенном виде задание решается нажатиями');
     await page.click('.b3d');
     await page.waitForTimeout(600);
-    const v = await page.evaluate(() => { const s = window.__app.stage; return [s.yaw, s.pitch, s.fig.def.view.yaw, s.fig.def.view.pitch]; });
+    const v = await page.evaluate(() => { const s = window.__app.stage; return [s.yaw, s.pitch, s.fig.def.view.yaw, s.fig.def.view.pitch, s.zm, s.pan[0], s.pan[1]]; });
     ok(Math.abs(v[0] - v[2]) < 1e-6 && Math.abs(v[1] - v[3]) < 1e-6, '«3D» ещё раз — вид как в учебнике');
+    ok(Math.abs(v[4] - 1) < 1e-9 && !v[5] && !v[6], '«3D» ещё раз — обычный масштаб');
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(80);
+    ok(await page.evaluate(() => window.__app.stage.zm) === 1, 'без «3D» колёсико не увеличивает');
     // без 3D перетаскивание не поворачивает
     await page.mouse.move(box[0], box[1]);
     await page.mouse.down();
