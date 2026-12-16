@@ -135,6 +135,12 @@ svg { flex-shrink: 0; }
   border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2;
 }
 .b3d[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
+.bzoom { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; z-index: 2; }
+.bzoom button {
+  width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink);
+  font-size: 24px; font-weight: 500; line-height: 1; display: grid; place-items: center;
+}
+.bzoom button:disabled { opacity: .35; cursor: default; }
 .bhint {
   position: absolute; top: 10px; right: 80px; width: 44px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center;
   border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); z-index: 2;

@@ -41,7 +41,7 @@ function visPieces(fig, a, b, c) {
 // значок подсказки: две прямые и точка их пересечения
 const HINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 21 6.5M4 6 20 19"/><circle cx="12.35" cy="12.25" r="3.1"/></svg>';
 
-const ZOOM_MIN = 0.6, ZOOM_MAX = 4;
+const ZOOM_MIN = 0.6, ZOOM_MAX = 4, ZOOM_STEP = 1.4;
 
 class Stage {
   constructor(host, o) {
@@ -49,22 +49,31 @@ class Stage {
     this.o = o || {};
     host.classList.add('stage');
     host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
-      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>')
+      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>'
+        + '<div class="bzoom"><button type="button" data-z="-1" aria-label="Уменьшить" title="Уменьшить">−</button><button type="button" data-z="1" aria-label="Увеличить" title="Увеличить">+</button></div>')
       + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '');
     this.svg = host.querySelector('svg');
     this.btn = host.querySelector('.b3d');
     this.free = false;
     if (this.btn) this.btn.addEventListener('click', () => this.set3D(!this.free));
+    host.querySelectorAll('.bzoom button').forEach((b) => b.addEventListener('click', () => this.zoomBy(b.dataset.z === '1' ? ZOOM_STEP : 1 / ZOOM_STEP, [this.W / 2, (this.H + (this.o.static ? 0 : 56)) / 2])));
     this.hbtn = host.querySelector('.bhint');
     if (this.hbtn) this.hbtn.addEventListener('click', () => { const on = this.hbtn.getAttribute('aria-pressed') !== 'true'; this.setHint(on); this.o.hint.onToggle(on); });
     this.scene = null;
     this.W = 300; this.H = 300;
-    // увеличение в режиме 3D: экран = рисунок · zm + pan (двумя пальцами, колёсиком или жестом трекпада)
+    // увеличение (и в 3D, и в обычном виде): экран = рисунок · zm + pan — двумя пальцами, колёсиком, жестом трекпада, кнопками «+» «−»
     this.zm = 1; this.pan = [0, 0];
     if (!this.o.static) this._bind();
     this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
     if (this.ro) this.ro.observe(host);
     else window.addEventListener('resize', () => this.resize());
+  }
+  // кнопки «+» «−»: на пределе — неактивны
+  _zb() {
+    const b = this.host.querySelectorAll('.bzoom button');
+    if (!b.length) return;
+    b[0].disabled = this.zm <= ZOOM_MIN + 1e-9;
+    b[1].disabled = this.zm >= ZOOM_MAX - 1e-9;
   }
   setHint(on) { if (this.hbtn) this.hbtn.setAttribute('aria-pressed', String(on)); }
   destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
@@ -156,12 +165,14 @@ class Stage {
   zoomTo(z, from, to, zm0, pan0) {
     zm0 = zm0 || this.zm; pan0 = pan0 || this.pan;
     z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    if (Math.abs(z - 1) < 0.03 && Math.abs(zm0 - 1) >= 0.03) z = 1; // к обычному масштабу «прилипает»
     const b = [(from[0] - pan0[0]) / zm0, (from[1] - pan0[1]) / zm0];
     this.zm = z;
     this.pan = [to[0] - b[0] * z, to[1] - b[1] * z];
     const c = this.scr(this.fig.cf);
     const cx = Math.max(0, Math.min(this.W, c[0])), cy = Math.max(0, Math.min(this.H, c[1]));
     this.pan[0] += cx - c[0]; this.pan[1] += cy - c[1];
+    this._zb();
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => this.draw());
   }
@@ -174,6 +185,7 @@ class Stage {
     const fig = this.fig, c = this.view.c;
     const out = [];
     const f1 = (x) => x.toFixed(1);
+    this._zb();
     // грани в режиме 3D — лёгкая заливка видимых
     if (this.free) {
       fig.F.forEach((f) => {
@@ -245,15 +257,15 @@ class Stage {
     this.svg.addEventListener('pointerdown', (e) => {
       ptrs.set(e.pointerId, pos(e));
       try { this.svg.setPointerCapture(e.pointerId); } catch (x) { /* ничего */ }
-      // второй палец в 3D — увеличение и сдвиг; до конца жеста нажатий и поворота нет
-      if (ptrs.size === 2 && this.free) {
+      // второй палец — увеличение и сдвиг; до конца жеста нажатий и поворота нет
+      if (ptrs.size === 2) {
         const t = two();
         pinch = { d0: Math.max(10, t.d), m0: t.m, zm0: this.zm, pan0: this.pan.slice() };
         if (st) st.moved = true;
         return;
       }
       if (st || pinch) return;
-      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false };
+      st = { id: e.pointerId, p: pos(e), y: this.yaw, pi: this.pitch, moved: false, pan0: this.pan.slice() };
     });
     this.svg.addEventListener('pointermove', (e) => {
       if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, pos(e));
@@ -266,6 +278,8 @@ class Stage {
       if (!st || e.pointerId !== st.id) return;
       const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
       if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
+      // без 3D увеличенный рисунок двигается одним пальцем
+      if (st.moved && !this.free && this.zm !== 1) this.zoomTo(this.zm, st.p, p, this.zm, st.pan0);
       if (st.moved && this.free) {
         this.yaw = st.y - dx * 0.009;
         this.pitch = Math.max(-1.45, Math.min(1.45, st.pi + dy * 0.009));
@@ -280,15 +294,14 @@ class Stage {
       if (!st || e.pointerId !== st.id) return;
       const s0 = st;
       st = null;
-      if (s0.moved) { if (!this.free && this.o.onDragHint) this.o.onDragHint(); return; }
+      if (s0.moved) { if (!this.free && this.zm === 1 && this.o.onDragHint) this.o.onDragHint(); return; }
       if (e.type === 'pointercancel') return;
       this.tapAt(pos(e));
     };
     this.svg.addEventListener('pointerup', up);
     this.svg.addEventListener('pointercancel', up);
-    // колёсико мыши и жест трекпада (приходит как wheel с ctrlKey) — увеличение в 3D
+    // колёсико мыши и жест трекпада (приходит как wheel с ctrlKey) — увеличение
     this.svg.addEventListener('wheel', (e) => {
-      if (!this.free) return;
       e.preventDefault();
       const k = e.ctrlKey ? 0.01 : 0.0018, dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       this.zoomBy(Math.exp(-dy * k), pos(e));
