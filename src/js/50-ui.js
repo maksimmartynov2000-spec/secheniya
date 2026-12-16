@@ -143,7 +143,7 @@ function renderTask(app, o) {
     onTap: onTap,
     onCross: onCross,
     hint: { on: UI.auto, onToggle: setAuto },
-    onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'),
+    onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'),
     on3D: (on) => { if (on) toast(ROT_TIP, 2400); },
   });
   stage.setFig(UI.task.fig, fitPoints(UI.task));
@@ -355,7 +355,7 @@ function renderLesson(app) {
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D»'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();

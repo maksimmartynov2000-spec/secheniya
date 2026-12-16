@@ -377,10 +377,35 @@ async function solveByTaps(page, touch, label, o) {
     const v = await page.evaluate(() => { const s = window.__app.stage; return [s.yaw, s.pitch, s.fig.def.view.yaw, s.fig.def.view.pitch, s.zm, s.pan[0], s.pan[1]]; });
     ok(Math.abs(v[0] - v[2]) < 1e-6 && Math.abs(v[1] - v[3]) < 1e-6, '«3D» ещё раз — вид как в учебнике');
     ok(Math.abs(v[4] - 1) < 1e-9 && !v[5] && !v[6], '«3D» ещё раз — обычный масштаб');
+    // без 3D: увеличение кнопками и колёсиком, сдвиг одним пальцем, рисунок не крутится
+    const zm = () => page.evaluate(() => window.__app.stage.zm);
+    await page.click('.bzoom [data-z="1"]');
+    await page.waitForTimeout(60);
+    ok(Math.abs(await zm() - 1.4) < 1e-9, 'без «3D»: «+» увеличивает');
+    await page.click('.bzoom [data-z="-1"]');
+    await page.waitForTimeout(60);
+    ok(await zm() === 1, 'без «3D»: «−» возвращает обычный масштаб');
     await page.mouse.move(box[0], box[1]);
     await page.mouse.wheel(0, -300);
     await page.waitForTimeout(80);
-    ok(await page.evaluate(() => window.__app.stage.zm) === 1, 'без «3D» колёсико не увеличивает');
+    const zw = await zm();
+    ok(zw > 1.3, 'без «3D»: колёсико увеличивает');
+    const pan0 = await page.evaluate(() => window.__app.stage.pan.slice());
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.down();
+    await page.mouse.move(box[0] - 60, box[1] - 30, { steps: 5 });
+    await page.mouse.up();
+    const pv = await page.evaluate(() => [window.__app.stage.pan.slice(), window.__app.stage.yaw]);
+    ok(Math.abs(pv[0][0] - pan0[0] + 60) < 1.5 && Math.abs(pv[0][1] - pan0[1] + 30) < 1.5 && pv[1] === v[2], 'без «3D»: увеличенный рисунок сдвигается пальцем и не крутится');
+    for (let k = 0; k < 8 && !(await page.$eval('.bzoom [data-z="1"]', (e) => e.disabled)); k++) await page.click('.bzoom [data-z="1"]');
+    ok(await zm() === 4 && await page.$eval('.bzoom [data-z="1"]', (e) => e.disabled), 'на ×4 «+» неактивна');
+    for (let k = 0; k < 4; k++) await page.click('.bzoom [data-z="-1"]');
+    await page.waitForTimeout(60);
+    await openTask(page, 'b2', 78);
+    ok(await zm() === 1, 'новое задание — обычный масштаб');
+    await page.click('.bzoom [data-z="-1"]');
+    await page.waitForTimeout(60);
+    ok(await solveByTaps(page, true, 'b2 уменьшено без 3D'), 'в уменьшенном виде без 3D задание решается нажатиями');
     // без 3D перетаскивание не поворачивает
     await page.mouse.move(box[0], box[1]);
     await page.mouse.down();
