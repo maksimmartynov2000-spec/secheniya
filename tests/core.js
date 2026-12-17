@@ -333,6 +333,49 @@ for (const L of G.LESSONS) {
   if (L.id === 'many') ok(t.sec.pts.length >= 5, 'урок «Пятиугольник и шестиугольник»: сечение не меньше пятиугольника');
 }
 
+// ---------- заставка: шесть сцен, все точки — настоящие пересечения, итог — настоящее сечение ----------
+ok(G.SPLASH.length === 6, 'сцен заставки — шесть');
+ok(new Set(G.SPLASH.map((s) => s.name)).size === 6, 'у сцен разные имена');
+for (const sc of G.SPLASH) {
+  const L = 'заставка ' + sc.name;
+  let g;
+  try { g = G.splashGeom(sc); } catch (e) { ok(false, L + ': ' + e.message); continue; }
+  const P = g.P, fig = g.fig;
+  ok(sc.T === (sc.name === 'hex' ? 14 : 10), L + ': длительность ' + sc.T + ' с');
+  ok(g.poly.every((n) => n) && g.poly.length === g.sec.pts.length, L + ': все вершины сечения названы (' + g.poly.join('') + ')');
+  const pl = G.planeOf(g.given[0].P, g.given[1].P, g.given[2].P);
+  for (const k in sc.pts) {
+    const d = sc.pts[k];
+    ok(G.inPlane(P[k], pl), `${L}: ${k} лежит в секущей плоскости`);
+    if (d[0] === 'x') ok(G.onLine(P[k], P[d[1]], G.vsub(P[d[2]], P[d[1]])) && G.onLine(P[k], P[d[3]], G.vsub(P[d[4]], P[d[3]])), `${L}: ${k} = ${d[1]}${d[2]} ∩ ${d[3]}${d[4]}`);
+    else ok(G.onLine(P[k], P[d[4]], G.vsub(P[d[5]], P[d[4]])) && G.vzero(G.vcross(G.vsub(P[k], P[d[1]]), G.vsub(P[d[3]], P[d[2]]))), `${L}: ${d[1]}${k} ∥ ${d[2]}${d[3]}, ${k} на ${d[4]}${d[5]}`);
+  }
+  // вершины сечения — внутри рёбер
+  g.sec.pts.forEach((s, i) => {
+    const e = fig.E[s.e], t = G.lineT(s.P, fig.V[e.a].P, G.vsub(fig.V[e.b].P, fig.V[e.a].P));
+    ok(G.qcmp(t, G.qp(0)) > 0 && G.qcmp(t, G.qp(1)) < 0, `${L}: ${g.poly[i]} внутри ребра ${e.name}`);
+  });
+  // шаги: прямая через две точки — только в плоскости грани; новая точка — на уже проведённой прямой своего цвета
+  const drawn = fig.E.map((e) => ({ a: fig.V[e.a].id, b: fig.V[e.b].id, c: 'edge' })), shown = new Set(); // рёбра нарисованы с самого начала
+  const face = (a, b) => fig.F.some((f) => G.inPlane(P[a], f.pl) && G.inPlane(P[b], f.pl));
+  for (const op of sc.ops) {
+    if (op[0] === 'l' || op[0] === 'a') {
+      ok(P[op[1]] && P[op[2]] && face(op[1], op[2]), `${L}: прямая ${op[1]}${op[2]} — в плоскости грани`);
+      drawn.push({ a: op[1], b: op[2], c: op[3] });
+    } else if (op[0] === 'e') {
+      ok(fig.E.some((e) => e.name === G.nm(op[1] + op[2]) || e.name === G.nm(op[2] + op[1])) && G.onLine(P[op[3]], P[op[1]], G.vsub(P[op[2]], P[op[1]])), `${L}: ${op[3]} на продолжении ребра ${op[1]}${op[2]}`);
+      drawn.push({ a: op[1], b: op[2], c: op[4] });
+    } else if (op[0] === 'p') {
+      const by = drawn.filter((l) => G.onLine(P[op[1]], P[l.a], G.vsub(P[l.b], P[l.a])));
+      ok(by.length >= (op[1] in sc.pts && sc.pts[op[1]][0] === 'x' ? 2 : 1), `${L}: точка ${op[1]} — на проведённых прямых`);
+      ok(by.some((l) => l.c === op[2]), `${L}: цвет точки ${op[1]} — как у её прямой`);
+      shown.add(op[1]);
+    }
+  }
+  ok(Object.keys(sc.pts).every((k) => shown.has(k)), `${L}: все новые точки появляются`);
+  ok(g.poly.every((n) => shown.has(n) || g.given.some((x) => x.name === n)), `${L}: у каждой вершины сечения есть шаг`);
+}
+
 // ---------- код прогресса ----------
 {
   const p = { t: { t1: { n: 5, ok: 4, st: 3, m: 1, ts: 1765000000000 }, b4: { n: 2, ok: 0, st: 0, m: 0, ts: 1765000500000 } }, l: { sec: 1, trace: 1 } };
