@@ -341,7 +341,7 @@ for (const sc of G.SPLASH) {
   let g;
   try { g = G.splashGeom(sc); } catch (e) { ok(false, L + ': ' + e.message); continue; }
   const P = g.P, fig = g.fig;
-  ok(sc.T === (sc.name === 'hex' ? 14 : 10), L + ': длительность ' + sc.T + ' с');
+  ok(sc.T === 10, L + ': длительность ' + sc.T + ' с');
   ok(g.poly.every((n) => n) && g.poly.length === g.sec.pts.length, L + ': все вершины сечения названы (' + g.poly.join('') + ')');
   const pl = G.planeOf(g.given[0].P, g.given[1].P, g.given[2].P);
   for (const k in sc.pts) {

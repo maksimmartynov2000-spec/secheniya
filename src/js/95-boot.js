@@ -120,8 +120,9 @@ function restore() {
 }
 
 // ---------- заставка ----------
-// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится не меньше T секунд сцены (10, у длинной — 14)
-// от начала загрузки страницы и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает.
+// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
+// и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
+// внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
 // Сцена — одна из шести (SPLASH, 27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
 // Для проверок: ?scene=1…6 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
 const SP_Q = new URLSearchParams(location.search);
@@ -144,12 +145,15 @@ function splashRun(sc) {
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || typeof svg.animate !== 'function';
   const G = splashGeom(sc), fig = G.fig;
   const vw = sc.view || fig.def.view, view = viewOf(vw.yaw, vw.pitch), cv = view.c;
-  // вписать фигуру и все точки сцены в 340×280 с полями под подписи
+  // вписать фигуру и все точки сцены: ширина рисунка 340, высота — по фигуре (без пустых полос), с полями под подписи
   const all = Object.values(G.F).map((F) => view.p(F));
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const k = Math.min(290 / (x1 - x0), 236 / (y1 - y0));
-  const ox = 170 - k * (x0 + x1) / 2, oy = 140 - k * (y0 + y1) / 2;
+  const k = Math.min(296 / (x1 - x0), 290 / (y1 - y0));
+  const vbH = Math.round(Math.max(230, Math.min(340, k * (y1 - y0) + 48)));
+  svg.setAttribute('viewBox', `0 0 340 ${vbH}`);
+  if (svg.parentNode) svg.parentNode.style.setProperty('--sp-ar', (340 / vbH).toFixed(3));
+  const ox = 170 - k * (x0 + x1) / 2, oy = vbH / 2 - k * (y0 + y1) / 2;
   const pr = (F) => { const p = view.p(F); return [ox + k * p[0], oy + k * p[1]]; };
   const f1 = (x) => x.toFixed(1);
   const layer = (cls) => { const e = document.createElementNS(NS, 'g'); if (cls) e.setAttribute('class', cls); svg.appendChild(e); return e; };
@@ -169,7 +173,7 @@ function splashRun(sc) {
   const sideEls = [];
   poly.forEach((F, i) => pieces(F, poly[(i + 1) % poly.length]).forEach((c) => sideEls.push(mk(Lside, 'line', { class: 'side' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) }))));
   // шаги построения и время: сначала фигура и точки условия, потом шаги, в конце — сечение, название и подпись
-  const T = sc.T, t0 = 1.9, t1 = T - 3.5;
+  const T = sc.T, t0 = 1.7, t1 = T - 3.2;
   let cur = 0;
   const plan = sc.ops.map((op) => {
     if (op[0] === 'p') { const at = cur; cur += 0.35; return { op, at, dur: 0.45 }; }
@@ -204,31 +208,42 @@ function splashRun(sc) {
       const last = ps[ps.length - 1];
       const el = mk(Lline, 'path', { class: ('ln ' + cls + (last && !last.v ? ' hid' : '')).trim(), d: `M${e(-sp)} L${f1(Q[0])} ${f1(Q[1])} L${e(sp)}` });
       lines.push({ el, len: 2 * L, at: x.at + x.dur, dur: 0.3, op: last && !last.v ? 0.42 : 1, one: true });
+      segs.push([[Q[0] - L * Math.cos(ang - sp), Q[1] - L * Math.sin(ang - sp)], Q], [[Q[0] - L * Math.cos(ang + sp), Q[1] - L * Math.sin(ang + sp)], Q]);
     }
   }
   // точки и подписи: подпись — в сторону от фигуры, где меньше всего мешают точки и линии
   const cen = pr(fig.cf);
   const PT = [];
   fig.V.forEach((v) => PT.push({ n: v.id, s: pr(v.F), cls: 'v', at: 0.2 }));
-  G.given.forEach((g, i) => PT.push({ n: g.name, s: pr(G.F[g.name]), cls: 'g', at: 1.0 + 0.25 * i }));
+  G.given.forEach((g, i) => PT.push({ n: g.name, s: pr(G.F[g.name]), cls: 'g', at: 0.8 + 0.25 * i }));
   dots.forEach((d) => PT.push({ n: d.n, s: pr(G.F[d.n]), cls: d.cls, at: d.at }));
-  const placed = [];
+  // зазор от прямоугольника подписи (центр c, полуразмеры hw, hh) до точки и до отрезка
+  const rp = (c, hw, hh, P) => Math.hypot(Math.max(Math.abs(P[0] - c[0]) - hw, 0), Math.max(Math.abs(P[1] - c[1]) - hh, 0));
+  const rs = (c, hw, hh, A, B) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 3));
+    let m = Infinity;
+    for (let i = 0; i <= n; i++) m = Math.min(m, rp(c, hw, hh, [A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n]));
+    return m;
+  };
+  const placed = []; // [центр, hw, hh]
   const ptEls = [];
   for (const p of PT) {
-    const big = p.cls !== 'v', name = nm(p.n), w = (big ? 10.5 : 9) * [...name].length + 4;
+    const big = p.cls !== 'v', name = nm(p.n), hw = ((big ? 11 : 9) * [...name].length) / 2 + 1, hh = big ? 7.5 : 6.5;
     const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
     let best = null;
-    for (let q = 0; q < 12; q++) {
-      const a = (q / 12) * Math.PI * 2, rr = big ? 15 : 13;
-      const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
-      let m = 50;
-      for (const o of PT) if (o !== p) m = Math.min(m, Math.hypot(o.s[0] - L[0], o.s[1] - L[1]) - 5);
-      for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
-      for (const [A, B] of segs) m = Math.min(m, seg2(L, A, B) - 4);
-      const sc2 = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
+    for (let q = 0; q < 16; q++) for (const gap of [4, 8]) {
+      const a = (q / 16) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      // центр подписи — так, чтобы прямоугольник отстоял от своей точки на gap
+      const t = Math.min((hw + gap) / (Math.abs(ca) || 1e-9), (hh + gap) / (Math.abs(sa) || 1e-9));
+      const L = [p.s[0] + ca * t, p.s[1] + sa * t];
+      let m = 14;
+      for (const o of PT) m = Math.min(m, rp(L, hw, hh, o.s) - (o === p ? 0 : big || o.cls !== 'v' ? 5 : 3));
+      for (const b of placed) m = Math.min(m, Math.hypot(Math.max(Math.abs(b[0][0] - L[0]) - b[1] - hw, 0), Math.max(Math.abs(b[0][1] - L[1]) - b[2] - hh, 0)) - 2);
+      for (const [A, B] of segs) m = Math.min(m, rs(L, hw, hh, A, B) - 1.5);
+      const sc2 = m + 2.5 * ((ca * ow[0] + sa * ow[1]) / ol) - (gap - 4) * 0.4;
       if (!best || sc2 > best.sc) best = { sc: sc2, L };
     }
-    placed.push([best.L[0], best.L[1], w]);
+    placed.push([best.L, hw, hh]);
     const c = mk(Lpt, 'circle', { class: 'pt ' + p.cls, cx: f1(p.s[0]), cy: f1(p.s[1]), r: big ? 4.6 : 2.6 });
     const t = mk(Llab, 'text', { class: p.cls === 'v' ? '' : p.cls, x: f1(best.L[0]), y: f1(best.L[1]) });
     t.textContent = name;
@@ -252,9 +267,9 @@ function splashRun(sc) {
     l.el.animate([{ strokeDashoffset: L, opacity: l.op }, { strokeDashoffset: 0, opacity: l.op }],
       { duration: S(Math.max(0.05, l.dur)), delay: S(l.at), easing: l.one ? 'cubic-bezier(.45,.05,.35,1)' : 'linear', fill: 'forwards' });
   }
-  fade([fill].concat(sideEls), T - 3.3, 0.9);
-  fade([document.getElementById('spTitle')], T - 2.4, 0.7);
-  fade([document.getElementById('spSub')], T - 2.0, 0.7);
+  fade([fill].concat(sideEls), T - 3.1, 0.9); // сечение готово к 8-й секунде
+  fade([document.getElementById('spTitle')], T - 2.3, 0.7);
+  fade([document.getElementById('spSub')], T - 1.9, 0.7);
 }
 let splashGone = false;
 const splashWaiters = [];
@@ -272,15 +287,22 @@ function splashStart() {
   const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', r, { once: true })));
   const icon = new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192.png'; }); // значок — в кэш браузера
   const minTime = new Promise((r) => setTimeout(r, Math.max(0, splashT * 1000 - performance.now())));
-  const finish = () => {
+  const finish = (tap) => {
     if (splashGone) return;
     splashGone = true;
     el.classList.add('loaded');
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce ? 0 : 200);
+    setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce || tap === true ? 0 : 200);
     splashWaiters.splice(0).forEach((fn) => fn());
   };
   Promise.all([loaded, icon, minTime]).then(finish, finish);
+  // пропуск: после загрузки и не раньше 5-й секунды; до этого касание ничего не делает
+  const t5 = new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));
+  Promise.all([loaded, t5]).then(() => {
+    if (splashGone) return;
+    el.classList.add('cantap');
+    el.addEventListener('click', () => finish(true));
+  });
   setTimeout(finish, splashT * 1000 + 5000); // что бы ни случилось, заставка не останется навсегда
 }
 

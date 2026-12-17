@@ -29,12 +29,13 @@
 </style>
 </head>
 <body>
-<!-- Заставка: видна сразу, ещё до скрипта. Построение рисует splashRun(), скрывает splashHide() (95-boot.js) — не раньше 10 секунд (у длинной сцены — 14) и после загрузки. -->
+<!-- Заставка: видна сразу, ещё до скрипта. Построение рисует splashRun(), закрывает splashStart() (95-boot.js): через 10 секунд и после загрузки; после загрузки и не раньше 5 секунд — касанием. -->
 <div id="splash" role="img" aria-label="Сечения — загрузка">
   <div class="sp-in">
-    <svg class="sp-ex" id="spEx" viewBox="0 0 340 280" aria-hidden="true"></svg>
+    <svg class="sp-ex" id="spEx" viewBox="0 0 340 320" aria-hidden="true"></svg>
     <div class="sp-title" id="spTitle">Сечения</div>
     <div class="sp-sub" id="spSub">Построение по трём точкам</div>
+    <div class="sp-tap" id="spTap">Коснитесь, чтобы начать</div>
     <div class="sp-bar" aria-hidden="true"><i id="spBar"></i></div>
   </div>
 </div>
