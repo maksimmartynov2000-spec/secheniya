@@ -119,13 +119,179 @@ function restore() {
   else show('home');
 }
 
+// ---------- заставка ----------
+// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится не меньше T секунд сцены (10, у длинной — 14)
+// от начала загрузки страницы и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает.
+// Сцена — одна из шести (SPLASH, 27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
+// Для проверок: ?scene=1…6 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
+const SP_Q = new URLSearchParams(location.search);
+let splashT = 10;
+function splashPick() {
+  const forced = +(SP_Q.get('scene') || 0);
+  if (forced >= 1 && forced <= SPLASH.length) return forced - 1;
+  const last = store.get('splash', -1);
+  let i = Math.floor(Math.random() * (SPLASH.length - 1));
+  if (i >= last && last >= 0) i++;
+  store.set('splash', i);
+  return i;
+}
+// раскладка и анимация построения (Web Animations). При «уменьшении движения» — сразу последний кадр.
+function splashRun(sc) {
+  const svg = document.getElementById('spEx');
+  if (!svg || svg.childNodes.length) return;
+  svg.dataset.scene = sc.name;
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || typeof svg.animate !== 'function';
+  const G = splashGeom(sc), fig = G.fig;
+  const vw = sc.view || fig.def.view, view = viewOf(vw.yaw, vw.pitch), cv = view.c;
+  // вписать фигуру и все точки сцены в 340×280 с полями под подписи
+  const all = Object.values(G.F).map((F) => view.p(F));
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(290 / (x1 - x0), 236 / (y1 - y0));
+  const ox = 170 - k * (x0 + x1) / 2, oy = 140 - k * (y0 + y1) / 2;
+  const pr = (F) => { const p = view.p(F); return [ox + k * p[0], oy + k * p[1]]; };
+  const f1 = (x) => x.toFixed(1);
+  const layer = (cls) => { const e = document.createElementNS(NS, 'g'); if (cls) e.setAttribute('class', cls); svg.appendChild(e); return e; };
+  const mk = (par, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); par.appendChild(e); return e; };
+  const Lfill = layer(), Ledge = layer(), Lline = layer(), Lside = layer(), Lpt = layer(), Llab = layer();
+  const segs = []; // экранные отрезки — чтобы подписи их не задевали
+  // куски отрезка: видимые и невидимые (за фигурой)
+  const pieces = (A, B) => visPieces(fig, A, B, cv).filter(([a, b]) => b - a > 1e-4).map(([a, b, v]) => {
+    const p = pr(fadd(A, fmul(fsub(B, A), a))), q = pr(fadd(A, fmul(fsub(B, A), b)));
+    segs.push([p, q]);
+    return { p, q, v };
+  });
+  fig.E.forEach((e) => pieces(fig.V[e.a].F, fig.V[e.b].F).forEach((c) => mk(Ledge, 'line', { class: 'ed' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) })));
+  // сечение: заливка и красные стороны
+  const poly = G.poly.map((n) => G.F[n]);
+  const fill = mk(Lfill, 'polygon', { class: 'fill', points: poly.map((F) => pr(F).map(f1).join(',')).join(' ') });
+  const sideEls = [];
+  poly.forEach((F, i) => pieces(F, poly[(i + 1) % poly.length]).forEach((c) => sideEls.push(mk(Lside, 'line', { class: 'side' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) }))));
+  // шаги построения и время: сначала фигура и точки условия, потом шаги, в конце — сечение, название и подпись
+  const T = sc.T, t0 = 1.9, t1 = T - 3.5;
+  let cur = 0;
+  const plan = sc.ops.map((op) => {
+    if (op[0] === 'p') { const at = cur; cur += 0.35; return { op, at, dur: 0.45 }; }
+    const dur = op[0] === 'a' ? 1.1 : 0.9, at = cur + 0.15;
+    cur = at + dur + 0.1;
+    return { op, at, dur };
+  });
+  const sk = Math.min(1.6, (t1 - t0) / cur);
+  plan.forEach((x) => { x.at = t0 + x.at * sk; x.dur *= sk; });
+  const lines = [], dots = [];
+  const ptCls = (n) => (G.given.some((g) => g.name === n) ? 'g' : '');
+  for (const x of plan) {
+    const op = x.op;
+    if (op[0] === 'p') { dots.push({ n: op[1], cls: op[2], at: x.at }); continue; }
+    let a = op[1], b = op[2], cls = op[3];
+    if (op[0] === 'e') { // продолжение ребра: от ближнего к новой точке конца
+      const da = flen(fsub(G.F[op[1]], G.F[op[3]])), db = flen(fsub(G.F[op[2]], G.F[op[3]]));
+      a = da < db ? op[1] : op[2]; b = op[3]; cls = op[4];
+    }
+    const ps = pieces(G.F[a], G.F[b]);
+    const tot = ps.reduce((s, c) => s + Math.hypot(c.q[0] - c.p[0], c.q[1] - c.p[1]), 0);
+    let acc = 0;
+    ps.forEach((c) => {
+      const len = Math.hypot(c.q[0] - c.p[0], c.q[1] - c.p[1]);
+      const el = mk(Lline, 'path', { class: ('ln ' + cls + (c.v ? '' : ' hid')).trim(), d: `M${f1(c.p[0])} ${f1(c.p[1])} L${f1(c.q[0])} ${f1(c.q[1])}` });
+      lines.push({ el, len, at: x.at + x.dur * acc / tot, dur: x.dur * len / tot, op: c.v ? 1 : 0.42, one: ps.length === 1 });
+      acc += len;
+    });
+    if (op[0] !== 'l') { // наконечник — по направлению прямой, в новой точке
+      const P = pr(G.F[a]), Q = pr(G.F[b]), ang = Math.atan2(Q[1] - P[1], Q[0] - P[0]), L = 10, sp = 0.48;
+      const e = (s) => `${f1(Q[0] - L * Math.cos(ang + s))} ${f1(Q[1] - L * Math.sin(ang + s))}`;
+      const last = ps[ps.length - 1];
+      const el = mk(Lline, 'path', { class: ('ln ' + cls + (last && !last.v ? ' hid' : '')).trim(), d: `M${e(-sp)} L${f1(Q[0])} ${f1(Q[1])} L${e(sp)}` });
+      lines.push({ el, len: 2 * L, at: x.at + x.dur, dur: 0.3, op: last && !last.v ? 0.42 : 1, one: true });
+    }
+  }
+  // точки и подписи: подпись — в сторону от фигуры, где меньше всего мешают точки и линии
+  const cen = pr(fig.cf);
+  const PT = [];
+  fig.V.forEach((v) => PT.push({ n: v.id, s: pr(v.F), cls: 'v', at: 0.2 }));
+  G.given.forEach((g, i) => PT.push({ n: g.name, s: pr(G.F[g.name]), cls: 'g', at: 1.0 + 0.25 * i }));
+  dots.forEach((d) => PT.push({ n: d.n, s: pr(G.F[d.n]), cls: d.cls, at: d.at }));
+  const placed = [];
+  const ptEls = [];
+  for (const p of PT) {
+    const big = p.cls !== 'v', name = nm(p.n), w = (big ? 10.5 : 9) * [...name].length + 4;
+    const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
+    let best = null;
+    for (let q = 0; q < 12; q++) {
+      const a = (q / 12) * Math.PI * 2, rr = big ? 15 : 13;
+      const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
+      let m = 50;
+      for (const o of PT) if (o !== p) m = Math.min(m, Math.hypot(o.s[0] - L[0], o.s[1] - L[1]) - 5);
+      for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
+      for (const [A, B] of segs) m = Math.min(m, seg2(L, A, B) - 4);
+      const sc2 = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
+      if (!best || sc2 > best.sc) best = { sc: sc2, L };
+    }
+    placed.push([best.L[0], best.L[1], w]);
+    const c = mk(Lpt, 'circle', { class: 'pt ' + p.cls, cx: f1(p.s[0]), cy: f1(p.s[1]), r: big ? 4.6 : 2.6 });
+    const t = mk(Llab, 'text', { class: p.cls === 'v' ? '' : p.cls, x: f1(best.L[0]), y: f1(best.L[1]) });
+    t.textContent = name;
+    ptEls.push({ els: [c, t], at: p.at, v: p.cls === 'v' });
+  }
+  if (reduce) return;
+  const S = (sec) => sec * 1000;
+  const fade = (els, at, dur) => els.forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: S(dur || 0.6), delay: S(at), easing: 'ease-out', fill: 'both' }));
+  fade([Ledge], 0.1, 0.8);
+  for (const p of ptEls) {
+    if (p.v) { fade(p.els, p.at, 0.8); continue; }
+    p.els[0].style.transformBox = 'fill-box'; p.els[0].style.transformOrigin = 'center';
+    p.els[0].animate([{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: 0.6 }, { opacity: 1, transform: 'scale(1)' }], { duration: 520, delay: S(p.at), easing: 'ease-out', fill: 'both' });
+    fade([p.els[1]], p.at + 0.1, 0.5);
+  }
+  for (const l of lines) {
+    // штрих «рисует рука»: промежуток длиннее линии, иначе штрих нулевой длины с круглым концом виден точкой (Safari); до начала — совсем скрыт
+    const L = l.len + 1;
+    l.el.style.strokeDasharray = L + ' ' + (L + 20);
+    l.el.style.opacity = '0';
+    l.el.animate([{ strokeDashoffset: L, opacity: l.op }, { strokeDashoffset: 0, opacity: l.op }],
+      { duration: S(Math.max(0.05, l.dur)), delay: S(l.at), easing: l.one ? 'cubic-bezier(.45,.05,.35,1)' : 'linear', fill: 'forwards' });
+  }
+  fade([fill].concat(sideEls), T - 3.3, 0.9);
+  fade([document.getElementById('spTitle')], T - 2.4, 0.7);
+  fade([document.getElementById('spSub')], T - 2.0, 0.7);
+}
+let splashGone = false;
+const splashWaiters = [];
+const afterSplash = (fn) => { if (splashGone) fn(); else splashWaiters.push(fn); };
+function splashStart() {
+  const el = document.getElementById('splash');
+  if (!el) { splashGone = true; return; }
+  if (SP_Q.get('splash') === '0' || window.__noSplash) { el.remove(); splashGone = true; return; }
+  let sc = SPLASH[0];
+  try { sc = SPLASH[splashPick()]; } catch (e) { /* нет хранилища — первая сцена */ }
+  splashT = sc.T;
+  const bar = document.getElementById('spBar');
+  if (bar) bar.style.animationDuration = sc.T + 's';
+  try { splashRun(sc); } catch (e) { /* без построения заставка всё равно работает */ }
+  const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', r, { once: true })));
+  const icon = new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192.png'; }); // значок — в кэш браузера
+  const minTime = new Promise((r) => setTimeout(r, Math.max(0, splashT * 1000 - performance.now())));
+  const finish = () => {
+    if (splashGone) return;
+    splashGone = true;
+    el.classList.add('loaded');
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce ? 0 : 200);
+    splashWaiters.splice(0).forEach((fn) => fn());
+  };
+  Promise.all([loaded, icon, minTime]).then(finish, finish);
+  setTimeout(finish, splashT * 1000 + 5000); // что бы ни случилось, заставка не останется навсегда
+}
+
 function boot() {
   applyTheme(store.get('theme', 'auto'));
+  splashStart();
   $('#veil').addEventListener('click', closeSheet);
   restore();
   if (UPD_ON) {
     const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast('Приложение обновлено'), 500); }
+    if (was && was.to === BUILD) { updPut(null); afterSplash(() => setTimeout(() => toast('Приложение обновлено'), 300)); }
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
     setTimeout(() => updCheck(true), 1500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
@@ -142,6 +308,6 @@ function boot() {
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
-  ui: UI, get stage() { return stage; }, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, show,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, show,
 };
 boot();

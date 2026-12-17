@@ -168,6 +168,14 @@ async function solveByTaps(page, touch, label, o) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
+  // заставка держится 10–14 секунд: в обычных проверках её нет (window.__noSplash), её проверяют отдельно (splash: true)
+  const newCtx = browser.newContext.bind(browser);
+  browser.newContext = async (o = {}) => {
+    const { splash, ...rest } = o;
+    const c = await newCtx(rest);
+    if (!splash) await c.addInitScript(() => { window.__noSplash = true; });
+    return c;
+  };
   put('2026-01-01·aaaaaaaa');
   const allErrs = [];
   const watch = (page, label) => {
@@ -541,6 +549,104 @@ async function solveByTaps(page, touch, label, o) {
     await page.click('[data-id="t1"]');
     ok(await page.isVisible('#pnl .cond'), 'без интернета задания составляются');
     await ctx.close();
+  }
+
+  // ---------- заставка ----------
+  {
+    const spFit = async (page, L, w, h) => {
+      const r = await page.evaluate(() => {
+        const sp = document.getElementById('splash');
+        if (!sp) return null;
+        const boxes = [...sp.querySelectorAll('#spEx *, .sp-title, .sp-sub, .sp-bar')].map((e) => e.getBoundingClientRect()).filter((b) => b.width || b.height);
+        const labs = [...sp.querySelectorAll('#spEx text')].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, e.textContent]; });
+        let over = '';
+        for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) {
+          const a = labs[i], b = labs[j];
+          if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) over += a[4] + '/' + b[4] + ' ';
+        }
+        const all = sp.getBoundingClientRect();
+        return { x0: Math.min(...boxes.map((b) => b.left)), x1: Math.max(...boxes.map((b) => b.right)), y0: Math.min(...boxes.map((b) => b.top)), y1: Math.max(...boxes.map((b) => b.bottom)),
+          bg: [all.top, all.bottom, all.left, all.right], over, n: document.querySelectorAll('#spEx line, #spEx path').length };
+      });
+      ok(r && r.n > 10, `${L}: рисунок построен`);
+      if (!r) return;
+      ok(r.x0 >= 0 && r.x1 <= w && r.y0 >= 0 && r.y1 <= h, `${L}: заставка помещается (${Math.round(r.x0)}…${Math.round(r.x1)} × ${Math.round(r.y0)}…${Math.round(r.y1)})`);
+      ok(r.bg[0] <= 0 && r.bg[1] >= h && r.bg[2] <= 0 && r.bg[3] >= w, `${L}: фон заставки — на весь экран`);
+      ok(!r.over, `${L}: подписи не налезают друг на друга ${r.over}`);
+    };
+    const toEnd = (page) => page.evaluate(() => document.getAnimations().forEach((a) => { const t = a.effect && a.effect.target; if (t && t.closest && t.closest('#splash') && a.effect.getComputedTiming().iterations !== Infinity) a.finish(); }));
+    const n = await (async () => { const c = await browser.newContext({}); const p = await c.newPage(); await p.goto(url); const k = await p.evaluate(() => window.__app.SPLASH.length); await c.close(); return k; })();
+    ok(n === 6, 'сцен заставки — шесть');
+    for (const [name, w, h, touch] of [['iphone15', 393, 852, true], ['ipadpro11', 834, 1194, true], ['ipadpro11-land', 1194, 834, true], ['iphone15-land', 852, 393, true], ['small', 360, 640, true], ['mac', 1440, 900, false]]) {
+      for (const dark of [false, true]) {
+        if (dark && !['iphone15', 'ipadpro11'].includes(name)) continue;
+        const ctx = await browser.newContext({ splash: true, viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 600, colorScheme: dark ? 'dark' : 'light' });
+        const page = await ctx.newPage();
+        const L = `заставка ${name}${dark ? ' тёмная' : ''}`;
+        watch(page, L);
+        for (let k = 1; k <= n; k++) {
+          await page.goto(url + '?scene=' + k);
+          await page.waitForSelector('#spEx line');
+          ok(await page.evaluate(() => getComputedStyle(document.getElementById('splash')).opacity === '1'), `${L}, сцена ${k}: заставка видна`);
+          if (name === 'iphone15' || name === 'ipadpro11') {
+            await page.waitForTimeout(4000);
+            await page.screenshot({ path: path.join(WORK, `splash-${name}${dark ? '-dark' : ''}-${k}-mid.png`) });
+          }
+          await toEnd(page);
+          await page.waitForTimeout(50);
+          await spFit(page, `${L}, сцена ${k}`, w, h);
+          await page.screenshot({ path: path.join(WORK, `splash-${name}${dark ? '-dark' : ''}-${k}.png`) });
+        }
+        await ctx.close();
+      }
+    }
+    // держится 10 секунд (шестиугольник — 14), потом уходит; под ней уже загружен первый экран
+    for (const [k, T] of [[1, 10], [4, 14]]) {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 } });
+      const page = await ctx.newPage();
+      watch(page, 'заставка время');
+      await page.goto(url + '?scene=' + k);
+      ok(await page.isVisible('.tiles'), `сцена ${k}: главный экран загружается под заставкой`);
+      await page.waitForTimeout(T * 1000 - 600);
+      ok(await page.evaluate(() => !window.__app.splashGone() && !!document.getElementById('splash')), `сцена ${k}: заставка держится ${T} с`);
+      await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 4000 }).catch(() => {});
+      ok(await page.evaluate(() => window.__app.splashGone() && !document.getElementById('splash')), `сцена ${k}: после ${T} с заставка исчезла`);
+      await page.click('[data-a="sec"][data-id="tet"]');
+      ok(await page.isVisible('[data-id="t1"]'), `сцена ${k}: после заставки приложение работает`);
+      await ctx.close();
+    }
+    // случайная сцена, но не та же, что в прошлый раз
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 } });
+      const page = await ctx.newPage();
+      const seen = [];
+      for (let i = 0; i < 12; i++) {
+        await page.goto(url);
+        await page.waitForSelector('#spEx line');
+        seen.push(await page.$eval('#spEx', (e) => e.dataset.scene));
+      }
+      ok(seen.every((s, i) => i === 0 || s !== seen[i - 1]), 'сцена не повторяется два раза подряд: ' + seen.join(' '));
+      ok(new Set(seen).size >= 3, 'сцены меняются');
+      await ctx.close();
+    }
+    // «уменьшение движения»: сразу последний кадр, ничего не движется
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      watch(page, 'заставка без движения');
+      await page.goto(url + '?scene=4');
+      await page.waitForSelector('#spEx line');
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => ({
+        run: document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && t.closest && t.closest('#splash') && a.playState === 'running'; }).length,
+        title: getComputedStyle(document.getElementById('spTitle')).opacity,
+        lines: [...document.querySelectorAll('#spEx path, #spEx line, #spEx polygon')].every((e) => getComputedStyle(e).opacity !== '0' && !e.style.strokeDasharray),
+      }));
+      ok(r.run === 0, '«уменьшение движения»: анимаций нет');
+      ok(r.title === '1' && r.lines, '«уменьшение движения»: сразу последний кадр (всё построение, название)');
+      await page.screenshot({ path: path.join(WORK, 'splash-reduce.png') });
+      await ctx.close();
+    }
   }
 
   ok(allErrs.length === 0, 'без ошибок JS ' + allErrs.slice(0, 5).join('; '));
