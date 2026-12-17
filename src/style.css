@@ -304,8 +304,9 @@ svg { flex-shrink: 0; }
 :root[data-theme="dark"] #splash { --sp-a1: #e3a94b; --sp-a2: #7fb0f0; }
 #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .sp-in {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px; margin-top: -2vh;
-  width: min(360px, 90vw); width: min(360px, 90vw, calc((100vh - 170px) * 1.21)); width: min(360px, 90vw, calc((100dvh - 170px) * 1.21));
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px;
+  /* --sp-ar — ширина рисунка к высоте (ставит splashRun): на низком экране рисунок уже, чтобы всё поместилось */
+  width: min(390px, 94vw); width: min(390px, 94vw, calc((100vh - 200px) * var(--sp-ar, 1.2))); width: min(390px, 94vw, calc((100dvh - 200px) * var(--sp-ar, 1.2)));
 }
 }
 .sp-ex { width: 100%; height: auto; overflow: visible; }
@@ -321,9 +322,13 @@ svg { flex-shrink: 0; }
 .sp-ex .pt.c1 { fill: var(--sp-a1); } .sp-ex .pt.c2 { fill: var(--sp-a2); }
 .sp-ex text { font-size: 15px; font-weight: 600; fill: var(--ink-h); text-anchor: middle; dominant-baseline: central; }
 .sp-ex text.g { font-size: 18px; fill: var(--red); } .sp-ex text.c1 { font-size: 18px; fill: var(--sp-a1); } .sp-ex text.c2 { font-size: 18px; fill: var(--sp-a2); }
-.sp-title { font-size: 38px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: var(--ink); margin-top: 8px; opacity: 0; }
-.sp-sub { font-size: 16px; font-weight: 500; letter-spacing: .02em; color: var(--muted); opacity: 0; }
-.sp-bar { width: 58%; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 22px; }
+.sp-title { font-size: 38px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: var(--ink); margin-top: 6px; opacity: 0; white-space: nowrap; }
+.sp-sub { font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--ink-h); opacity: 0; text-align: center; white-space: nowrap; }
+/* «Коснитесь, чтобы начать»: место занято заранее, надпись мягко проявляется (класс cantap — после загрузки и не раньше 5 с) */
+.sp-tap { font-size: 15px; font-weight: 500; color: var(--ink-h); min-height: 1.4em; margin-top: 14px; opacity: 0; transition: opacity .8s ease-out; }
+#splash.cantap { cursor: pointer; }
+#splash.cantap .sp-tap { opacity: 1; }
+.sp-bar { width: 58%; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 8px; }
 .sp-bar > i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--sp-a1); animation: sp-load 10s cubic-bezier(.3, .6, .4, 1) forwards; }
 #splash.loaded .sp-bar > i { width: 100%; animation: none; transition: width .2s; }
 @keyframes sp-load { from { width: 0; } to { width: 92%; } }
@@ -335,8 +340,8 @@ svg { flex-shrink: 0; }
 }
 /* планшет и компьютер: рисунок крупнее, а линии и подписи — почти как на телефоне (в рисунке они задаются в его единицах) */
 @media (min-width: 700px) and (min-height: 700px) {
-  .sp-in { width: 540px; width: min(540px, 80vw, calc((100vh - 230px) * 1.21)); width: min(540px, 80vw, calc((100dvh - 230px) * 1.21)); }
-  .sp-title { font-size: 44px; } .sp-sub { font-size: 18px; }
+  .sp-in { width: min(620px, 84vw); width: min(620px, 84vw, calc((100vh - 270px) * var(--sp-ar, 1.2))); width: min(620px, 84vw, calc((100dvh - 270px) * var(--sp-ar, 1.2))); }
+  .sp-title { font-size: 46px; } .sp-sub { font-size: 19px; } .sp-tap { font-size: 16px; }
   .sp-ex .ed { stroke-width: 1.4; } .sp-ex .ed.hid { stroke-width: 1; }
   .sp-ex .ln { stroke-width: 1.7; } .sp-ex .side { stroke-width: 2.2; } .sp-ex .side.hid { stroke-width: 1.5; }
   .sp-ex text { font-size: 11.5px; } .sp-ex text.g, .sp-ex text.c1, .sp-ex text.c2 { font-size: 13.5px; }

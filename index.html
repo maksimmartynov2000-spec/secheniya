@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-17·f5fa7503">
+<meta name="app-build" content="2026-12-17·0ecb3688">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -331,8 +331,9 @@ svg { flex-shrink: 0; }
 :root[data-theme="dark"] #splash { --sp-a1: #e3a94b; --sp-a2: #7fb0f0; }
 #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .sp-in {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px; margin-top: -2vh;
-  width: min(360px, 90vw); width: min(360px, 90vw, calc((100vh - 170px) * 1.21)); width: min(360px, 90vw, calc((100dvh - 170px) * 1.21));
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px;
+  /* --sp-ar — ширина рисунка к высоте (ставит splashRun): на низком экране рисунок уже, чтобы всё поместилось */
+  width: min(390px, 94vw); width: min(390px, 94vw, calc((100vh - 200px) * var(--sp-ar, 1.2))); width: min(390px, 94vw, calc((100dvh - 200px) * var(--sp-ar, 1.2)));
 }
 }
 .sp-ex { width: 100%; height: auto; overflow: visible; }
@@ -348,9 +349,13 @@ svg { flex-shrink: 0; }
 .sp-ex .pt.c1 { fill: var(--sp-a1); } .sp-ex .pt.c2 { fill: var(--sp-a2); }
 .sp-ex text { font-size: 15px; font-weight: 600; fill: var(--ink-h); text-anchor: middle; dominant-baseline: central; }
 .sp-ex text.g { font-size: 18px; fill: var(--red); } .sp-ex text.c1 { font-size: 18px; fill: var(--sp-a1); } .sp-ex text.c2 { font-size: 18px; fill: var(--sp-a2); }
-.sp-title { font-size: 38px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: var(--ink); margin-top: 8px; opacity: 0; }
-.sp-sub { font-size: 16px; font-weight: 500; letter-spacing: .02em; color: var(--muted); opacity: 0; }
-.sp-bar { width: 58%; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 22px; }
+.sp-title { font-size: 38px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: var(--ink); margin-top: 6px; opacity: 0; white-space: nowrap; }
+.sp-sub { font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--ink-h); opacity: 0; text-align: center; white-space: nowrap; }
+/* «Коснитесь, чтобы начать»: место занято заранее, надпись мягко проявляется (класс cantap — после загрузки и не раньше 5 с) */
+.sp-tap { font-size: 15px; font-weight: 500; color: var(--ink-h); min-height: 1.4em; margin-top: 14px; opacity: 0; transition: opacity .8s ease-out; }
+#splash.cantap { cursor: pointer; }
+#splash.cantap .sp-tap { opacity: 1; }
+.sp-bar { width: 58%; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 8px; }
 .sp-bar > i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--sp-a1); animation: sp-load 10s cubic-bezier(.3, .6, .4, 1) forwards; }
 #splash.loaded .sp-bar > i { width: 100%; animation: none; transition: width .2s; }
 @keyframes sp-load { from { width: 0; } to { width: 92%; } }
@@ -362,8 +367,8 @@ svg { flex-shrink: 0; }
 }
 /* планшет и компьютер: рисунок крупнее, а линии и подписи — почти как на телефоне (в рисунке они задаются в его единицах) */
 @media (min-width: 700px) and (min-height: 700px) {
-  .sp-in { width: 540px; width: min(540px, 80vw, calc((100vh - 230px) * 1.21)); width: min(540px, 80vw, calc((100dvh - 230px) * 1.21)); }
-  .sp-title { font-size: 44px; } .sp-sub { font-size: 18px; }
+  .sp-in { width: min(620px, 84vw); width: min(620px, 84vw, calc((100vh - 270px) * var(--sp-ar, 1.2))); width: min(620px, 84vw, calc((100dvh - 270px) * var(--sp-ar, 1.2))); }
+  .sp-title { font-size: 46px; } .sp-sub { font-size: 19px; } .sp-tap { font-size: 16px; }
   .sp-ex .ed { stroke-width: 1.4; } .sp-ex .ed.hid { stroke-width: 1; }
   .sp-ex .ln { stroke-width: 1.7; } .sp-ex .side { stroke-width: 2.2; } .sp-ex .side.hid { stroke-width: 1.5; }
   .sp-ex text { font-size: 11.5px; } .sp-ex text.g, .sp-ex text.c1, .sp-ex text.c2 { font-size: 13.5px; }
@@ -371,12 +376,13 @@ svg { flex-shrink: 0; }
 </style>
 </head>
 <body>
-<!-- Заставка: видна сразу, ещё до скрипта. Построение рисует splashRun(), скрывает splashHide() (95-boot.js) — не раньше 10 секунд (у длинной сцены — 14) и после загрузки. -->
+<!-- Заставка: видна сразу, ещё до скрипта. Построение рисует splashRun(), закрывает splashStart() (95-boot.js): через 10 секунд и после загрузки; после загрузки и не раньше 5 секунд — касанием. -->
 <div id="splash" role="img" aria-label="Сечения — загрузка">
   <div class="sp-in">
-    <svg class="sp-ex" id="spEx" viewBox="0 0 340 280" aria-hidden="true"></svg>
+    <svg class="sp-ex" id="spEx" viewBox="0 0 340 320" aria-hidden="true"></svg>
     <div class="sp-title" id="spTitle">Сечения</div>
     <div class="sp-sub" id="spSub">Построение по трём точкам</div>
+    <div class="sp-tap" id="spTap">Коснитесь, чтобы начать</div>
     <div class="sp-bar" aria-hidden="true"><i id="spBar"></i></div>
   </div>
 </div>
@@ -1290,7 +1296,8 @@ function fitPoints(task) {
 //   ['e', u, v, b, цвет]   — продолжение ребра uv до точки b: стрелка от ближнего к b конца ребра;
 //   ['p', b, цвет]         — появляется точка b.
 // Цвет: c1 — янтарный, c2 — синий, '' — графит. Цвет новой точки — цвет стрелок, из которых она получилась.
-// T — сколько секунд идёт заставка; view — свой поворот (иначе «учебный» вид фигуры).
+// T — сколько секунд идёт заставка (у всех 10); view — свой поворот (иначе «учебный» вид фигуры).
+// Стрелка начинается у той из проведённых точек, что ближе к новой: не перечёркивает точки и подписи по дороге.
 const SPLASH = [
   { name: 'tri', T: 10, view: { yaw: 0.3, pitch: 0.42 }, // треугольник: все три точки на боковых рёбрах
     spec: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/2' }, { kind: 'e', e: 'DB', t: '2/3' }, { kind: 'e', e: 'DC', t: '2/5' }] },
@@ -1299,26 +1306,26 @@ const SPLASH = [
   { name: 'trace', T: 10, view: { yaw: 0.5, pitch: 0.42 }, // метод следов: KL ∩ DA = X, XM ∩ DC = N
     spec: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DB', t: '1/4' }, { kind: 'e', e: 'AB', t: '2/3' }, { kind: 'e', e: 'AC', t: '2/3' }] },
     pts: { X: ['x', 'K', 'L', 'D', 'A'], N: ['x', 'X', 'M', 'D', 'C'] },
-    ops: [['l', 'K', 'L', ''], ['l', 'L', 'M', ''], ['a', 'L', 'X', 'c1'], ['e', 'D', 'A', 'X', 'c1'], ['p', 'X', 'c1'],
+    ops: [['l', 'K', 'L', ''], ['l', 'L', 'M', ''], ['a', 'K', 'X', 'c1'], ['e', 'D', 'A', 'X', 'c1'], ['p', 'X', 'c1'],
       ['a', 'X', 'N', 'c2'], ['p', 'N', 'c2'], ['l', 'K', 'N', '']] },
   { name: 'par', T: 10, // параллельные следы: через M параллельно KL
     spec: { fig: 'box', dims: { w: 6, d: 4, h: 5 }, G: [{ kind: 'e', e: 'AA1', t: '1/3' }, { kind: 'e', e: 'BB1', t: '2/5' }, { kind: 'e', e: 'CC1', t: '2/5' }] },
     pts: { N: ['par', 'M', 'K', 'L', 'D', 'D1'] },
     ops: [['l', 'K', 'L', 'c1'], ['l', 'L', 'M', ''], ['a', 'M', 'N', 'c1'], ['p', 'N', 'c1'], ['l', 'K', 'N', '']] },
-  { name: 'hex', T: 14, // шестиугольник в кубе: след и две параллельные
+  { name: 'hex', T: 10, // шестиугольник в кубе: след и две параллельные
     spec: { fig: 'box', dims: { w: 4, d: 4, h: 4 }, G: [{ kind: 'e', e: 'AB', t: '1/2' }, { kind: 'e', e: 'BC', t: '1/2' }, { kind: 'e', e: 'C1D1', t: '1/2' }] },
     pts: { X: ['x', 'K', 'L', 'D', 'C'], N: ['x', 'X', 'M', 'C', 'C1'], P: ['par', 'M', 'K', 'L', 'A1', 'D1'], Q: ['par', 'P', 'L', 'N', 'A', 'A1'] },
     ops: [['l', 'K', 'L', ''], ['a', 'L', 'X', 'c1'], ['e', 'D', 'C', 'X', 'c1'], ['p', 'X', 'c1'], ['a', 'X', 'N', 'c1'], ['p', 'N', 'c1'],
-      ['l', 'N', 'M', ''], ['l', 'L', 'N', ''], ['a', 'M', 'P', 'c2'], ['p', 'P', 'c2'], ['a', 'P', 'Q', 'c2'], ['p', 'Q', 'c2'], ['l', 'K', 'Q', '']] },
+      ['l', 'L', 'N', ''], ['a', 'M', 'P', 'c2'], ['p', 'P', 'c2'], ['a', 'P', 'Q', 'c2'], ['p', 'Q', 'c2']] }, // NM и QK — сразу сторонами сечения
   { name: 'face', T: 10, view: { yaw: -0.2, pitch: 0.42 }, // точка M внутри грани ABC
     spec: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '3/5' }, { kind: 'e', e: 'DB', t: '1/4' }, { kind: 'f', f: 'ABC', w: [1, 1, 1] }] },
     pts: { X: ['x', 'K', 'L', 'A', 'B'], N: ['x', 'X', 'M', 'B', 'C'], P: ['x', 'X', 'M', 'A', 'C'] },
-    ops: [['l', 'K', 'L', ''], ['a', 'L', 'X', 'c1'], ['e', 'A', 'B', 'X', 'c1'], ['p', 'X', 'c1'], ['a', 'X', 'N', 'c2'], ['p', 'P', 'c2'], ['p', 'N', 'c2'],
+    ops: [['l', 'K', 'L', ''], ['a', 'K', 'X', 'c1'], ['e', 'A', 'B', 'X', 'c1'], ['p', 'X', 'c1'], ['a', 'X', 'N', 'c2'], ['p', 'P', 'c2'], ['p', 'N', 'c2'],
       ['l', 'L', 'N', ''], ['l', 'K', 'P', '']] },
   { name: 'prism', T: 10, // призма: LM ∩ BB₁ = X, KX ∩ AA₁ = N
     spec: { fig: 'pri', dims: { h: 5 }, G: [{ kind: 'e', e: 'AB', t: '1/2' }, { kind: 'e', e: 'BC', t: '1/2' }, { kind: 'e', e: 'CC1', t: '1/2' }] },
     pts: { X: ['x', 'L', 'M', 'B', 'B1'], N: ['x', 'X', 'K', 'A', 'A1'] },
-    ops: [['l', 'K', 'L', ''], ['l', 'L', 'M', ''], ['a', 'L', 'X', 'c1'], ['e', 'B', 'B1', 'X', 'c1'], ['p', 'X', 'c1'], ['a', 'X', 'N', 'c2'], ['p', 'N', 'c2'],
+    ops: [['l', 'K', 'L', ''], ['l', 'L', 'M', ''], ['a', 'L', 'X', 'c1'], ['e', 'B', 'B1', 'X', 'c1'], ['p', 'X', 'c1'], ['l', 'X', 'K', 'c2'], ['a', 'K', 'N', 'c2'], ['p', 'N', 'c2'],
       ['l', 'M', 'N', '']] },
 ];
 
@@ -2594,8 +2601,9 @@ function restore() {
 }
 
 // ---------- заставка ----------
-// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится не меньше T секунд сцены (10, у длинной — 14)
-// от начала загрузки страницы и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает.
+// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
+// и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
+// внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
 // Сцена — одна из шести (SPLASH, 27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
 // Для проверок: ?scene=1…6 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
 const SP_Q = new URLSearchParams(location.search);
@@ -2618,12 +2626,15 @@ function splashRun(sc) {
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || typeof svg.animate !== 'function';
   const G = splashGeom(sc), fig = G.fig;
   const vw = sc.view || fig.def.view, view = viewOf(vw.yaw, vw.pitch), cv = view.c;
-  // вписать фигуру и все точки сцены в 340×280 с полями под подписи
+  // вписать фигуру и все точки сцены: ширина рисунка 340, высота — по фигуре (без пустых полос), с полями под подписи
   const all = Object.values(G.F).map((F) => view.p(F));
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const k = Math.min(290 / (x1 - x0), 236 / (y1 - y0));
-  const ox = 170 - k * (x0 + x1) / 2, oy = 140 - k * (y0 + y1) / 2;
+  const k = Math.min(296 / (x1 - x0), 290 / (y1 - y0));
+  const vbH = Math.round(Math.max(230, Math.min(340, k * (y1 - y0) + 48)));
+  svg.setAttribute('viewBox', `0 0 340 ${vbH}`);
+  if (svg.parentNode) svg.parentNode.style.setProperty('--sp-ar', (340 / vbH).toFixed(3));
+  const ox = 170 - k * (x0 + x1) / 2, oy = vbH / 2 - k * (y0 + y1) / 2;
   const pr = (F) => { const p = view.p(F); return [ox + k * p[0], oy + k * p[1]]; };
   const f1 = (x) => x.toFixed(1);
   const layer = (cls) => { const e = document.createElementNS(NS, 'g'); if (cls) e.setAttribute('class', cls); svg.appendChild(e); return e; };
@@ -2643,7 +2654,7 @@ function splashRun(sc) {
   const sideEls = [];
   poly.forEach((F, i) => pieces(F, poly[(i + 1) % poly.length]).forEach((c) => sideEls.push(mk(Lside, 'line', { class: 'side' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) }))));
   // шаги построения и время: сначала фигура и точки условия, потом шаги, в конце — сечение, название и подпись
-  const T = sc.T, t0 = 1.9, t1 = T - 3.5;
+  const T = sc.T, t0 = 1.7, t1 = T - 3.2;
   let cur = 0;
   const plan = sc.ops.map((op) => {
     if (op[0] === 'p') { const at = cur; cur += 0.35; return { op, at, dur: 0.45 }; }
@@ -2678,31 +2689,42 @@ function splashRun(sc) {
       const last = ps[ps.length - 1];
       const el = mk(Lline, 'path', { class: ('ln ' + cls + (last && !last.v ? ' hid' : '')).trim(), d: `M${e(-sp)} L${f1(Q[0])} ${f1(Q[1])} L${e(sp)}` });
       lines.push({ el, len: 2 * L, at: x.at + x.dur, dur: 0.3, op: last && !last.v ? 0.42 : 1, one: true });
+      segs.push([[Q[0] - L * Math.cos(ang - sp), Q[1] - L * Math.sin(ang - sp)], Q], [[Q[0] - L * Math.cos(ang + sp), Q[1] - L * Math.sin(ang + sp)], Q]);
     }
   }
   // точки и подписи: подпись — в сторону от фигуры, где меньше всего мешают точки и линии
   const cen = pr(fig.cf);
   const PT = [];
   fig.V.forEach((v) => PT.push({ n: v.id, s: pr(v.F), cls: 'v', at: 0.2 }));
-  G.given.forEach((g, i) => PT.push({ n: g.name, s: pr(G.F[g.name]), cls: 'g', at: 1.0 + 0.25 * i }));
+  G.given.forEach((g, i) => PT.push({ n: g.name, s: pr(G.F[g.name]), cls: 'g', at: 0.8 + 0.25 * i }));
   dots.forEach((d) => PT.push({ n: d.n, s: pr(G.F[d.n]), cls: d.cls, at: d.at }));
-  const placed = [];
+  // зазор от прямоугольника подписи (центр c, полуразмеры hw, hh) до точки и до отрезка
+  const rp = (c, hw, hh, P) => Math.hypot(Math.max(Math.abs(P[0] - c[0]) - hw, 0), Math.max(Math.abs(P[1] - c[1]) - hh, 0));
+  const rs = (c, hw, hh, A, B) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 3));
+    let m = Infinity;
+    for (let i = 0; i <= n; i++) m = Math.min(m, rp(c, hw, hh, [A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n]));
+    return m;
+  };
+  const placed = []; // [центр, hw, hh]
   const ptEls = [];
   for (const p of PT) {
-    const big = p.cls !== 'v', name = nm(p.n), w = (big ? 10.5 : 9) * [...name].length + 4;
+    const big = p.cls !== 'v', name = nm(p.n), hw = ((big ? 11 : 9) * [...name].length) / 2 + 1, hh = big ? 7.5 : 6.5;
     const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
     let best = null;
-    for (let q = 0; q < 12; q++) {
-      const a = (q / 12) * Math.PI * 2, rr = big ? 15 : 13;
-      const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
-      let m = 50;
-      for (const o of PT) if (o !== p) m = Math.min(m, Math.hypot(o.s[0] - L[0], o.s[1] - L[1]) - 5);
-      for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
-      for (const [A, B] of segs) m = Math.min(m, seg2(L, A, B) - 4);
-      const sc2 = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
+    for (let q = 0; q < 16; q++) for (const gap of [4, 8]) {
+      const a = (q / 16) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      // центр подписи — так, чтобы прямоугольник отстоял от своей точки на gap
+      const t = Math.min((hw + gap) / (Math.abs(ca) || 1e-9), (hh + gap) / (Math.abs(sa) || 1e-9));
+      const L = [p.s[0] + ca * t, p.s[1] + sa * t];
+      let m = 14;
+      for (const o of PT) m = Math.min(m, rp(L, hw, hh, o.s) - (o === p ? 0 : big || o.cls !== 'v' ? 5 : 3));
+      for (const b of placed) m = Math.min(m, Math.hypot(Math.max(Math.abs(b[0][0] - L[0]) - b[1] - hw, 0), Math.max(Math.abs(b[0][1] - L[1]) - b[2] - hh, 0)) - 2);
+      for (const [A, B] of segs) m = Math.min(m, rs(L, hw, hh, A, B) - 1.5);
+      const sc2 = m + 2.5 * ((ca * ow[0] + sa * ow[1]) / ol) - (gap - 4) * 0.4;
       if (!best || sc2 > best.sc) best = { sc: sc2, L };
     }
-    placed.push([best.L[0], best.L[1], w]);
+    placed.push([best.L, hw, hh]);
     const c = mk(Lpt, 'circle', { class: 'pt ' + p.cls, cx: f1(p.s[0]), cy: f1(p.s[1]), r: big ? 4.6 : 2.6 });
     const t = mk(Llab, 'text', { class: p.cls === 'v' ? '' : p.cls, x: f1(best.L[0]), y: f1(best.L[1]) });
     t.textContent = name;
@@ -2726,9 +2748,9 @@ function splashRun(sc) {
     l.el.animate([{ strokeDashoffset: L, opacity: l.op }, { strokeDashoffset: 0, opacity: l.op }],
       { duration: S(Math.max(0.05, l.dur)), delay: S(l.at), easing: l.one ? 'cubic-bezier(.45,.05,.35,1)' : 'linear', fill: 'forwards' });
   }
-  fade([fill].concat(sideEls), T - 3.3, 0.9);
-  fade([document.getElementById('spTitle')], T - 2.4, 0.7);
-  fade([document.getElementById('spSub')], T - 2.0, 0.7);
+  fade([fill].concat(sideEls), T - 3.1, 0.9); // сечение готово к 8-й секунде
+  fade([document.getElementById('spTitle')], T - 2.3, 0.7);
+  fade([document.getElementById('spSub')], T - 1.9, 0.7);
 }
 let splashGone = false;
 const splashWaiters = [];
@@ -2746,15 +2768,22 @@ function splashStart() {
   const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', r, { once: true })));
   const icon = new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192.png'; }); // значок — в кэш браузера
   const minTime = new Promise((r) => setTimeout(r, Math.max(0, splashT * 1000 - performance.now())));
-  const finish = () => {
+  const finish = (tap) => {
     if (splashGone) return;
     splashGone = true;
     el.classList.add('loaded');
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce ? 0 : 200);
+    setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce || tap === true ? 0 : 200);
     splashWaiters.splice(0).forEach((fn) => fn());
   };
   Promise.all([loaded, icon, minTime]).then(finish, finish);
+  // пропуск: после загрузки и не раньше 5-й секунды; до этого касание ничего не делает
+  const t5 = new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));
+  Promise.all([loaded, t5]).then(() => {
+    if (splashGone) return;
+    el.classList.add('cantap');
+    el.addEventListener('click', () => finish(true));
+  });
   setTimeout(finish, splashT * 1000 + 5000); // что бы ни случилось, заставка не останется навсегда
 }
 

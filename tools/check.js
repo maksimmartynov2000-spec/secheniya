@@ -565,14 +565,26 @@ async function solveByTaps(page, touch, label, o) {
           if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) over += a[4] + '/' + b[4] + ' ';
         }
         const all = sp.getBoundingClientRect();
+        const ex = document.getElementById('spEx').getBoundingClientRect(), t = document.getElementById('spTitle'), sub = getComputedStyle(document.getElementById('spSub'));
         return { x0: Math.min(...boxes.map((b) => b.left)), x1: Math.max(...boxes.map((b) => b.right)), y0: Math.min(...boxes.map((b) => b.top)), y1: Math.max(...boxes.map((b) => b.bottom)),
-          bg: [all.top, all.bottom, all.left, all.right], over, n: document.querySelectorAll('#spEx line, #spEx path').length };
+          bg: [all.top, all.bottom, all.left, all.right], over, n: document.querySelectorAll('#spEx line, #spEx path').length,
+          exH: ex.height, exW: ex.width, oneLine: [t, document.getElementById('spSub')].every((e) => e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.6),
+          subFs: parseFloat(sub.fontSize), subCol: sub.color };
       });
       ok(r && r.n > 10, `${L}: рисунок построен`);
       if (!r) return;
       ok(r.x0 >= 0 && r.x1 <= w && r.y0 >= 0 && r.y1 <= h, `${L}: заставка помещается (${Math.round(r.x0)}…${Math.round(r.x1)} × ${Math.round(r.y0)}…${Math.round(r.y1)})`);
       ok(r.bg[0] <= 0 && r.bg[1] >= h && r.bg[2] <= 0 && r.bg[3] >= w, `${L}: фон заставки — на весь экран`);
       ok(!r.over, `${L}: подписи не налезают друг на друга ${r.over}`);
+      const mid = (r.y0 + r.y1) / 2;
+      ok(Math.abs(mid - h / 2) < h * 0.06, `${L}: заставка по центру экрана по вертикали (середина ${Math.round(mid)} из ${h})`);
+      ok(r.exH >= Math.min(h * 0.36, w * 0.62) || r.exW >= w * 0.6, `${L}: рисунок крупный (${Math.round(r.exW)}×${Math.round(r.exH)})`);
+      ok(r.oneLine, `${L}: название и подпись — каждая в одну строку`);
+      ok(r.subFs >= 13, `${L}: подпись не мельче 13 px (${r.subFs})`);
+      const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+      const bgL = lum(await page.evaluate(() => getComputedStyle(document.getElementById('splash')).backgroundColor)), fgL = lum(r.subCol);
+      const cr = (Math.max(bgL, fgL) + 0.05) / (Math.min(bgL, fgL) + 0.05);
+      ok(cr >= 4.5, `${L}: подпись не бледная (контраст ${cr.toFixed(1)})`);
     };
     const toEnd = (page) => page.evaluate(() => document.getAnimations().forEach((a) => { const t = a.effect && a.effect.target; if (t && t.closest && t.closest('#splash') && a.effect.getComputedTiming().iterations !== Infinity) a.finish(); }));
     const n = await (async () => { const c = await browser.newContext({}); const p = await c.newPage(); await p.goto(url); const k = await p.evaluate(() => window.__app.SPLASH.length); await c.close(); return k; })();
@@ -600,8 +612,8 @@ async function solveByTaps(page, touch, label, o) {
         await ctx.close();
       }
     }
-    // держится 10 секунд (шестиугольник — 14), потом уходит; под ней уже загружен первый экран
-    for (const [k, T] of [[1, 10], [4, 14]]) {
+    // держится 10 секунд, потом уходит; под ней уже загружен первый экран
+    for (const [k, T] of [[1, 10], [4, 10]]) {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 } });
       const page = await ctx.newPage();
       watch(page, 'заставка время');
@@ -613,6 +625,31 @@ async function solveByTaps(page, touch, label, o) {
       ok(await page.evaluate(() => window.__app.splashGone() && !document.getElementById('splash')), `сцена ${k}: после ${T} с заставка исчезла`);
       await page.click('[data-a="sec"][data-id="tet"]');
       ok(await page.isVisible('[data-id="t1"]'), `сцена ${k}: после заставки приложение работает`);
+      await ctx.close();
+    }
+    // пропуск касанием: до 5-й секунды касание ничего не делает, потом — «Коснитесь, чтобы начать» и касание сразу открывает приложение
+    for (const [name, w, h] of [['iphone15', 393, 852], ['ipadpro11', 834, 1194]]) {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: w, height: h }, hasTouch: true, isMobile: w < 600 });
+      const page = await ctx.newPage();
+      watch(page, 'заставка касание');
+      await page.goto(url + '?scene=4');
+      await page.waitForSelector('#spEx line');
+      await page.waitForTimeout(1500);
+      const tapOp = () => page.evaluate(() => +getComputedStyle(document.getElementById('spTap')).opacity);
+      ok(await tapOp() === 0, `${name}: «Коснитесь» в начале не видно`);
+      await page.mouse.click(w / 2, h / 2);
+      await page.waitForTimeout(300);
+      ok(await page.evaluate(() => !window.__app.splashGone() && !!document.getElementById('splash')), `${name}: касание до 5-й секунды ничего не делает`);
+      await page.waitForFunction(() => document.getElementById('splash').classList.contains('cantap'), null, { timeout: 6000 }).catch(() => {});
+      const at = await page.evaluate(() => performance.now());
+      ok(at >= 5000 && at < 6500, `${name}: «Коснитесь, чтобы начать» — с 5-й секунды (${Math.round(at)} мс)`);
+      await page.waitForTimeout(900);
+      ok(await tapOp() > 0.95, `${name}: надпись «Коснитесь, чтобы начать» видна`);
+      await page.screenshot({ path: path.join(WORK, `splash-${name}-tap.png`) });
+      await page.mouse.click(w / 2, h / 2);
+      await page.waitForTimeout(700);
+      ok(await page.evaluate(() => window.__app.splashGone() && !document.getElementById('splash')), `${name}: касание открывает приложение`);
+      ok(await page.isVisible('.tiles'), `${name}: после касания — главный экран`);
       await ctx.close();
     }
     // случайная сцена, но не та же, что в прошлый раз
