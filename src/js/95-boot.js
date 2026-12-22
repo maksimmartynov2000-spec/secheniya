@@ -3,6 +3,8 @@
 // При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html и сравниваем метки.
 // Новая сборка: ученик ничем не занят — перезагружаемся сразу; строит сечение или открыто окно — плашка «Обновить».
 // Построение сохраняется после каждого действия, поэтому обновление ничего не теряет.
+// номер версии для людей (окно «Прогресс»): целое число, +1 в каждом PR, который меняет сайт
+const VERSION = 8;
 const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
 const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
 const UPD_KEY = KEY + 'upd';
@@ -349,7 +351,7 @@ function boot() {
 
 // для проверок (tools/check.js)
 window.__app = {
-  get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
+  get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
   ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
 };
 boot();

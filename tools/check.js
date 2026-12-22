@@ -691,6 +691,7 @@ async function solveErr(page, touch, label, right, o) {
     await solveByTaps(p1, false, 'код h3');
     await p1.click('[data-a="prog"]');
     await p1.click('[data-a="save"]');
+    ok(/^Версия \d+ ·/.test(await p1.$eval('#sheet .ver', (e) => e.textContent)), 'версия показана числом');
     const code = await p1.$eval('#sheet .code', (e) => e.value);
     ok(/^SEC1\./.test(code), 'код прогресса показан');
     await p1.screenshot({ path: path.join(WORK, 'code-save.png') });

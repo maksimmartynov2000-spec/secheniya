@@ -679,7 +679,7 @@ function renderSheet(extra) {
   }
   const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
   h += `<h3>Тема</h3><div class="seg three" role="group" aria-label="Тема">${tb('auto', 'Как в системе')}${tb('light', 'Светлая')}${tb('dark', 'Тёмная')}</div>`;
-  h += `<p class="ver">Версия ${esc(BUILD || '—')} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
+  h += `<p class="ver">Версия ${VERSION} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
   sh.innerHTML = h;
 }
 
