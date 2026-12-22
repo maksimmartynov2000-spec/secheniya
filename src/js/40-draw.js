@@ -51,7 +51,8 @@ class Stage {
     host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
       + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>'
         + '<div class="bzoom"><button type="button" data-z="-1" aria-label="Уменьшить" title="Уменьшить">−</button><button type="button" data-z="1" aria-label="Увеличить" title="Увеличить">+</button></div>')
-      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '');
+      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '')
+      + (this.o.static ? '' : '<p class="stip" aria-live="polite"></p>');
     this.svg = host.querySelector('svg');
     this.btn = host.querySelector('.b3d');
     this.free = false;
@@ -75,13 +76,25 @@ class Stage {
     b[0].disabled = this.zm <= ZOOM_MIN + 1e-9;
     b[1].disabled = this.zm >= ZOOM_MAX - 1e-9;
   }
+  // короткая подпись под рисунком (как поворачивать и т. п.) — не закрывает чертёж и сама гаснет
+  tip(text, ms) {
+    const el = this.host.querySelector('.stip');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(this.tipTm);
+    this.tipTm = setTimeout(() => el.classList.remove('on'), ms || 3200);
+  }
+  // показать новое (fresh) плавно: линия «рисуется», точка появляется. Перерисовки (поворот, размер) показ не начинают заново
+  play() { this.t0 = performance.now(); }
   setHint(on) { if (this.hbtn) this.hbtn.setAttribute('aria-pressed', String(on)); }
   destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
-  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде
-  setFig(fig, fit, keepView) {
+  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде; view — свой поворот (для картинок)
+  setFig(fig, fit, view) {
     this.fig = fig;
     this.fitPts = fit;
-    if (!keepView || !this.view) { this.yaw = fig.def.view.yaw; this.pitch = fig.def.view.pitch; }
+    this.v0 = view || fig.def.view;
+    this.yaw = this.v0.yaw; this.pitch = this.v0.pitch;
     this.view = viewOf(this.yaw, this.pitch);
     this.resize(true);
   }
@@ -89,7 +102,7 @@ class Stage {
     this.free = on;
     if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
     this.host.classList.toggle('free', on);
-    const d = this.fig.def.view;
+    const d = this.v0;
     if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
@@ -121,12 +134,21 @@ class Stage {
     if (!force && W === this.W && H === this.H) return;
     if (!this.fig) { this.W = W; this.H = H; return; }
     // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
-    const v0 = viewOf(this.fig.def.view.yaw, this.fig.def.view.pitch);
+    const v0 = viewOf(this.v0.yaw, this.v0.pitch);
     const ps = this.fitPts.map((F) => v0.p(F));
     const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const pad = this.o.static ? 10 : Math.max(28, Math.min(W, H) * 0.07);
-    const top = this.o.static ? 10 : 66; // сверху — место под кнопку «3D»
+    const pad = this.o.static ? 10 : Math.max(28, Math.min(46, Math.min(W, H) * 0.07));
+    let top = this.o.static ? 10 : H >= 400 ? 72 : 62; // сверху — место под кнопки и под палец рядом с ними
+    // низкий рисунок (маленький телефон, телефон боком): если фигура проходит между кнопками, поднимаем её и рисуем крупнее
+    if (!this.o.static && H < 340) {
+      const t2 = 22, k = Math.min((W - 2 * pad) / Math.max(1e-6, x1 - x0), (H - t2 - pad) / Math.max(1e-6, y1 - y0));
+      const free = ps.every((p) => {
+        const x = W / 2 + (p[0] - (x0 + x1) / 2) * k, y = (H + t2 - pad) / 2 + (p[1] - (y0 + y1) / 2) * k;
+        return y > 78 || (x > 130 && x < W - 160);
+      });
+      if (free) top = t2;
+    }
     // узкий экран: высота рисунка — по фигуре, чтобы под ней не оставалось пустоты
     if (this.o.autoH) {
       const narrow = !(window.matchMedia && matchMedia('(min-width: 640px) and (min-aspect-ratio: 5/4)').matches);
@@ -186,6 +208,8 @@ class Stage {
     const out = [];
     const f1 = (x) => x.toFixed(1);
     this._zb();
+    const age = performance.now() - (this.t0 || -1e9), fresh = age < 1100;
+    if (fresh) this.svg.style.setProperty('--age', `-${Math.round(age)}ms`);
     // грани в режиме 3D — лёгкая заливка видимых
     if (this.free) {
       fig.F.forEach((f) => {
@@ -195,9 +219,13 @@ class Stage {
         out.push(`<polygon class="face" points="${d}" style="opacity:${(0.05 + 0.13 * (1 - k)).toFixed(3)}"/>`);
       });
     }
+    if (sc.cond && sc.cond.length > 2) {
+      const d = sc.cond.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polygon class="cndfill" points="${d}"/>`);
+    }
     if (sc.fill) {
       const d = sc.fill.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
-      out.push(`<polygon class="secfill" points="${d}"/>`);
+      out.push(`<polygon class="secfill${sc.fresh && fresh ? ' fresh' : ''}" points="${d}"/>`);
     }
     const segs2 = [];
     this.lsegs = [];
@@ -206,10 +234,12 @@ class Stage {
       const A = this.scr(s.a), B = this.scr(s.b);
       segs2.push([A, B]);
       if (s.line !== undefined) this.lsegs.push({ li: s.line, A, B });
+      if (s.hit) out.push(`<line class="hit" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`);
       for (const [s0, s1, v] of pieces) {
         if (s1 - s0 < 1e-4) continue;
+        const fr = s.fresh && fresh ? ' fresh' : '';
         const p = [A[0] + (B[0] - A[0]) * s0, A[1] + (B[1] - A[1]) * s0], q = [A[0] + (B[0] - A[0]) * s1, A[1] + (B[1] - A[1]) * s1];
-        out.push(`<line class="${s.cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
+        out.push(`<line class="${s.cls}${v ? '' : ' hid'}${fr}"${fr && v ? ' pathLength="1"' : ''} x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
       }
     }
     if (sc.path && sc.path.length > 1) {
@@ -232,19 +262,20 @@ class Stage {
       let best = null;
       const w = 9 * [...p.name].length + 4;
       for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2, rr = 17;
+        const a = (k / 12) * Math.PI * 2, rr = p.hl || p.sel ? 22 : 17;
         const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
         let m = 60;
         for (const q of P) if (q !== p) m = Math.min(m, Math.hypot(q.s[0] - L[0], q.s[1] - L[1]) - 4);
         for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
         for (const [A, B] of segs2) m = Math.min(m, seg2(L, A, B) - 3);
-        if (L[0] < 8 || L[0] > this.W - 8 || L[1] < 14 || L[1] > this.H - 6) m -= 30;
+        // подпись целиком в рамке рисунка: A₁ и C₁ у края не обрезаются
+        if (L[0] - w / 2 < 3 || L[0] + w / 2 > this.W - 3 || L[1] < 14 || L[1] > this.H - 11) m -= 60;
         const score = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
         if (!best || score > best.score) best = { score, L };
       }
       placed.push([best.L[0], best.L[1], w]);
-      lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
-      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+      if (p.name) lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
+      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}${p.fresh && fresh ? ' fresh' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
     }
     this.svg.innerHTML = out.join('') + lab.join('');
   }
@@ -310,11 +341,18 @@ class Stage {
     this.host.addEventListener('gesturestart', (e) => e.preventDefault());
   }
   tapAt(p) {
+    if (this.o.onSeg && this.scene && this.scene.seg) { // «Найдите ошибку»: нажимают на сторону, а не на точку
+      let bs = null, d0 = 34;
+      for (const x of this.lsegs) { const d = seg2(p, x.A, x.B); if (d < d0) { d0 = d; bs = x.li; } }
+      this.o.onSeg(bs);
+      return;
+    }
     if (!this.o.onTap || !this.hits) return;
     let best = null, bd = 30;
     for (const h of this.hits) { const d = Math.hypot(h.s[0] - p[0], h.s[1] - p[1]); if (d < bd) { bd = d; best = h; } }
-    if (best) { this.o.onTap(best.id); return; }
     const x = this.o.onCross ? this.crossAt(p) : null;
+    // пересечение прямых совсем рядом с точкой: если палец заметно ближе к нему и там правда есть что отметить — это оно
+    if (best && !(x && bd > 12 && Math.hypot(x[2][0] - p[0], x[2][1] - p[1]) < bd / 2 && this.o.canCross && this.o.canCross(x[0], x[1]))) { this.o.onTap(best.id); return; }
     if (x) this.o.onCross(x[0], x[1]);
     else this.o.onTap(null);
   }
@@ -365,6 +403,8 @@ function consScene(cons, o) {
   o = o || {};
   // line — номер прямой построения: по нему нажатие на пересечение двух прямых узнаёт, какие это прямые
   fig.E.forEach((e, ei) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge', line: ei }));
+  condSegs(fig, cons.cond, segs);
+  const fr = o.fresh || {};
   cons.lines.forEach((L, li) => {
     const ts = L.pts.map((i) => qf(lineT(cons.pts[i].P, L.p, L.d)));
     const at = (t) => fadd(vf(L.p), fmul(vf(L.d), t));
@@ -384,35 +424,45 @@ function consScene(cons, o) {
       const pad = 0.06 * fig.R / flen(vf(L.d));
       lo -= pad; hi += pad;
     }
-    segs.push({ a: at(lo), b: at(hi), cls: 'ln' + hl, line: li });
+    segs.push({ a: at(lo), b: at(hi), cls: 'ln' + hl, line: li, fresh: fr.line === li });
   });
   if (o.done) {
-    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side' }); });
+    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side', fresh: !!fr.done }); });
   }
-  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '' }));
+  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '', fresh: (fr.pts || []).includes(i) }));
   return {
-    segs, pts,
+    segs, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
     path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
     fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
   };
 }
 
-// шаг решения
+// условие «параллельно»: прямая или плоскость, которой параллельно сечение, — фиолетовым
+function condPoly(fig, cond) { return cond && cond.k === 'pl' ? cond.vs.map((v) => fig.V[v].F) : null; }
+function condSegs(fig, cond, segs) {
+  if (!cond) return;
+  const vs = cond.vs, n = cond.k === 'ln' ? 1 : vs.length;
+  for (let i = 0; i < n; i++) segs.push({ a: fig.V[vs[i]].F, b: fig.V[vs[(i + 1) % vs.length]].F, cls: 'cnd' + (cond.k === 'ln' ? ' one' : '') });
+}
+
+// шаг решения; новое на этом шаге помечено fresh
 function stepScene(task, k) {
   const { fig, sol, steps, names, given } = task;
   const st = steps[k], segs = [], pts = [];
+  const pr = k > 0 ? steps[k - 1] : null;
   fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  condSegs(fig, task.cond, segs);
   const P = (i) => sol.pts[i];
   // продолжение рёбер: к точкам условия вне рёбер и к найденным точкам
-  const ext = (ei, F, hl) => {
+  const ext = (ei, F, hl, fr) => {
     const e = fig.E[ei], a = fig.V[e.a].F, b = fig.V[e.b].F;
     const near = flen(fsub(F, a)) < flen(fsub(F, b)) ? a : b;
-    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : '') });
+    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : ''), fresh: fr });
   };
   given.forEach((g, i) => { if (g.kind === 'x') ext(g.e, P(i).F); });
-  st.exts.forEach((x) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e));
+  st.exts.forEach((x, i) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e, !!pr && i >= pr.exts.length));
   // следы: от крайней до крайней из показанных точек этой плоскости
-  st.traces.forEach((tr) => {
+  st.traces.forEach((tr, ti) => {
     const on = st.pts.filter((i) => P(i).planes.includes(tr.f));
     const d = vf(vcross(fig.F[tr.f].pl.n, task.sec.pl.n));
     const o = P(on[0]).F;
@@ -421,13 +471,35 @@ function stepScene(task, k) {
     if (hi - lo < 1e-9) { const kk = 0.45 * fig.R / flen(d); lo -= kk; hi += kk; }
     const pad = 0.06 * fig.R / flen(d);
     const hl = st.hl && st.hl.trace === tr.f;
-    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : '') });
+    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : ''), fresh: !!pr && ti >= pr.traces.length });
   });
-  st.sides.forEach((f) => {
-    const s = task.sec.sides.find((x) => x.f === f);
-    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side' });
+  st.sides.forEach((f, si) => {
+    const s = task.sec.sides.find((x) => x.f === f || x.f2 === f);
+    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side', fresh: !!pr && si >= pr.sides.length });
+  });
+  const hlp = (i) => !!(st.hl && st.hl.pts && st.hl.pts.includes(i));
+  // вершина фигуры, через которую проходит сечение, — одна точка, а не две
+  const corner = {};
+  st.pts.forEach((i) => { if (P(i).corner !== undefined) corner[P(i).corner] = i; });
+  fig.V.forEach((v, vi) => { const i = corner[vi]; pts.push(i === undefined ? { F: v.F, name: v.name, kind: 'v' } : { F: v.F, name: v.name, kind: i < given.length ? 'g' : 'a', hl: hlp(i) }); });
+  st.pts.forEach((i) => { if (P(i).corner === undefined) pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: hlp(i), fresh: !!pr && !pr.pts.includes(i) }); });
+  return { segs, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+}
+
+// «Найдите ошибку»: готовый рисунок. sel — выбранная сторона; done — показать ошибку и настоящее сечение
+function errScene(task, sel, done) {
+  const { fig, err, given } = task, segs = [], pts = [], n = err.poly.length;
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  const isG = (p) => given.some((g) => g.name === p.name);
+  if (done) task.sec.sides.forEach((s) => segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side', fresh: true }));
+  err.poly.forEach((p, i) => {
+    if (done && !err.bad.includes(i)) return;
+    segs.push({ a: p.F, b: err.poly[(i + 1) % n].F, cls: done ? 'wrong' : 'side' + (sel === i ? ' sel' : ''), line: i, hit: !done && sel === i });
   });
   fig.V.forEach((v) => pts.push({ F: v.F, name: v.name, kind: 'v' }));
-  st.pts.forEach((i) => pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: st.hl && st.hl.pts && st.hl.pts.includes(i) }));
-  return { segs, pts, fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+  err.poly.forEach((p) => pts.push({ F: p.F, name: p.name, kind: isG(p) ? 'g' : 'a', hl: done && err.bad.some((i) => err.poly[i] === p || err.poly[(i + 1) % n] === p) && !isG(p) }));
+  given.forEach((g) => { if (!err.poly.some((p) => p.name === g.name)) pts.push({ F: vf(g.P), name: g.name, kind: 'g' }); });
+  // настоящие вершины, которых на рисунке не было
+  if (done) task.sec.pts.forEach((p, k) => { if (!err.poly.some((q) => veq(q.P, p.P))) pts.push({ F: vf(p.P), name: err.k === 'move' ? '' : task.names[task.sol.poly[k]], kind: 'a', fresh: true }); });
+  return { segs, pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
 }

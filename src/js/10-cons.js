@@ -1,53 +1,66 @@
 // ===== Сечение и построение =====
 
 // Сечение фигуры плоскостью через точки A, B, C — точно.
-// Возвращает {pl, pts: [{P, e}] по порядку обхода, sides: [{f, i, j}]} или {bad: 'line' | 'vertex' | 'empty'}.
-// 'vertex' — плоскость проходит через вершину фигуры (такие задания не даём: вершины сечения — только внутри рёбер).
+// Возвращает {pl, pts: [{P, e | v}] по порядку обхода, sides: [{f, i, j, f2?, e?}]} или {bad: 'line' | 'empty'}.
+// Вершина сечения — внутри ребра (e — его номер) или в вершине фигуры (v). Если сторона сечения — ребро фигуры,
+// она лежит сразу в двух гранях: f и f2, e — номер ребра.
+// 'empty' — плоскость не заходит внутрь фигуры (мимо, касается вершины или ребра, совпадает с гранью).
 function sectionOf(fig, A, B, C) {
   const pl = planeOf(A, B, C);
   if (vzero(pl.n)) return { bad: 'line' };
+  return sectionPl(fig, pl);
+}
+function sectionPl(fig, pl) {
   const s = fig.V.map((v) => qcmp(vdot(pl.n, v.P), pl.c));
-  if (s.includes(0)) return { bad: 'vertex' };
-  if (s.every((x) => x > 0) || s.every((x) => x < 0)) return { bad: 'empty' };
+  if (!s.some((x) => x > 0) || !s.some((x) => x < 0)) return { bad: 'empty', touch: s.includes(0) };
   const X = {};
   fig.E.forEach((e, ei) => {
-    if (s[e.a] === s[e.b]) return;
+    if (s[e.a] * s[e.b] >= 0) return;
     const a = fig.V[e.a].P, b = fig.V[e.b].P;
     const t = qdiv(qsub(pl.c, vdot(pl.n, a)), vdot(pl.n, vsub(b, a)));
-    X[ei] = vadd(a, vmul(vsub(b, a), t));
+    X['e' + ei] = { P: vadd(a, vmul(vsub(b, a), t)), e: ei };
   });
+  fig.V.forEach((v, vi) => { if (s[vi] === 0) X['v' + vi] = { P: v.P, v: vi }; });
+  // стороны: в каждой грани — отрезок между двумя точками границы; одна точка — касание вершиной, стороны нет
   const sd = [];
   fig.F.forEach((f, fi) => {
-    const cr = f.edges.filter((ei) => X[ei]);
-    if (cr.length === 2) sd.push({ f: fi, e: cr });
-    else if (cr.length) throw new Error('грань пересечена не по двум рёбрам');
+    const cr = f.edges.map((ei) => 'e' + ei).concat(f.vs.map((v) => 'v' + v)).filter((k) => X[k]);
+    if (cr.length < 2) return;
+    if (cr.length > 2) throw new Error('грань пересечена не по отрезку');
+    const same = sd.find((x) => x.e.includes(cr[0]) && x.e.includes(cr[1]));
+    if (same) { // сторона — ребро фигуры: второй раз встретилось в соседней грани
+      same.f2 = fi;
+      const [u, v] = cr.map((k) => X[k].v);
+      same.ei = fig.E.findIndex((e) => (e.a === u && e.b === v) || (e.a === v && e.b === u));
+      if (same.ei < 0) throw new Error('сторона в двух гранях — не ребро');
+      return;
+    }
+    sd.push({ f: fi, e: cr });
   });
-  // обход: от ребра к ребру через грани
+  // обход: от точки к точке через грани
   const order = [sd[0].e[0], sd[0].e[1]];
   const used = [sd[0]];
-  const sides = [{ f: sd[0].f }];
   while (used.length < sd.length) {
     const last = order[order.length - 1];
     const nx = sd.find((x) => !used.includes(x) && x.e.includes(last));
     if (!nx) throw new Error('сечение не замкнуто');
     used.push(nx);
-    sides.push({ f: nx.f });
     const other = nx.e[0] === last ? nx.e[1] : nx.e[0];
     if (other === order[0]) break;
     order.push(other);
   }
-  const pts = order.map((ei) => ({ P: X[ei], e: ei }));
+  if (used.length !== sd.length || order.length !== sd.length || order.length !== Object.keys(X).length) throw new Error('сечение не замкнуто');
+  const pts = order.map((k) => X[k]);
   // стороны: i-я сторона соединяет вершины i и i+1
-  const side = [];
-  for (let i = 0; i < pts.length; i++) {
-    const j = (i + 1) % pts.length;
-    const f = fig.F.findIndex((ff) => ff.edges.includes(pts[i].e) && ff.edges.includes(pts[j].e));
-    side.push({ f, i, j });
-  }
-  return { pl, pts, sides: side };
+  const sides = used.map((x, i) => {
+    const o = { f: x.f, i, j: (i + 1) % pts.length };
+    if (x.f2 !== undefined) { o.f2 = x.f2; o.e = x.ei; }
+    return o;
+  });
+  return { pl, pts, sides };
 }
 
-const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник' };
+const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник', 7: 'семиугольник', 8: 'восьмиугольник' };
 
 // Пользовательское построение. Точки: вершины фигуры ('v'), точки условия ('g'), найденные ('a').
 // Прямые: рёбра ('e'), проведённые через две точки ('l'), параллельные ('p').
@@ -61,10 +74,12 @@ const AUTO_NAMES = ['N', 'P', 'Q', 'R', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'E', 
 
 class Cons {
   // frame(F) — точка в пределах рисунка (в приложении — рамка «учебного» вида); без него — шар радиуса RANGE_UI·R
-  constructor(fig, given, frame) {
+  // cond — условие «параллельно прямой или плоскости»: тогда инструмент «Параллельная» шире (см. par)
+  constructor(fig, given, frame, cond) {
     this.fig = fig;
     this.given = given;
     this.frame = frame || null;
+    this.cond = cond || null;
     this.auto = true;
     this.acts = [];
     this.reset();
@@ -76,7 +91,8 @@ class Cons {
     this.keys = new Map();
     this.used = new Set();
     fig.V.forEach((v) => this._pt(v.P, 'v', v.name));
-    this.given.forEach((g) => this._pt(g.P, 'g', g.name));
+    // точка условия может быть вершиной фигуры: имя остаётся, рисуется как точка условия
+    this.given.forEach((g) => { this.pts[this._pt(g.P, 'g', g.name)].kind = 'g'; });
     fig.E.forEach((e, ei) => {
       const a = fig.V[e.a].P;
       this.lines.push({ p: a, d: vsub(fig.V[e.b].P, a), kind: 'e', ei, planes: e.faces.slice(), pts: [] });
@@ -157,6 +173,11 @@ class Cons {
     if (!replay) this.acts.push(['x', a, b]);
     return { ok: true, pt: id };
   }
+  // есть ли у прямых a и b настоящее пересечение, которое ещё не отмечено
+  canCross(a, b) {
+    const X = a === b ? null : lineX(this.lines[a].p, this.lines[a].d, this.lines[b].p, this.lines[b].d);
+    return !!X && !this.keys.has(vkey(X));
+  }
   // есть ли действия, сделанные с подсказкой
   hinted() { return this.acts.some((a) => (a[0] === 'l' && !a[3]) || (a[0] === 'p' && !a[4])); }
   // на каком участке прямой (параметр t) она видна в пределах рисунка — для длинных «ручных» прямых:
@@ -181,22 +202,42 @@ class Cons {
     }
     return hi > lo ? [lo, hi] : null;
   }
-  // прямая через точку t параллельно прямой ab — только в грани, параллельной грани с прямой ab
+  // прямая через точку t параллельно прямой ab — в грани, параллельной грани с прямой ab.
+  // В заданиях «параллельно прямой / плоскости» — в любой грани с точкой t, плоскости которой прямая ab параллельна
+  // (или лежит в ней): там линия пересечения с секущей плоскостью параллельна данной прямой.
   par(t, a, b, replay, man) {
     if (!replay) man = !this.auto;
     if (a === b || t === a || t === b) return { err: 'same' };
     const cab = this.common(a, b);
     if (!cab.length) return { err: 'noface', i: a, j: b };
     const pt = this.pts[t].planes;
-    let ok = false;
-    cab.forEach((f) => parOf(this.fig, f).forEach((g) => { if (pt.includes(g)) ok = true; }));
-    if (!ok) return { err: 'nopar', cab };
     const d = vsub(this.pts[b].P, this.pts[a].P);
+    let ok = false;
+    if (this.cond) ok = pt.some((g) => vdot(this.fig.F[g].pl.n, d).n === 0n);
+    else cab.forEach((f) => parOf(this.fig, f).forEach((g) => { if (pt.includes(g)) ok = true; }));
+    if (!ok) return { err: 'nopar', cab };
     const k = this.lines.findIndex((L) => L.pts.includes(t) && vzero(vcross(L.d, d)));
     if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
     const n = this._line({ p: this.pts[t].P, d, kind: 'p', a: t, ref: [a, b] }, man);
     if (!replay) this.acts.push(man ? ['p', t, a, b, 1] : ['p', t, a, b]);
     return { ok: true, line: n };
+  }
+  // выполнить шаг «Один шаг» (nextStep): прямая, параллельная, продолжение ребра и пересечение
+  step(st) {
+    let line = -1;
+    const pts0 = this.pts.length;
+    for (const a of st.act) {
+      let r;
+      if (a[0] === 'l') r = this.line(a[1], a[2]);
+      else if (a[0] === 'p') r = this.par(a[1], a[2], a[3]);
+      else if (a[0] === 'e') { const L = this.lines[a[1]]; if (!L.ext) { L.ext = true; this.acts.push(['e', a[1]]); } continue; }
+      else { r = this.cross(a[1], a[2]); line = a[1]; }
+      if (!r.ok && r.err !== 'have') return { err: r.err };
+      if (r.line !== undefined) line = r.line;
+    }
+    const fresh = [];
+    for (let i = pts0; i < this.pts.length; i++) fresh.push(i);
+    return { ok: true, line, fresh };
   }
   undo() {
     if (!this.acts.length) return false;

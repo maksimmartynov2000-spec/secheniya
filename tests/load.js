@@ -9,7 +9,7 @@ module.exports = function load() {
   const names = ['Q', 'qp', 'qf', 'qs', 'qeq', 'qsub', 'qadd', 'qmul', 'qdiv', 'qcmp', 'Q1', 'V3', 'vadd', 'vsub', 'vmul', 'vdot', 'vcross', 'vzero', 'veq', 'vf', 'vkey', 'vlerp',
     'lineX', 'onLine', 'planeOf', 'inPlane', 'lineT', 'rngOf', 'makeFig', 'planesOf', 'insideFig', 'parOf', 'viewOf', 'sectionOf', 'Cons', 'solveSection', 'buildSteps',
     'TYPES', 'TYPE', 'SECTIONS', 'genTask', 'buildTask', 'visualCheck', 'randomSpec', 'FIG_DEF', 'POLY_NAME', 'RANGE_UI', 'RANGE_GEN', 'fsub', 'flen', 'fdot', 'nm', 'ids',
-    'LESSONS', 'progCode', 'progParse', 'progMerge', 'progDiff', 'sanitizeProg', 'MASTER_N', 'givenText', 'specGiven', 'frameOf', 'fitPoints', 'SPLASH', 'splashGeom'];
+    'LESSONS', 'progCode', 'progParse', 'progMerge', 'progDiff', 'sanitizeProg', 'MASTER_N', 'givenText', 'specGiven', 'frameOf', 'fitPoints', 'SPLASH', 'splashGeom', 'splashTurn', 'MINI_SPEC', 'sectionPl', 'specPlane', 'taskMoves', 'freeMove', 'condRef', 'condName', 'condText', 'taskText', 'nextStep', 'stepSay', 'errVisual', 'makeErr', 'V_NAMES', 'planeName', 'diagPlanes', 'isLen'];
   const mem = {};
   const localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const ctx = { console, BigInt, Math, TextEncoder, TextDecoder, btoa, atob, Uint8Array, localStorage, Date, JSON };

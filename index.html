@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-17·0ecb3688">
+<meta name="app-build" content="2026-12-22·efcee620">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -39,26 +39,27 @@
   --red: #d2381f;
   --red-fill: rgba(226, 74, 44, .2);
   --hl: #e27600;
+  --cnd: #7a3fb0;
   --on: #ffffff;
   --ok: #18753f;
   --ok-bg: #e8f5ec;
   --bad: #b3261e;
   --bad-bg: #fcebe9;
-  --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 6px 20px rgba(20, 30, 50, .05);
+  --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 6px 22px rgba(20, 30, 50, .06);
   --bar-h: 56px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #14161a; --grid: rgba(150, 180, 255, .065); --card: #1c1f25; --ink: #e8eaee; --ink-h: #a3a9b3; --muted: #9aa1ac; --line: #30343c;
-    --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --on: #0f1420;
+    --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --cnd: #c79bf2; --on: #0f1420;
     --ok: #74d49e; --ok-bg: #16281e; --bad: #ff8d84; --bad-bg: #2e1817; --shadow: none;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #14161a; --grid: rgba(150, 180, 255, .065); --card: #1c1f25; --ink: #e8eaee; --ink-h: #a3a9b3; --muted: #9aa1ac; --line: #30343c;
-  --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --on: #0f1420;
+  --blue: #7ea8ff; --blue-t: rgba(126, 168, 255, .16); --red: #ff7a62; --red-fill: rgba(255, 112, 86, .22); --hl: #ffb648; --cnd: #c79bf2; --on: #0f1420;
   --ok: #74d49e; --ok-bg: #16281e; --bad: #ff8d84; --bad-bg: #2e1817; --shadow: none;
   color-scheme: dark;
 }
@@ -97,6 +98,8 @@ svg { flex-shrink: 0; }
 @media (max-width: 520px) {
   .bar:not(.home) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   .back span { display: none; }
+  .bar .bt { max-width: none; font-size: 17px; }
+  .bar .bt.long { font-size: 16px; line-height: 1.15; white-space: normal; text-wrap: balance; }
 }
 .bar .bt { font-size: 18px; font-weight: 650; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
 .bar.home { grid-template-columns: 1fr auto; padding-left: max(20px, env(safe-area-inset-left)); }
@@ -118,27 +121,55 @@ svg { flex-shrink: 0; }
 .sub { color: var(--muted); margin-bottom: 8px; }
 .note { color: var(--muted); font-size: 16px; margin-top: 18px; }
 
-/* ---------- плитки ---------- */
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.tile {
-  display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 2px;
-  padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); min-width: 0;
+/* ---------- плитки и карточки ---------- */
+.tiles, .cards { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile, .card, .wcard {
+  text-align: left; min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
+  transition: transform .16s ease, border-color .16s ease;
 }
-.tile:active { transform: scale(.985); }
-.tpic { position: relative; height: 150px; margin: 0 -4px 6px; pointer-events: none; }
+.tile, .card { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 14px 13px; }
+.tile:active, .card:active, .wcard:active { transform: scale(.98); }
+@media (hover: hover) { .tile:hover, .card:hover, .wcard:hover { border-color: var(--blue); } }
+.tpic { position: relative; height: 150px; margin: 0 -6px 4px; pointer-events: none; }
+.card .tpic { height: 116px; }
 .tpic .lb, .tpic .pt.v { display: none; }
 .tpic .pic .edge { stroke-width: 1.7; }
 .tpic .pic .edge.hid, .tpic .pic .ln, .tpic .pic .ext { stroke-width: 1.2; }
 .tpic .pic .side { stroke-width: 2.4; }
+.tpic .pic .cnd { stroke-width: 2.6; }
 .tpic .pic .pt { transform-box: fill-box; transform-origin: center; transform: scale(.65); }
 .tt { font-size: clamp(15px, 4vw, 20px); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; -webkit-hyphens: auto; hyphens: auto; }
 .ts { font-size: 15px; color: var(--muted); }
-@media (min-width: 1000px) { .v-home .wrap { max-width: 1100px; } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 700px) { .tpic { height: 210px; } }
-@media (max-width: 370px) { .tpic { height: 120px; } }
+.cn { font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; -webkit-hyphens: auto; hyphens: auto; }
+.cs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 15px; color: var(--muted); margin-top: auto; padding-top: 3px; }
+.cs small { font-size: 15px; }
+.wcard { display: flex; width: 100%; align-items: center; gap: 14px; min-height: 84px; padding: 10px 16px 10px 12px; margin-top: 14px; }
+.wcard.cont { margin: 2px 0 14px; }
+.wcard > svg, .wi svg { width: 24px; height: 24px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wcard .tpic { width: 96px; height: 78px; margin: 0; flex: none; }
+.wi { width: 56px; height: 56px; margin: 4px 4px 4px 6px; flex: none; border-radius: 16px; background: var(--blue-t); display: grid; place-items: center; }
+.wi svg { width: 30px; height: 30px; stroke: var(--blue); }
+.wt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.wt b { font-size: 19px; font-weight: 650; letter-spacing: -.01em; -webkit-hyphens: auto; hyphens: auto; }
+.wt small { font-size: 15px; font-weight: 600; color: var(--blue); }
+.wt span { font-size: 15px; color: var(--muted); }
+.wt .dots { letter-spacing: 1px; color: var(--blue); }
+@media (min-width: 700px) {
+  .tiles, .cards { gap: 18px; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tpic { height: 230px; } .card .tpic { height: 160px; } .wcard .tpic { width: 132px; height: 104px; }
+  .wcard { min-height: 112px; padding: 14px 22px 14px 16px; margin-top: 18px; } .wcard.cont { margin-bottom: 18px; }
+  .wt b { font-size: 21px; } .wt span, .wt small { font-size: 17px; } .ts { font-size: 17px; } .cn { font-size: 18px; } .cs { font-size: 16px; }
+  .wrap { max-width: 900px; }
+}
+@media (min-width: 700px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) { .v-home .tpic { height: 270px; } .v-home .wcard .tpic { height: 116px; } }
+@media (min-width: 1000px) { .wrap { max-width: 1100px; } .tiles, .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .card .tpic { height: 150px; } }
+@media (max-width: 430px) { .card { padding: 8px 12px 12px; } .cn { font-size: 16px; } }
+@media (max-width: 370px) { .tpic { height: 120px; } .card .tpic { height: 96px; } .tiles, .cards { gap: 10px; } .tile, .card { padding: 6px 10px 11px; } .wcard { gap: 10px; padding: 8px 10px; } .wcard .tpic { width: 80px; height: 70px; } .wt b { font-size: 17px; } }
 
 /* ---------- списки ---------- */
-.lvl { font-size: 16px; font-weight: 600; color: var(--muted); margin: 24px 4px 8px; }
+.lvl { font-size: 17px; font-weight: 600; color: var(--muted); margin: 26px 4px 10px; }
+.wrap > .lvl:first-child { margin-top: 4px; }
 .list { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: var(--shadow); }
 .row {
   display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 16px;
@@ -146,42 +177,75 @@ svg { flex-shrink: 0; }
 }
 .row:first-child { border-top: 0; }
 .row:active { background: var(--blue-t); }
-.rn { font-weight: 550; min-width: 0; }
-.rs { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; font-size: 15px; color: var(--muted); }
-.rs small { font-size: 15px; }
+.rn { font-weight: 550; min-width: min-content; line-height: 1.3; }
+.rn small { display: block; font-size: 15px; font-weight: 400; color: var(--muted); }
+.rs { text-align: right; line-height: 1.25; font-size: 16px; font-weight: 600; color: var(--muted); }
+@media (min-width: 371px) { .rs { flex-shrink: 0; } }
+.rs.ok { color: var(--ok); } .rs.bad { color: var(--bad); }
 .mast { color: var(--ok); font-weight: 600; }
 .dots { color: var(--blue); letter-spacing: 2px; font-size: 16px; }
 
-/* ---------- задание ---------- */
-.task { display: block; }
-.stagebox { position: relative; height: min(58vh, 96vw, 680px); min-height: 280px; }
+/* ---------- смешанная тренировка ---------- */
+.v-mix .wrap { max-width: 640px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips button { min-height: 46px; padding: 6px 16px; border-radius: 23px; border: 1.5px solid var(--line); background: var(--card); font-size: 17px; }
+.chips button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-t); color: var(--blue); font-weight: 600; }
+.btn.wide.go { margin-top: 28px; }
+.sum { text-align: center; padding: 14px 0 22px; }
+.sum .big { font-size: 46px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.sum .small { font-size: 18px; margin: 2px 0 14px; }
+.mxd { display: flex; gap: 5px; }
+.sum .mxd { max-width: 340px; margin: 0 auto; }
+.mxd i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.mxd i.cur { background: var(--blue); } .mxd i.ok { background: var(--ok); } .mxd i.hint { background: var(--hl); } .mxd i.bad { background: var(--bad); }
+
+/* ---------- задание ----------
+   Экран задания — ровно на высоту окна: условие, рисунок (занимает всё свободное место), сообщение и кнопки внизу под рукой. */
+.v-task { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 470px; }
+.v-task .bar { flex: none; }
+.task { flex: 1; min-height: 0; display: grid; grid-template: "cond" auto "stage" minmax(190px, 1fr) "panel" auto / minmax(0, 1fr); }
+.cond { grid-area: cond; padding: 10px max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+.cond .mxd { margin: 0 0 9px; }
+.ct { font-weight: 600; font-size: 17px; line-height: 1.32; letter-spacing: -.005em; }
+.cg { font-size: 17px; line-height: 1.4; color: var(--ink-h); margin-top: 2px; }
+.gp { color: var(--red); font-weight: 650; }
+.stagebox { position: relative; height: min(58vh, 96vw, 680px); min-height: 190px; }
+.task .stagebox { grid-area: stage; height: auto; }
 .stage .pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stage.free .pic { cursor: grab; }
+.stip {
+  position: absolute; left: 0; right: 0; bottom: 4px; z-index: 1; text-align: center; font-size: 15px; line-height: 1.3; color: var(--ink-h); padding: 0 12px;
+  opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 0 4px var(--paper), 0 0 4px var(--paper), 0 0 4px var(--paper);
+}
+.stip.on { opacity: 1; }
 .b3d {
   position: absolute; top: 10px; right: 10px; min-width: 60px; height: 44px; padding: 0 14px; border-radius: 22px;
-  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: .02em; z-index: 2; box-shadow: var(--shadow);
 }
 .b3d[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
 .bzoom { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; z-index: 2; }
 .bzoom button {
-  width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink);
+  width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow);
   font-size: 24px; font-weight: 500; line-height: 1; display: grid; place-items: center;
 }
 .bzoom button:disabled { opacity: .35; cursor: default; }
 .bhint {
   position: absolute; top: 10px; right: 80px; width: 44px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center;
-  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); z-index: 2;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); z-index: 2; box-shadow: var(--shadow);
 }
 .bhint svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .bhint svg circle { fill: currentColor; stroke: none; }
 .bhint[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
-.panel { padding: 8px max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); max-width: 760px; margin: 0 auto; }
-.cond { padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
-.ct { font-weight: 600; }
-.cg { font-size: 17px; color: var(--ink-h); margin-top: 4px; }
-.msg { font-size: 17px; line-height: 1.4; min-height: 3em; margin: 12px 2px; color: var(--muted); }
+.panel {
+  grid-area: panel; padding: 10px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--card); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 20px rgba(20, 30, 50, .05);
+}
+.msgbox { display: flex; align-items: center; gap: 12px; min-height: 68px; margin-bottom: 8px; }
+.msg { flex: 1; min-width: 0; font-size: 16px; line-height: 1.36; color: var(--ink-h); }
 .msg.err { color: var(--bad); }
 .msg.ok { color: var(--ok); }
+.msg.step { color: var(--ink); }
+.btn.chk { flex: none; min-height: 50px; padding: 8px 16px; }
 
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--line); }
 .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -193,6 +257,17 @@ svg { flex-shrink: 0; }
 .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .16); color: var(--blue); }
 
 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.acts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.acts.one { grid-template-columns: 1fr; margin-top: 0; }
+.abtn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 54px; padding: 4px 0; min-width: 0;
+  border: 0; border-radius: 13px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; white-space: nowrap;
+}
+.abtn svg { width: 24px; height: 24px; fill: none; stroke: var(--blue); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.abtn:disabled { opacity: .35; cursor: default; }
+.abtn:active:not(:disabled) { background: var(--blue-t); }
+.abtn.armed { background: var(--bad); color: #fff; font-weight: 650; }
+.acts.one .abtn { flex-direction: row; gap: 8px; font-size: 17px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 18px;
   border: 1.5px solid var(--blue); border-radius: 13px; background: var(--blue); color: var(--on); font-size: 17px; font-weight: 600; text-align: center; line-height: 1.25;
@@ -200,35 +275,57 @@ svg { flex-shrink: 0; }
 .btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .btn.sec { background: var(--card); color: var(--ink); border-color: var(--line); }
 .btn.ghost { background: transparent; color: var(--blue); border-color: transparent; }
-.btn.wide { width: 100%; margin-top: 10px; }
+.btn.wide { width: 100%; margin-top: 12px; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn:active:not(:disabled) { opacity: .8; }
 .btn.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
 
-.res { padding: 14px 16px; border-radius: 14px; margin: 6px 0 8px; background: var(--card); border: 1px solid var(--line); }
+.res { padding: 12px 16px; border-radius: 14px; margin: 2px 0 0; background: var(--card); border: 1px solid var(--line); font-size: 17px; line-height: 1.4; }
 .res.ok { background: var(--ok-bg); border-color: transparent; color: var(--ink); }
 .res.ok b { color: var(--ok); }
 .res.bad { background: var(--bad-bg); border-color: transparent; }
 .res.bad b { color: var(--bad); }
 .small { font-size: 16px; color: var(--muted); margin-top: 4px; }
-.steps { padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-top: 8px; box-shadow: var(--shadow); }
-.sh { font-size: 15px; font-weight: 600; color: var(--muted); }
-.stx { margin-top: 6px; font-size: 18px; line-height: 1.45; min-height: 4.4em; }
-.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.why { font-size: 16px; line-height: 1.36; margin: 2px 0 8px; padding: 9px 14px; border-radius: 12px; background: var(--bad-bg); }
+.why b { color: var(--bad); }
+.sh { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.spb { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.spb b { display: block; height: 100%; border-radius: 2px; background: var(--hl); transition: width .3s ease; }
+.stx { margin-top: 6px; font-size: 17px; line-height: 1.4; }
+.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.nav.three { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; }
+.nav.three .btn { padding: 8px 6px; }
+.nav .prev svg { width: 24px; height: 24px; }
+/* невысокий телефон: в решении условие уже есть в шагах, место отдаём рисунку */
+@media (max-height: 720px) and (max-aspect-ratio: 5/4) { .task.st-sol .cond, .fn { display: none; } .stx, .ct, .cg { font-size: 16px; } .msg.step { font-size: 15px; } .cond { padding-top: 6px; } }
 
-/* широкие экраны: рисунок слева, панель справа */
+/* широкие экраны: рисунок слева, условие и кнопки справа */
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) {
-  .task { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 420px); height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top)); }
-  .stagebox { height: auto; min-height: 0; }
-  .panel { overflow-y: auto; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 70%, transparent); padding-top: 6px; max-width: none; margin: 0; }
+  .v-task { min-height: 0; }
+  .task { grid-template: "stage cond" auto "stage panel" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, 34vw, 430px); }
+  .task .stagebox { min-height: 0; }
+  .cond, .panel { background: var(--card); border-left: 1px solid var(--line); }
+  .cond { padding: 16px max(20px, env(safe-area-inset-right)) 14px 20px; border-bottom: 1px solid var(--line); }
+  .panel { overflow-y: auto; border-top: 0; border-radius: 0; box-shadow: none; padding: 14px max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 20px; }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 600px) {
+  .ct, .cg { font-size: 19px; } .msg { font-size: 18px; } .stx, .res { font-size: 18px; line-height: 1.45; }
+  .msgbox { min-height: 128px; align-items: flex-start; flex-wrap: wrap; } .msg { flex: 1 1 100%; } .btn.chk { flex: 1 1 100%; }
+  .acts.four { gap: 8px; margin-top: 14px; } .abtn { min-height: 62px; font-size: 16px; }
+  .nav { margin-top: 16px; }
 }
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
-  .cond { padding: 8px 0 10px; margin-bottom: 8px; }
-  .msg { min-height: 0; margin: 8px 2px; }
-  .btn { min-height: 46px; }
+  .fn { display: none; } .ct, .cg { font-size: 16px; } .cond { padding-top: 8px; padding-bottom: 8px; } .panel { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .msgbox { min-height: 66px; margin-bottom: 6px; } .btn { min-height: 46px; } .stx, .res { font-size: 16px; }
+  .abtn { font-size: 15px; min-height: 54px; } .acts.four { gap: 2px; }
 }
+/* планшет стоя: крупнее текст и кнопки, панель по центру */
 @media (min-width: 700px) and (max-aspect-ratio: 5/4) {
-  .stagebox { height: min(56vh, 760px); }
+  .cond { padding: 18px 32px 0; } .ct { font-size: 21px; } .cg { font-size: 20px; }
+  .panel { padding: 16px max(32px, calc(50vw - 340px)) calc(22px + env(safe-area-inset-bottom)); }
+  .msg, .stx, .res { font-size: 19px; line-height: 1.45; } .why, .small { font-size: 17px; }
+  .msgbox { min-height: 84px; margin-bottom: 12px; } .abtn { font-size: 17px; min-height: 64px; } .acts.four { margin-top: 12px; }
+  .lesson .stagebox { height: min(52vh, 640px); }
 }
 
 /* ---------- учебник ---------- */
@@ -236,7 +333,8 @@ svg { flex-shrink: 0; }
 .ltext p { margin: 0 0 12px; }
 .ldemo-h { color: var(--muted); font-size: 17px; }
 .ldemo { margin: 8px 0 4px; }
-.ldemo .stagebox { height: min(50vh, 92vw, 560px); border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--card) 40%, transparent); }
+.ldemo .stagebox { height: min(50vh, 92vw, 560px); border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--card) 55%, transparent); overflow: hidden; }
+#lsteps .steps { padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); margin-top: 12px; box-shadow: var(--shadow); }
 .lend { margin-top: 12px; }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
   .lesson.has-demo { max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
@@ -259,6 +357,12 @@ svg { flex-shrink: 0; }
 .pic .ln.hl.hid, .pic .ext.hl.hid { stroke-width: 2.2; }
 .pic .side { stroke: var(--red); stroke-width: 3.4; }
 .pic .side.hid { stroke-width: 2.4; stroke-dasharray: 8 6; stroke-linecap: butt; }
+.pic .side.sel { stroke: var(--hl); stroke-width: 5; }
+.pic .hit { stroke: var(--hl); stroke-width: 18; opacity: .22; }
+.pic .wrong { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 3 7; }
+.pic .cnd { stroke: var(--cnd); stroke-width: 3.4; }
+.pic .cnd.hid { stroke-width: 2.4; stroke-dasharray: 8 6; stroke-linecap: butt; }
+.pic .cndfill { fill: var(--cnd); opacity: .13; }
 .pic .pick { fill: none; stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 2 7; stroke-linecap: round; stroke-linejoin: round; }
 .pic .pt.v { fill: var(--ink); }
 .pic .pt.g { fill: var(--red); }
@@ -274,6 +378,18 @@ svg { flex-shrink: 0; }
 .pic .lb.a { fill: var(--blue); }
 .pic .lb.hl { fill: var(--hl); }
 .pic .num { font-size: 15px; font-weight: 700; fill: var(--red); }
+
+/* новое на рисунке: линия «рисуется», точка появляется, сечение проявляется. --age — сколько уже прошло (Stage.draw) */
+@media (prefers-reduced-motion: no-preference) {
+  .pic line.fresh:not(.hid) { stroke-dasharray: 1 1.2; animation: dr .55s ease-out var(--age, 0s) both; }
+  .pic line.fresh.hid, .pic .secfill.fresh { animation: fi .7s ease-out var(--age, 0s) both; }
+  .pic circle.fresh { transform-box: fill-box; transform-origin: center; animation: pop .45s ease-out calc(var(--age, 0s) + .4s) both; }
+  .wrap, .task { animation: fi .2s ease-out; }
+  .still .wrap { animation: none; }
+}
+@keyframes dr { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+@keyframes fi { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.45); } to { opacity: 1; transform: scale(1); } }
 
 /* ---------- окно ---------- */
 #veil { position: fixed; inset: 0; background: rgba(10, 14, 22, .4); z-index: 40; }
@@ -300,8 +416,8 @@ svg { flex-shrink: 0; }
 .lnk { border: 0; background: none; color: var(--blue); padding: 0; min-height: 44px; font-size: 15px; text-decoration: underline; }
 
 #toast {
-  position: fixed; left: 50%; top: calc(var(--bar-h) + 10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 32px);
-  padding: 12px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 17px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s;
+  position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content;
+  padding: 10px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 17px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s;
 }
 #toast.on { opacity: 1; }
 #updbar {
@@ -537,6 +653,31 @@ const FIG_DEF = {
     faces: ['ABCD', 'SAB', 'SBC', 'SCD', 'SAD'],
     view: { yaw: 0.45, pitch: 0.28 },
   },
+  // правильная шестиугольная призма: √3 ≈ 7/4 (отличие 1 %), зато все параллельности — точные:
+  // AB ∥ DE ∥ CF, BC ∥ EF ∥ AD, CD ∥ AF ∥ BE
+  hex: {
+    title: 'Правильная шестиугольная призма', short: 'Шестиугольная призма', of: 'шестиугольной призмы', name: 'ABCDEFA1B1C1D1E1F1',
+    verts: (d) => {
+      const b = { A: [-4, 7], B: [4, 7], C: [8, 0], D: [4, -7], E: [-4, -7], F: [-8, 0] }, o = {};
+      for (const k in b) o[k] = [b[k][0], 0, b[k][1]];
+      for (const k in b) o[k + '1'] = [b[k][0], d.h, b[k][1]];
+      return o;
+    },
+    edges: ['AB', 'BC', 'CD', 'DE', 'EF', 'AF', 'A1B1', 'B1C1', 'C1D1', 'D1E1', 'E1F1', 'A1F1', 'AA1', 'BB1', 'CC1', 'DD1', 'EE1', 'FF1'],
+    faces: ['ABCDEF', 'A1B1C1D1E1F1', 'ABB1A1', 'BCC1B1', 'CDD1C1', 'DEE1D1', 'EFF1E1', 'AFF1A1'],
+    view: { yaw: 0.3, pitch: 0.32 },
+  },
+  // наклонный параллелепипед: верхнее основание сдвинуто вправо на s
+  obl: {
+    title: 'Наклонный параллелепипед', short: 'Наклонный параллелепипед', of: 'наклонного параллелепипеда', name: 'ABCDA1B1C1D1',
+    verts: (d) => ({
+      A: [0, 0, d.d], B: [d.w, 0, d.d], C: [d.w, 0, 0], D: [0, 0, 0],
+      A1: [d.s, d.h, d.d], B1: [d.w + d.s, d.h, d.d], C1: [d.w + d.s, d.h, 0], D1: [d.s, d.h, 0],
+    }),
+    edges: ['AB', 'BC', 'CD', 'AD', 'A1B1', 'B1C1', 'C1D1', 'A1D1', 'AA1', 'BB1', 'CC1', 'DD1'],
+    faces: ['ABCD', 'A1B1C1D1', 'ABB1A1', 'BCC1B1', 'CDD1C1', 'ADD1A1'],
+    view: { yaw: 0.42, pitch: 0.32 },
+  },
 };
 
 // Собрать фигуру: точные вершины, рёбра, грани с внешними нормалями, пары параллельных граней.
@@ -592,53 +733,66 @@ function viewOf(yaw, pitch) {
 // ===== Сечение и построение =====
 
 // Сечение фигуры плоскостью через точки A, B, C — точно.
-// Возвращает {pl, pts: [{P, e}] по порядку обхода, sides: [{f, i, j}]} или {bad: 'line' | 'vertex' | 'empty'}.
-// 'vertex' — плоскость проходит через вершину фигуры (такие задания не даём: вершины сечения — только внутри рёбер).
+// Возвращает {pl, pts: [{P, e | v}] по порядку обхода, sides: [{f, i, j, f2?, e?}]} или {bad: 'line' | 'empty'}.
+// Вершина сечения — внутри ребра (e — его номер) или в вершине фигуры (v). Если сторона сечения — ребро фигуры,
+// она лежит сразу в двух гранях: f и f2, e — номер ребра.
+// 'empty' — плоскость не заходит внутрь фигуры (мимо, касается вершины или ребра, совпадает с гранью).
 function sectionOf(fig, A, B, C) {
   const pl = planeOf(A, B, C);
   if (vzero(pl.n)) return { bad: 'line' };
+  return sectionPl(fig, pl);
+}
+function sectionPl(fig, pl) {
   const s = fig.V.map((v) => qcmp(vdot(pl.n, v.P), pl.c));
-  if (s.includes(0)) return { bad: 'vertex' };
-  if (s.every((x) => x > 0) || s.every((x) => x < 0)) return { bad: 'empty' };
+  if (!s.some((x) => x > 0) || !s.some((x) => x < 0)) return { bad: 'empty', touch: s.includes(0) };
   const X = {};
   fig.E.forEach((e, ei) => {
-    if (s[e.a] === s[e.b]) return;
+    if (s[e.a] * s[e.b] >= 0) return;
     const a = fig.V[e.a].P, b = fig.V[e.b].P;
     const t = qdiv(qsub(pl.c, vdot(pl.n, a)), vdot(pl.n, vsub(b, a)));
-    X[ei] = vadd(a, vmul(vsub(b, a), t));
+    X['e' + ei] = { P: vadd(a, vmul(vsub(b, a), t)), e: ei };
   });
+  fig.V.forEach((v, vi) => { if (s[vi] === 0) X['v' + vi] = { P: v.P, v: vi }; });
+  // стороны: в каждой грани — отрезок между двумя точками границы; одна точка — касание вершиной, стороны нет
   const sd = [];
   fig.F.forEach((f, fi) => {
-    const cr = f.edges.filter((ei) => X[ei]);
-    if (cr.length === 2) sd.push({ f: fi, e: cr });
-    else if (cr.length) throw new Error('грань пересечена не по двум рёбрам');
+    const cr = f.edges.map((ei) => 'e' + ei).concat(f.vs.map((v) => 'v' + v)).filter((k) => X[k]);
+    if (cr.length < 2) return;
+    if (cr.length > 2) throw new Error('грань пересечена не по отрезку');
+    const same = sd.find((x) => x.e.includes(cr[0]) && x.e.includes(cr[1]));
+    if (same) { // сторона — ребро фигуры: второй раз встретилось в соседней грани
+      same.f2 = fi;
+      const [u, v] = cr.map((k) => X[k].v);
+      same.ei = fig.E.findIndex((e) => (e.a === u && e.b === v) || (e.a === v && e.b === u));
+      if (same.ei < 0) throw new Error('сторона в двух гранях — не ребро');
+      return;
+    }
+    sd.push({ f: fi, e: cr });
   });
-  // обход: от ребра к ребру через грани
+  // обход: от точки к точке через грани
   const order = [sd[0].e[0], sd[0].e[1]];
   const used = [sd[0]];
-  const sides = [{ f: sd[0].f }];
   while (used.length < sd.length) {
     const last = order[order.length - 1];
     const nx = sd.find((x) => !used.includes(x) && x.e.includes(last));
     if (!nx) throw new Error('сечение не замкнуто');
     used.push(nx);
-    sides.push({ f: nx.f });
     const other = nx.e[0] === last ? nx.e[1] : nx.e[0];
     if (other === order[0]) break;
     order.push(other);
   }
-  const pts = order.map((ei) => ({ P: X[ei], e: ei }));
+  if (used.length !== sd.length || order.length !== sd.length || order.length !== Object.keys(X).length) throw new Error('сечение не замкнуто');
+  const pts = order.map((k) => X[k]);
   // стороны: i-я сторона соединяет вершины i и i+1
-  const side = [];
-  for (let i = 0; i < pts.length; i++) {
-    const j = (i + 1) % pts.length;
-    const f = fig.F.findIndex((ff) => ff.edges.includes(pts[i].e) && ff.edges.includes(pts[j].e));
-    side.push({ f, i, j });
-  }
-  return { pl, pts, sides: side };
+  const sides = used.map((x, i) => {
+    const o = { f: x.f, i, j: (i + 1) % pts.length };
+    if (x.f2 !== undefined) { o.f2 = x.f2; o.e = x.ei; }
+    return o;
+  });
+  return { pl, pts, sides };
 }
 
-const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник' };
+const POLY_NAME = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник', 7: 'семиугольник', 8: 'восьмиугольник' };
 
 // Пользовательское построение. Точки: вершины фигуры ('v'), точки условия ('g'), найденные ('a').
 // Прямые: рёбра ('e'), проведённые через две точки ('l'), параллельные ('p').
@@ -652,10 +806,12 @@ const AUTO_NAMES = ['N', 'P', 'Q', 'R', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'E', 
 
 class Cons {
   // frame(F) — точка в пределах рисунка (в приложении — рамка «учебного» вида); без него — шар радиуса RANGE_UI·R
-  constructor(fig, given, frame) {
+  // cond — условие «параллельно прямой или плоскости»: тогда инструмент «Параллельная» шире (см. par)
+  constructor(fig, given, frame, cond) {
     this.fig = fig;
     this.given = given;
     this.frame = frame || null;
+    this.cond = cond || null;
     this.auto = true;
     this.acts = [];
     this.reset();
@@ -667,7 +823,8 @@ class Cons {
     this.keys = new Map();
     this.used = new Set();
     fig.V.forEach((v) => this._pt(v.P, 'v', v.name));
-    this.given.forEach((g) => this._pt(g.P, 'g', g.name));
+    // точка условия может быть вершиной фигуры: имя остаётся, рисуется как точка условия
+    this.given.forEach((g) => { this.pts[this._pt(g.P, 'g', g.name)].kind = 'g'; });
     fig.E.forEach((e, ei) => {
       const a = fig.V[e.a].P;
       this.lines.push({ p: a, d: vsub(fig.V[e.b].P, a), kind: 'e', ei, planes: e.faces.slice(), pts: [] });
@@ -748,6 +905,11 @@ class Cons {
     if (!replay) this.acts.push(['x', a, b]);
     return { ok: true, pt: id };
   }
+  // есть ли у прямых a и b настоящее пересечение, которое ещё не отмечено
+  canCross(a, b) {
+    const X = a === b ? null : lineX(this.lines[a].p, this.lines[a].d, this.lines[b].p, this.lines[b].d);
+    return !!X && !this.keys.has(vkey(X));
+  }
   // есть ли действия, сделанные с подсказкой
   hinted() { return this.acts.some((a) => (a[0] === 'l' && !a[3]) || (a[0] === 'p' && !a[4])); }
   // на каком участке прямой (параметр t) она видна в пределах рисунка — для длинных «ручных» прямых:
@@ -772,22 +934,42 @@ class Cons {
     }
     return hi > lo ? [lo, hi] : null;
   }
-  // прямая через точку t параллельно прямой ab — только в грани, параллельной грани с прямой ab
+  // прямая через точку t параллельно прямой ab — в грани, параллельной грани с прямой ab.
+  // В заданиях «параллельно прямой / плоскости» — в любой грани с точкой t, плоскости которой прямая ab параллельна
+  // (или лежит в ней): там линия пересечения с секущей плоскостью параллельна данной прямой.
   par(t, a, b, replay, man) {
     if (!replay) man = !this.auto;
     if (a === b || t === a || t === b) return { err: 'same' };
     const cab = this.common(a, b);
     if (!cab.length) return { err: 'noface', i: a, j: b };
     const pt = this.pts[t].planes;
-    let ok = false;
-    cab.forEach((f) => parOf(this.fig, f).forEach((g) => { if (pt.includes(g)) ok = true; }));
-    if (!ok) return { err: 'nopar', cab };
     const d = vsub(this.pts[b].P, this.pts[a].P);
+    let ok = false;
+    if (this.cond) ok = pt.some((g) => vdot(this.fig.F[g].pl.n, d).n === 0n);
+    else cab.forEach((f) => parOf(this.fig, f).forEach((g) => { if (pt.includes(g)) ok = true; }));
+    if (!ok) return { err: 'nopar', cab };
     const k = this.lines.findIndex((L) => L.pts.includes(t) && vzero(vcross(L.d, d)));
     if (k >= 0) return { err: this.lines[k].kind === 'e' ? 'edge' : 'dup', line: k };
     const n = this._line({ p: this.pts[t].P, d, kind: 'p', a: t, ref: [a, b] }, man);
     if (!replay) this.acts.push(man ? ['p', t, a, b, 1] : ['p', t, a, b]);
     return { ok: true, line: n };
+  }
+  // выполнить шаг «Один шаг» (nextStep): прямая, параллельная, продолжение ребра и пересечение
+  step(st) {
+    let line = -1;
+    const pts0 = this.pts.length;
+    for (const a of st.act) {
+      let r;
+      if (a[0] === 'l') r = this.line(a[1], a[2]);
+      else if (a[0] === 'p') r = this.par(a[1], a[2], a[3]);
+      else if (a[0] === 'e') { const L = this.lines[a[1]]; if (!L.ext) { L.ext = true; this.acts.push(['e', a[1]]); } continue; }
+      else { r = this.cross(a[1], a[2]); line = a[1]; }
+      if (!r.ok && r.err !== 'have') return { err: r.err };
+      if (r.line !== undefined) line = r.line;
+    }
+    const fresh = [];
+    for (let i = pts0; i < this.pts.length; i++) fresh.push(i);
+    return { ok: true, line, fresh };
   }
   undo() {
     if (!this.acts.length) return false;
@@ -826,13 +1008,24 @@ class Cons {
 // Ученик проводит прямые только через две точки, лежащие в плоскости одной грани (и параллельные —
 // в параллельных гранях). Любая такая прямая через две точки секущей плоскости — это её след на плоскости грани.
 // Значит, построение — это порядок, в котором проводятся следы на плоскостях граней.
-// Состояние — набор граней с проведённым следом (не больше 2⁶ = 64 состояний), ищем самое короткое построение,
+// Состояние — набор граней с проведённым следом (не больше 2⁸ = 256 состояний), ищем самое короткое построение,
 // в котором проведены следы на всех гранях, пересекаемых сечением (это и есть стороны сечения).
+//
+// Ходы (how):
+//   'thr'  — прямая через две известные точки a, b;
+//   'par'  — через t параллельно следу на параллельной грани ref;
+//   'cond' — через t параллельно прямой ab из условия («параллельно прямой ab» или «параллельно плоскости», ab — её след);
+//   'edge' — рисовать нечего: сторона сечения — ребро, обе его вершины уже известны.
+// У хода 'par' с полем edge прямая совпадает с ребром фигуры — рисовать тоже нечего.
 
 const RANGE_GEN = 1.75;
+const freeMove = (m) => m.how === 'edge' || m.edge !== undefined;
 
-function solveSection(fig, given, sec, allowPar) {
-  const S = sec.pl;
+// o: { par — можно ли проводить параллельные; cond — условие {k: 'pl' | 'ln', vs: [номера вершин]};
+//      start — маска граней, где след уже проведён; known — точки, которые уже есть на рисунке; inRange(F) — какие точки годятся }
+function solveSection(fig, given, sec, o) {
+  if (typeof o !== 'object' || !o) o = { par: !!o };
+  const S = sec.pl, cond = o.cond || null;
   const pts = [], byKey = new Map();
   const add = (P, kind, extra) => {
     const k = vkey(P);
@@ -845,38 +1038,61 @@ function solveSection(fig, given, sec, allowPar) {
     byKey.set(k, pts.length - 1);
     return pts.length - 1;
   };
-  given.forEach((g) => add(g.P, 'g', { name: g.name }));
+  given.forEach((g) => add(g.P, 'g', Object.assign({ name: g.name }, g.kind === 'v' ? { corner: g.v } : {})));
   // точки, которые даёт след на плоскости грани: пересечения секущей плоскости с прямыми рёбер этой грани
+  const inS = fig.V.map((v) => inPlane(v.P, S));
+  const edgeIn = fig.E.map((e) => inS[e.a] && inS[e.b]); // ребро целиком в секущей плоскости
   const edgeX = fig.E.map((e, ei) => {
     const a = fig.V[e.a].P, b = fig.V[e.b].P;
     const den = vdot(S.n, vsub(b, a));
     if (den.n === 0n) return -1;
+    if (inS[e.a]) return add(a, 'c', { corner: e.a });
+    if (inS[e.b]) return add(b, 'c', { corner: e.b });
     const t = qdiv(qsub(S.c, vdot(S.n, a)), den);
     const P = vadd(a, vmul(vsub(b, a), t));
-    if (flen(fsub(vf(P), fig.cf)) > RANGE_GEN * fig.R) return -1;
+    const F = vf(P);
+    if (flen(fsub(F, fig.cf)) > RANGE_GEN * fig.R) return -1;
     const inSeg = qsgn(t) > 0 && qcmp(t, Q1) < 0;
+    if (!inSeg && o.inRange && !o.inRange(F)) return -1;
     return add(P, inSeg ? 'v' : 'a', { ei, t: qf(t) });
   });
+  const idx = (P) => byKey.get(vkey(P));
+  const poly = sec.pts.map((p) => idx(p.P)); // вершины сечения — номера точек
   const hasTrace = fig.F.map((f) => !vzero(vcross(f.pl.n, S.n)));
-  const rev = fig.F.map((f) => f.edges.map((ei) => edgeX[ei]).filter((i) => i >= 0));
-  const crossed = sec.sides.map((s) => s.f);
+  // след на плоскости грани совпадает с её ребром
+  const traceEdge = fig.F.map((f) => f.edges.find((ei) => edgeIn[ei]));
+  // что даёт след на грани; ребро-след — только свои вершины: пересечения двух рёбер сами на рисунке не появляются
+  const rev = fig.F.map((f, fi) => {
+    const r = f.edges.map((ei) => edgeX[ei]).filter((i) => i >= 0), te = traceEdge[fi];
+    return te === undefined ? r : r.filter((i) => pts[i].corner === fig.E[te].a || pts[i].corner === fig.E[te].b);
+  });
+  const bitsOf = (f) => (traceEdge[f] === undefined ? 1 << f : fig.E[traceEdge[f]].faces.reduce((m, g) => m | (1 << g), 0));
+  const crossed = sec.sides.flatMap((s) => (s.f2 === undefined ? [s.f] : [s.f, s.f2]));
   const goal = crossed.reduce((m, f) => m | (1 << f), 0);
   const nF = fig.F.length;
+  const start = o.start || 0;
+  const base = given.map((g, i) => i);
+  (o.known || []).forEach((P) => { const i = idx(P); if (i !== undefined && !base.includes(i)) base.push(i); });
   const known = (mask) => {
-    const s = new Set(given.map((g, i) => i));
+    const s = new Set(base);
     for (let f = 0; f < nF; f++) if (mask & (1 << f)) rev[f].forEach((i) => s.add(i));
     return [...s];
   };
   const isAux = (i) => !pts[i].region.length;
   const dist = (i, j) => flen(fsub(pts[i].F, pts[j].F));
   const rk = (i) => (i < given.length ? i : 3); // при равенстве — сначала точки условия по порядку (K, L, M)
+  const refs = fig.F.map((f, i) => (cond && hasTrace[i] ? condRef(fig, cond, i) : null));
 
   // лучший ход на грани f из состояния mask
   function moveOn(mask, f) {
     if (!hasTrace[f]) return null;
     const cand = known(mask).filter((i) => pts[i].planes.includes(f));
+    const te = traceEdge[f];
     let best = null;
-    if (cand.length >= 2) {
+    if (te !== undefined) {
+      const e = fig.E[te], a = cand.find((i) => pts[i].corner === e.a), b = cand.find((i) => pts[i].corner === e.b);
+      if (a !== undefined && b !== undefined) return { f, how: 'edge', a, b, ei: te, cost: 0.02, tie: 0 };
+    } else if (cand.length >= 2) {
       for (let x = 0; x < cand.length; x++) {
         for (let y = x + 1; y < cand.length; y++) {
           const a = cand[x], b = cand[y];
@@ -887,14 +1103,21 @@ function solveSection(fig, given, sec, allowPar) {
         }
       }
     }
-    if (allowPar && cand.length >= 1 && crossed.includes(f)) {
+    if (o.par && cand.length >= 1 && crossed.includes(f)) {
       parOf(fig, f).forEach((g) => {
         if (!(mask & (1 << g)) || !crossed.includes(g)) return;
         cand.forEach((t) => {
           const cost = 1 + (isAux(t) ? 0.3 : 0) + 0.05;
           const tie = pts[t].kind === 'g' ? 0 : 0.01;
-          if (!best || cost + tie < best.cost + best.tie) best = { f, how: 'par', t, ref: g, cost, tie };
+          if (!best || cost + tie < best.cost + best.tie) best = Object.assign({ f, how: 'par', t, ref: g, cost, tie }, te !== undefined ? { edge: te } : {});
         });
+      });
+    }
+    if (refs[f] && te === undefined) {
+      cand.forEach((t) => {
+        const cost = 1 + (isAux(t) ? 0.3 : 0) + (refs[f].via === f ? 0.03 : 0.04);
+        const tie = pts[t].kind === 'g' ? 0 : 0.01;
+        if (!best || cost + tie < best.cost + best.tie) best = { f, how: 'cond', t, a: refs[f].a, b: refs[f].b, via: refs[f].via, cost, tie };
       });
     }
     return best;
@@ -902,7 +1125,7 @@ function solveSection(fig, given, sec, allowPar) {
 
   const N = 1 << nF;
   const D = new Array(N).fill(Infinity), prev = new Array(N).fill(null), done = new Array(N).fill(false);
-  D[0] = 0;
+  D[start] = 0;
   for (;;) {
     let m = -1;
     for (let i = 0; i < N; i++) if (!done[i] && D[i] < Infinity && (m < 0 || D[i] < D[m])) m = i;
@@ -910,31 +1133,85 @@ function solveSection(fig, given, sec, allowPar) {
     done[m] = true;
     if ((m & goal) === goal) {
       const moves = [];
-      for (let x = m; x; x = prev[x].from) moves.unshift(prev[x].mv);
-      return { pts, moves, crossed, edgeX, cost: D[m] };
+      for (let x = m; x !== start; x = prev[x].from) moves.unshift(prev[x].mv);
+      return { pts, moves, crossed, edgeX, poly, cost: D[m] };
     }
     for (let f = 0; f < nF; f++) {
       if (m & (1 << f)) continue;
       const mv = moveOn(m, f);
       if (!mv) continue;
-      const nm2 = m | (1 << f), nd = D[m] + mv.cost + mv.tie;
+      const nm2 = m | bitsOf(f), nd = D[m] + mv.cost + mv.tie;
       if (nd < D[nm2] - 1e-12) { D[nm2] = nd; prev[nm2] = { from: m, mv }; }
     }
   }
   return null;
 }
 
+// Условие «параллельно» на плоскости грани f: какой прямой ab (номера вершин фигуры) параллелен след секущей плоскости.
+// via — грань, в плоскости которой лежит ab (сама f или параллельная ей); null — подсказать нечего.
+function condRef(fig, cond, f) {
+  const inF = (g) => cond.vs.filter((v) => fig.F[g].vs.includes(v));
+  if (cond.k === 'pl') {
+    for (const g of [f].concat(parOf(fig, f))) {
+      const w = inF(g);
+      if (w.length >= 2) return { a: w[0], b: w[1], via: g };
+    }
+    return null;
+  }
+  const [a, b] = cond.vs;
+  if (vdot(fig.F[f].pl.n, vsub(fig.V[b].P, fig.V[a].P)).n !== 0n) return null;
+  return { a, b, via: inF(f).length === 2 ? f : -1 };
+}
+// вершины фигуры в плоскости условия, по порядку обхода; имя — как у грани или по трём (четырём) вершинам
+function condVerts(fig, c) {
+  if (c.k === 'ln') return c.vs;
+  const pl = planeOf(fig.V[c.vs[0]].P, fig.V[c.vs[1]].P, fig.V[c.vs[2]].P);
+  const f = fig.F.find((ff) => inPlane(fig.V[c.vs[0]].P, ff.pl) && inPlane(fig.V[c.vs[1]].P, ff.pl) && inPlane(fig.V[c.vs[2]].P, ff.pl));
+  if (f) return f.vs;
+  const sec = sectionPl(fig, pl);
+  return sec.pts.filter((p) => p.v !== undefined).map((p) => p.v);
+}
+const condName = (fig, cond) => cond.vs.map((v) => fig.V[v].name).join('');
+
 // ===== Шаги решения с объяснениями =====
 // Шаг: что добавить на рисунок (точки, следы, продолжения рёбер, стороны) и текст «что делаем и почему».
-const V_NAMES = ['N', 'P', 'Q', 'R', 'T'], X_NAMES = ['X', 'Y', 'Z', 'U', 'V', 'W'];
+const V_NAMES = ['N', 'P', 'Q', 'R', 'T', 'G', 'H'], X_NAMES = ['X', 'Y', 'Z', 'U', 'V', 'W'];
 const pl2 = (n) => (n === 1 ? 'точке' : 'точках');
 const andList = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1]);
 
-function buildSteps(fig, given, sec, sol) {
+// «пересекает рёбра AB и BC в точках N и P», «проходит через вершину C» — что даёт новая прямая.
+// list — [{name, edge?}]: точка внутри ребра или вершина фигуры
+function hitsText(list) {
+  const e = list.filter((x) => x.edge), c = list.filter((x) => !x.edge);
+  const a = [];
+  if (e.length) a.push(`пересекает ${e.length > 1 ? 'рёбра' : 'ребро'} ${andList(e.map((x) => x.edge))} в ${pl2(e.length)} ${andList(e.map((x) => x.name))}`);
+  if (c.length) a.push(`проходит через ${c.length > 1 ? 'вершины' : 'вершину'} ${andList(c.map((x) => x.name))}`);
+  return a.join(' и ');
+}
+// почему через t проводят прямую, параллельную ab из условия, в плоскости грани f
+function condWhy(fig, cond, m, short) {
+  const ab = fig.V[m.a].name + fig.V[m.b].name, F = (f) => fig.F[f].name, P0 = condName(fig, cond);
+  if (cond.k === 'pl') {
+    if (m.via === m.f) {
+      return short ? `Плоскость ${F(m.f)} пересекает ${P0} по прямой ${ab}, а секущую (она параллельна ${P0}) — по прямой, параллельной ${ab}.`
+        : `Секущая плоскость параллельна плоскости ${P0}. Плоскость ${F(m.f)} пересекает параллельные плоскости по параллельным прямым, причём плоскость ${P0} — по прямой ${ab}.`;
+    }
+    return short ? `Секущая плоскость параллельна ${P0}, грань ${F(m.f)} параллельна ${F(m.via)}, а там плоскость ${P0} проходит по ${ab}.`
+      : `Плоскость ${P0} пересекает грань ${F(m.via)} по прямой ${ab}. Грань ${F(m.f)} параллельна грани ${F(m.via)}, а секущая плоскость параллельна плоскости ${P0} — значит, и её след на ${F(m.f)} параллелен ${ab}.`;
+  }
+  if (m.via === m.f) {
+    return short ? `${ab} лежит в плоскости ${F(m.f)} и параллельна секущей плоскости — значит, эти плоскости пересекаются по прямой, параллельной ${ab}.`
+      : `Прямая ${ab} параллельна секущей плоскости и лежит в плоскости ${F(m.f)}. Значит, эти две плоскости пересекаются по прямой, параллельной ${ab}.`;
+  }
+  return `Прямая ${ab} параллельна и секущей плоскости, и плоскости ${F(m.f)} — значит, параллельна и прямой, по которой они пересекаются.`;
+}
+
+function buildSteps(fig, given, sec, sol, cond) {
   const pts = sol.pts;
   const S = { pts: new Set(), traces: [], exts: [], sides: [] };
   const names = {};
   given.forEach((g, i) => { names[i] = g.name; });
+  pts.forEach((p, i) => { if (p.corner !== undefined) names[i] = fig.V[p.corner].name; });
   let vn = 0, xn = 0;
   const namedOrder = [];
   const nameOf = (i) => {
@@ -950,20 +1227,32 @@ function buildSteps(fig, given, sec, sol) {
   }, o));
   given.forEach((g, i) => S.pts.add(i));
   const vfirst = given.map((g, i) => i);
-  snap({ text: 'Дано: ' + givenText(fig, given) + ' Секущая плоскость (' + given.map((g) => g.name).join('') + ') пересекает каждую грань не больше чем по одному отрезку — их и ищем.', hl: { pts: vfirst } });
+  const dano = cond ? `Дано: ${givenText(fig, given)} Секущая плоскость ${condText(fig, given, cond)}. Каждую грань она`
+    : `Дано: ${givenText(fig, given)} Секущая плоскость (${given.map((g) => g.name).join('')})`;
+  snap({ text: `${dano} пересекает ${cond ? '' : 'каждую грань '}не больше чем по одному отрезку — их и ищем.`, hl: { pts: vfirst } });
 
   const revealedBy = {}; // точка → грань, след на которой её дал
-  const sideOf = (f) => sec.sides.find((s) => s.f === f);
-  const sideIdx = (f) => { const s = sideOf(f); return [sol.edgeX[sec.pts[s.i].e], sol.edgeX[sec.pts[s.j].e]]; };
+  const sideOf = (f) => sec.sides.find((s) => s.f === f || s.f2 === f);
+  const sideIdx = (f) => { const s = sideOf(f); return [sol.poly[s.i], sol.poly[s.j]]; };
   const traceName = {}; // грань → как назвать проведённую прямую
+  const hits = (list) => hitsText(list.map((i) => (pts[i].corner !== undefined ? { name: names[i] } : { name: names[i], edge: fig.E[pts[i].ei].name })));
 
   for (const mv of sol.moves) {
+    const f = mv.f, cr = sol.crossed.includes(f);
+    if (mv.how === 'edge') {
+      const nmE = fig.E[mv.ei].name;
+      fig.E[mv.ei].faces.forEach((g) => { rev(g); traceName[g] = nmE; });
+      S.sides.push(f);
+      snap({ text: `Вершины ${names[mv.a]} и ${names[mv.b]} лежат в секущей плоскости, значит, в ней лежит и всё ребро ${nmE}: это сторона сечения.`, hl: { pts: [mv.a, mv.b] } });
+      continue;
+    }
     const need = mv.how === 'thr' ? [mv.a, mv.b] : [mv.t];
     for (const p of need) {
       if (S.pts.has(p)) continue;
       // точка на продолжении ребра: продлеваем след и ребро
       const g = revealedBy[p];
       const ei = pts[p].ei;
+      if (ei === undefined) { S.pts.add(p); continue; } // вершина фигуры на уже проведённом следе
       const other = fig.E[ei].faces.find((x) => x !== g);
       const nmP = nameOf(p);
       S.pts.add(p);
@@ -974,7 +1263,6 @@ function buildSteps(fig, given, sec, sol) {
         hl: { pts: [p], ext: ei, trace: g },
       });
     }
-    const f = mv.f, cr = sol.crossed.includes(f);
     const newV = cr ? sideIdx(f) : [];
     rev(f);
     let text;
@@ -990,26 +1278,30 @@ function buildSteps(fig, given, sec, sol) {
         text = `${a} и ${b} лежат в одной грани ${F(f)} — соединяем. Секущая плоскость и плоскость грани пересекаются по прямой ${ab}, поэтому отрезок ${ab} — сторона сечения.`;
       } else if (cr) {
         const sn = newV.map((i) => names[i]).join('');
-        const eds = fresh.map((i) => fig.E[pts[i].ei].name);
         text = `${a} и ${b} лежат в плоскости грани ${F(f)} — проводим прямую ${ab}: по ней секущая плоскость пересекает эту плоскость. `
-          + `${ab} пересекает ${eds.length > 1 ? 'рёбра' : 'ребро'} ${andList(eds)} в ${pl2(fresh.length)} ${andList(fresh.map((i) => names[i]))}: ${sn} — сторона сечения.`;
-        traceName[f] = ab;
+          + `${ab} ${hits(fresh)}: ${sn} — сторона сечения.`;
       } else {
         text = `${a} и ${b} лежат в плоскости ${F(f)} — проводим прямую ${ab}. Это след: по ней секущая плоскость пересекает плоскость ${F(f)}. Саму грань ${F(f)} сечение не задевает — прямая нужна, чтобы найти новые точки.`;
       }
       S.traces.push({ f, via: [mv.a, mv.b] });
     } else {
       const t = nameOf(mv.t);
-      const [r1, r2] = sideIdx(mv.ref).sort((x, y) => rank(x) - rank(y)).map((i) => names[i]);
       const fresh = newV.filter((i) => !S.pts.has(i));
       fresh.forEach((i) => nameOf(i));
-      const eds = fresh.map((i) => fig.E[pts[i].ei].name);
       const sn = newV.map((i) => names[i]).join('');
-      text = `Грани ${F(mv.ref)} и ${F(f)} параллельны, а секущая плоскость пересекает параллельные плоскости по параллельным прямым. `
-        + `Проводим через ${t} прямую, параллельную ${r1}${r2}.`
-        + (cr ? ` Она пересекает ${eds.length > 1 ? 'рёбра' : 'ребро'} ${andList(eds)} в ${pl2(fresh.length)} ${andList(fresh.map((i) => names[i]))}: ${sn} — сторона сечения.` : '');
-      traceName[f] = cr ? sn : t + '…';
-      S.traces.push({ f, via: [mv.t], par: mv.ref });
+      const [r1, r2] = mv.how === 'par' ? sideIdx(mv.ref).sort((x, y) => rank(x) - rank(y)).map((i) => names[i]) : [fig.V[mv.a].name, fig.V[mv.b].name];
+      const why = mv.how === 'par' ? `Грани ${F(mv.ref)} и ${F(f)} параллельны, а секущая плоскость пересекает параллельные плоскости по параллельным прямым.` : condWhy(fig, cond, mv);
+      if (mv.edge !== undefined) {
+        const en = fig.E[mv.edge].name;
+        text = `${why} Через ${t} параллельно ${r1}${r2} проходит ребро ${en} — оно и есть сторона сечения.`;
+        fig.E[mv.edge].faces.forEach((g) => { rev(g); traceName[g] = en; });
+      } else {
+        text = `${why} Проводим через ${t} прямую, параллельную ${r1}${r2}.`
+          + (cr ? (fresh.length ? ` Она ${hits(fresh)}: ${sn} — сторона сечения.` : ` Она проходит через ${names[newV.find((i) => i !== mv.t)]}: ${sn} — сторона сечения.`)
+            : ` Саму грань ${F(f)} сечение не задевает — прямая нужна, чтобы найти новые точки.`);
+        traceName[f] = cr ? sn : t + '…';
+        S.traces.push(Object.assign({ f, via: [mv.t] }, mv.how === 'par' ? { par: mv.ref } : { ref: [mv.a, mv.b] }));
+      }
     }
     newV.forEach((i) => S.pts.add(i));
     if (cr) S.sides.push(f);
@@ -1018,7 +1310,7 @@ function buildSteps(fig, given, sec, sol) {
 
   function rev(f) { fig.F[f].edges.forEach((ei) => { const i = sol.edgeX[ei]; if (i >= 0 && !(i in revealedBy)) revealedBy[i] = f; }); }
 
-  const poly = sec.pts.map((p) => names[sol.edgeX[p.e]]);
+  const poly = sol.poly.map((i) => names[i]);
   const pn = startName(poly, given);
   let text = `Все стороны найдены. Сечение — ${POLY_NAME[poly.length]} ${pn}.`;
   const pp = parallelSides(fig, sec);
@@ -1043,56 +1335,163 @@ function startName(poly, given) {
 }
 function parallelSides(fig, sec) {
   const out = [];
+  const fs = (s) => (s.f2 === undefined ? [s.f] : [s.f, s.f2]);
   sec.sides.forEach((a, i) => sec.sides.forEach((b, j) => {
-    if (i < j && parOf(fig, a.f).includes(b.f)) out.push([i, j]);
+    if (i < j && fs(a).some((f) => fs(b).some((g) => parOf(fig, f).includes(g)))) out.push([i, j]);
   }));
   return out;
 }
 function sideName(sec, k, names, sol) {
   const s = sec.sides[k];
-  return names[sol.edgeX[sec.pts[s.i].e]] + names[sol.edgeX[sec.pts[s.j].e]];
+  return names[sol.poly[s.i]] + names[sol.poly[s.j]];
 }
 
-// условие задачи словами
+// условие задачи словами: где лежат точки
 function givenText(fig, given) {
-  return given.map((g) => {
+  const vs = given.filter((g) => g.kind === 'v').map((g) => g.name);
+  const out = given.filter((g) => g.kind !== 'v').map((g) => {
     if (g.kind === 'e') return `${g.name} ∈ ${fig.E[g.e].name}`;
     if (g.kind === 'f') return `${g.name} лежит в грани ${fig.F[g.f].name}`;
     const e = fig.E[g.e];
     const far = g.t > 1 ? fig.V[e.b].name : fig.V[e.a].name;
     return `${g.name} лежит на продолжении ребра ${e.name} за точку ${far}`;
-  }).join(', ') + '.';
+  });
+  if (vs.length) out.push(`${andList(vs)} — ${vs.length > 1 ? 'вершины' : 'вершина'} ${fig.def.of.split(' ').pop()}`);
+  return out.join(', ') + '.';
+}
+// «проходит через точки K и L параллельно прямой AC»
+function condText(fig, given, cond) {
+  return `проходит через ${given.length > 1 ? 'точки' : 'точку'} ${andList(given.map((g) => g.name))} параллельно ${cond.k === 'pl' ? 'плоскости' : 'прямой'} ${condName(fig, cond)}`;
+}
+
+// ===== «Один шаг»: что делать дальше, если на рисунке уже есть построения ученика =====
+// Смотрим, какие следы секущей плоскости уже проведены и какие её точки уже отмечены, и продолжаем кратчайшим путём.
+// Возвращает {text, act, pts, line?} — act: действия построения ([['l', a, b], …], номера точек cons),
+// или {done: true, ids, text}, если все вершины сечения уже на рисунке.
+function nextStep(task, cons) {
+  const { fig, sec, given, cond } = task;
+  let start = 0;
+  cons.lines.forEach((L) => {
+    if (L.kind === 'e' || !inPlane(L.p, sec.pl) || !inPlane(vadd(L.p, L.d), sec.pl)) return;
+    L.planes.forEach((f) => { start |= 1 << f; });
+  });
+  const known = cons.pts.filter((p) => p.kind === 'a' && inPlane(p.P, sec.pl)).map((p) => p.P);
+  const sol = solveSection(fig, given, sec, { par: fig.par.length > 0, cond, start, known, inRange: (F) => cons.inRange(F) });
+  if (!sol) return null;
+  const idOf = (P) => { const k = vkey(P); return cons.keys.has(k) ? cons.keys.get(k) : -1; };
+  const nmOf = (i) => cons.pts[i].name;
+  let pre = '';
+  for (const m of sol.moves) {
+    if (freeMove(m)) {
+      if (m.how === 'par') { const s = sec.sides.find((x) => x.f === m.f || x.f2 === m.f); pre = `Ребро ${fig.E[s.e].name} — сторона сечения: грани ${fig.F[m.ref].name} и ${fig.F[m.f].name} параллельны. `; }
+      continue;
+    }
+    const need = m.how === 'thr' ? [m.a, m.b] : [m.t];
+    for (const p of need) {
+      if (idOf(sol.pts[p].P) >= 0) continue;
+      // точки на рисунке нет (построение без подсказки): продлить ребро и отметить пересечение
+      const ei = sol.pts[p].ei, e = fig.E[ei];
+      const li = cons.lines.findIndex((L) => L.kind !== 'e' && onLine(sol.pts[p].P, L.p, L.d) && inPlane(vadd(L.p, L.d), sec.pl) && inPlane(L.p, sec.pl) && L.planes.some((f) => e.faces.includes(f)));
+      if (li < 0) return null;
+      const f = cons.lines[li].planes.find((x) => e.faces.includes(x));
+      return { act: [['e', ei], ['x', li, ei]], kind: 'x', ei, li, f, pre };
+    }
+    if (m.how === 'thr') return { act: [['l', idOf(sol.pts[m.a].P), idOf(sol.pts[m.b].P)]], kind: 'thr', f: m.f, cr: sol.crossed.includes(m.f), pre };
+    const t = idOf(sol.pts[m.t].P);
+    if (m.how === 'cond') return { act: [['p', t, m.a, m.b]], kind: 'cond', m, f: m.f, cr: sol.crossed.includes(m.f), pre };
+    const s = sec.sides.find((x) => x.f === m.ref || x.f2 === m.ref);
+    const a = idOf(sec.pts[s.i].P), b = idOf(sec.pts[s.j].P);
+    if (a < 0 || b < 0) return null;
+    return { act: [['p', t, a, b]], kind: 'par', f: m.f, ref: m.ref, cr: sol.crossed.includes(m.f), pre };
+  }
+  const ids = sec.pts.map((p) => idOf(p.P));
+  if (ids.some((i) => i < 0)) return null;
+  return { done: true, ids, text: `Все вершины сечения найдены: ${startName(ids.map(nmOf), given).split(/(?=[A-Z])/).join(', ')}. Отметьте их по порядку обхода и нажмите «Проверить».` };
+}
+
+// Текст шага — коротко (на телефоне 3–4 строки): что сделали и почему. r — итог Cons.step
+function stepSay(task, cons, st, r) {
+  const { fig, cond, sec } = task;
+  const n = (i) => cons.pts[i].name, F = (f) => fig.F[f].name;
+  const L = cons.lines[r.line], a = st.act[0];
+  const inSec = (i) => sec.pts.some((p) => vkey(p.P) === vkey(cons.pts[i].P));
+  // вершины сечения на проведённой прямой: они и дают сторону
+  const on = L.pts.filter(inSec), fresh = r.fresh.filter((i) => inSec(i));
+  const side = on.length === 2 && st.cr ? `${n(on[0])}${n(on[1])} — сторона сечения.` : '';
+  const got = fresh.length ? ` ${fresh.length > 1 ? 'Новые вершины' : 'Новая вершина'} — ${andList(fresh.map(n))}.` : '';
+  if (st.kind === 'x') {
+    const X = n(cons.keys.get(vkey(lineX(L.p, L.d, cons.lines[st.ei].p, cons.lines[st.ei].d))));
+    const ps = L.kind === 'l' ? [L.a, L.b] : L.pts.filter((i) => n(i) !== X).slice(0, 2);
+    const ln = ps.length === 2 ? n(ps[0]) + n(ps[1]) : 'Проведённая прямая';
+    return `${st.pre}${ln} и ${fig.E[st.ei].name} лежат в одной плоскости ${F(st.f)} — продлеваем их до пересечения. Точка ${X} лежит и на ${fig.E[st.ei].name}, и в секущей плоскости.`;
+  }
+  if (st.kind === 'thr') {
+    const ab = n(a[1]) + n(a[2]);
+    if (st.cr) return `${st.pre}${n(a[1])} и ${n(a[2])} лежат в плоскости грани ${F(st.f)} — соединяем.${got} ${side}`.trim();
+    return `${st.pre}${n(a[1])} и ${n(a[2])} лежат в плоскости ${F(st.f)}: прямая ${ab} — след секущей плоскости, он даёт точки на продолжениях рёбер.`;
+  }
+  const t = n(a[1]), ab = n(a[2]) + n(a[3]);
+  if (st.kind === 'par') return `${st.pre}Грани ${F(st.ref)} и ${F(st.f)} параллельны — их сечения параллельны. Через ${t} проводим прямую, параллельную ${ab}.${got}`;
+  return `${st.pre}${condWhy(fig, cond, st.m, true)} Проводим такую прямую через ${t}.${got}`;
 }
 
 // ===== 25-gen.js =====
 // ===== Типы заданий и генератор =====
-// Задание задаётся «спецификацией»: фигура, размеры, три точки (на ребре, в грани, на продолжении ребра).
+// Задание задаётся «спецификацией»: фигура, размеры, точки (на ребре, в грани, на продолжении ребра, вершина фигуры),
+// при надобности — условие «параллельно прямой или плоскости» (cond) или ошибка в готовом рисунке (err).
 // Генератор перебирает случайные спецификации по зерну, пока не найдёт подходящую:
-// нужное сечение, вершины сечения внутри рёбер, построение не длиннее 7 ходов, рисунок читается
+// нужное сечение, построение не длиннее 7 ходов, рисунок читается
 // (точки не слипаются, не лежат почти на чужих рёбрах, прямые пересекаются под заметным углом).
 
 const SECTIONS = [
   { id: 'tet', title: 'Пирамида', sub: 'треугольная пирамида DABC' },
   { id: 'box', title: 'Параллелепипед', sub: 'прямоугольный параллелепипед ABCDA₁B₁C₁D₁' },
-  { id: 'oth', title: 'Другие фигуры', sub: 'призма и четырёхугольная пирамида' },
+  { id: 'oth', title: 'Другие фигуры', sub: 'призмы, четырёхугольная пирамида, наклонный параллелепипед' },
 ];
 
+// how — как выбираются точки: vertex — на трёх рёбрах одной вершины, edges — на рёбрах, ext — одна на продолжении ребра,
+// face — одна в грани, faces — две-три в гранях, corner — через вершины фигуры (nv — сколько вершин в условии),
+// parpl — через точку параллельно плоскости (to: 'face' — грань, 'diag' — плоскость через три вершины), parln — через две точки
+// параллельно прямой, err — готовое сечение с ошибкой. min — не меньше стольких ходов (иначе слишком просто).
+// Список: новые типы — с новыми id (по ним прогресс и код узнают тип), прежние id не менять.
 const TYPES = [
   { id: 't1', sec: 'tet', fig: 'tet', lvl: 1, name: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 't5', sec: 'tet', fig: 'tet', lvl: 1, name: 'Через вершину', how: 'corner', nv: [1, 1, 2] },
   { id: 't2', sec: 'tet', fig: 'tet', lvl: 2, name: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 't6', sec: 'tet', fig: 'tet', lvl: 2, name: 'Параллельно грани', how: 'parpl', to: 'face' },
+  { id: 't7', sec: 'tet', fig: 'tet', lvl: 2, name: 'Параллельно прямой', how: 'parln', sizes: [3, 4, 4] },
+  { id: 't9', sec: 'tet', fig: 'tet', lvl: 2, name: 'Найдите ошибку', how: 'err', errs: ['cut', 'twice'] },
   { id: 't3', sec: 'tet', fig: 'tet', lvl: 3, name: 'Точка на продолжении ребра', how: 'ext' },
   { id: 't4', sec: 'tet', fig: 'tet', lvl: 3, name: 'Точка в грани', how: 'face' },
+  { id: 't8', sec: 'tet', fig: 'tet', lvl: 3, name: 'Точки внутри граней', how: 'faces', sizes: [3, 3, 4] },
   { id: 'b1', sec: 'box', fig: 'box', lvl: 1, name: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'b6', sec: 'box', fig: 'box', lvl: 1, name: 'Через вершины', how: 'corner', nv: [1, 2, 2, 3] },
   { id: 'b2', sec: 'box', fig: 'box', lvl: 2, name: 'Четырёхугольник', how: 'edges', size: 4 },
   { id: 'b3', sec: 'box', fig: 'box', lvl: 2, name: 'Пятиугольник', how: 'edges', size: 5 },
+  { id: 'b7', sec: 'box', fig: 'box', lvl: 2, name: 'Через вершины: достроить', how: 'corner', nv: [1, 1, 2, 3], min: 2, sizes: [4, 4, 5] },
+  { id: 'b11', sec: 'box', fig: 'box', lvl: 2, name: 'Найдите ошибку', how: 'err', errs: ['cut', 'move', 'twice'] },
   { id: 'b4', sec: 'box', fig: 'box', lvl: 3, name: 'Шестиугольник', how: 'edges', size: 6 },
   { id: 'b5', sec: 'box', fig: 'box', lvl: 3, name: 'Точка в грани', how: 'face' },
-  { id: 'r1', sec: 'oth', fig: 'pri', lvl: 1, name: 'Призма: треугольник у вершины', how: 'vertex', size: 3 },
-  { id: 'r2', sec: 'oth', fig: 'pri', lvl: 2, name: 'Призма: четырёхугольник', how: 'edges', size: 4 },
-  { id: 'r3', sec: 'oth', fig: 'pri', lvl: 3, name: 'Призма: пятиугольник', how: 'edges', size: 5 },
-  { id: 'q1', sec: 'oth', fig: 'pyr', lvl: 1, name: 'SABCD: треугольник у вершины', how: 'vertex', size: 3 },
-  { id: 'q2', sec: 'oth', fig: 'pyr', lvl: 2, name: 'SABCD: четырёхугольник', how: 'edges', size: 4 },
-  { id: 'q3', sec: 'oth', fig: 'pyr', lvl: 3, name: 'SABCD: пятиугольник', how: 'edges', size: 5 },
+  { id: 'b8', sec: 'box', fig: 'box', lvl: 3, name: 'Параллельно плоскости', how: 'parpl', to: 'diag', sizes: [3, 4, 6] },
+  { id: 'b9', sec: 'box', fig: 'box', lvl: 3, name: 'Параллельно прямой', how: 'parln' },
+  { id: 'b10', sec: 'box', fig: 'box', lvl: 3, name: 'Точки внутри граней', how: 'faces', sizes: [4, 4, 5] },
+  { id: 'r1', sec: 'oth', fig: 'pri', lvl: 1, name: 'Призма: треугольник у вершины', short: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'r2', sec: 'oth', fig: 'pri', lvl: 2, name: 'Призма: четырёхугольник', short: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 'r4', sec: 'oth', fig: 'pri', lvl: 2, name: 'Призма: через вершину', short: 'Через вершину', how: 'corner', nv: [1, 1, 2], min: 2 },
+  { id: 'r3', sec: 'oth', fig: 'pri', lvl: 3, name: 'Призма: пятиугольник', short: 'Пятиугольник', how: 'edges', size: 5 },
+  { id: 'r5', sec: 'oth', fig: 'pri', lvl: 3, name: 'Призма: параллельно прямой', short: 'Параллельно прямой', how: 'parln' },
+  { id: 'q1', sec: 'oth', fig: 'pyr', lvl: 1, name: 'SABCD: треугольник у вершины', short: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'q2', sec: 'oth', fig: 'pyr', lvl: 2, name: 'SABCD: четырёхугольник', short: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 'q4', sec: 'oth', fig: 'pyr', lvl: 2, name: 'SABCD: через вершину', short: 'Через вершину', how: 'corner', nv: [1, 1, 2], min: 2 },
+  { id: 'q5', sec: 'oth', fig: 'pyr', lvl: 2, name: 'SABCD: параллельно грани', short: 'Параллельно грани', how: 'parpl', to: 'face' },
+  { id: 'q3', sec: 'oth', fig: 'pyr', lvl: 3, name: 'SABCD: пятиугольник', short: 'Пятиугольник', how: 'edges', size: 5 },
+  { id: 'q6', sec: 'oth', fig: 'pyr', lvl: 3, name: 'SABCD: параллельно прямой', short: 'Параллельно прямой', how: 'parln' },
+  { id: 'h1', sec: 'oth', fig: 'hex', lvl: 1, name: 'Шестиугольная призма: треугольник', short: 'Треугольник у вершины', how: 'vertex', size: 3 },
+  { id: 'h2', sec: 'oth', fig: 'hex', lvl: 2, name: 'Шестиугольная призма: через вершины', short: 'Через вершины', how: 'corner', nv: [1, 2, 2, 3], min: 2, sizes: [4, 5, 6] },
+  { id: 'h3', sec: 'oth', fig: 'hex', lvl: 3, name: 'Шестиугольная призма: 5 сторон и больше', short: 'Пять сторон и больше', how: 'edges', size: [5, 6, 7, 8] },
+  { id: 'o1', sec: 'oth', fig: 'obl', lvl: 2, name: 'Наклонный параллелепипед: 4 стороны', short: 'Четырёхугольник', how: 'edges', size: 4 },
+  { id: 'o2', sec: 'oth', fig: 'obl', lvl: 3, name: 'Наклонный параллелепипед: 5–6 сторон', short: 'Пять или шесть сторон', how: 'edges', sizes: [5, 6] },
+  { id: 'x1', sec: 'oth', fig: ['pri', 'pyr', 'hex', 'obl'], lvl: 2, name: 'Найдите ошибку', how: 'err', errs: ['cut', 'move', 'twice'] },
 ];
 const TYPE = {};
 TYPES.forEach((t) => { TYPE[t.id] = t; });
@@ -1100,12 +1499,14 @@ const LVL_NAME = { 1: 'Уровень 1 · соединяем точки', 2: '�
 
 const T_IN = ['1/4', '1/3', '2/5', '1/2', '3/5', '2/3', '3/4'];
 const T_OUT = ['-1/2', '-1/3', '-2/5', '4/3', '3/2', '7/5'];
-const MAX_MOVES = 7;
+const MAX_MOVES = 7, MAX_HEX = 9;
 
 function dimsFor(kind, r) {
   if (kind === 'box') return { w: r.int(4, 8), d: r.int(3, 6), h: r.int(3, 7) };
   if (kind === 'pri') return { h: r.int(4, 8) };
   if (kind === 'pyr') return { h: r.int(6, 9) };
+  if (kind === 'hex') return { h: r.int(9, 14) };
+  if (kind === 'obl') return { w: r.int(5, 7), d: r.int(4, 6), h: r.int(4, 6), s: r.int(2, 3) };
   return {};
 }
 
@@ -1121,11 +1522,19 @@ function edgeByName(fig, s) {
 }
 const faceByName = (fig, s) => { const k = fig.F.findIndex((f) => f.name === nm(s)); if (k < 0) throw new Error('нет грани ' + s); return k; };
 
-// спецификация → фигура и точки условия
+const vertByName = (fig, s) => { const k = fig.V.findIndex((v) => v.id === s); if (k < 0) throw new Error('нет вершины ' + s); return k; };
+
+// спецификация → фигура, точки условия и условие «параллельно»
 function specGiven(spec) {
   const fig = makeFig(spec.fig, spec.dims);
-  const given = spec.G.map((g, i) => {
-    const name = g.name || 'KLM'[i];
+  let kn = 0;
+  const given = spec.G.map((g) => {
+    if (g.kind === 'v') { // вершина фигуры: имя — её собственное
+      const v = typeof g.v === 'number' ? g.v : vertByName(fig, g.v);
+      return { name: fig.V[v].name, kind: 'v', v, P: fig.V[v].P };
+    }
+    const name = g.name || 'KLM'[kn];
+    kn++;
     if (g.kind === 'f') {
       const f = typeof g.f === 'number' ? g.f : faceByName(fig, g.f);
       const vs = fig.F[f].vs;
@@ -1139,25 +1548,74 @@ function specGiven(spec) {
     const e = fig.E[ei];
     return { name, kind: g.kind, e: ei, t: qf(t), P: vlerp(fig.V[e.a].P, fig.V[e.b].P, t) };
   });
-  return { fig, given };
+  let cond = null;
+  if (spec.cond) {
+    const vs = spec.cond.vs.map((v) => (typeof v === 'number' ? v : vertByName(fig, v)));
+    cond = { k: spec.cond.k, vs: condVerts(fig, { k: spec.cond.k, vs }) };
+    // имя плоскости — с самой «ранней» вершины: ACC₁A₁, а не C₁A₁AC
+    if (cond.k === 'pl') {
+      const n = cond.vs.length, m = cond.vs.indexOf(Math.min(...cond.vs));
+      const fw = cond.vs.map((x, i) => cond.vs[(m + i) % n]), bw = cond.vs.map((x, i) => cond.vs[(m - i + n) % n]);
+      cond.vs = fw[1] < bw[1] ? fw : bw;
+    }
+  }
+  return { fig, given, cond };
 }
-// спецификация → задание {spec, fig, given, sec, sol, steps} или {bad}
+// секущая плоскость по условию: через три точки; через точку параллельно плоскости; через две точки параллельно прямой
+function specPlane(fig, given, cond) {
+  if (!cond) return planeOf(given[0].P, given[1].P, given[2].P);
+  const W = cond.vs.map((v) => fig.V[v].P);
+  let n;
+  if (cond.k === 'pl') n = planeOf(W[0], W[1], W[2]).n;
+  else n = vcross(vsub(given[1].P, given[0].P), vsub(W[1], W[0]));
+  return { n, c: vdot(n, given[0].P) };
+}
+const taskMoves = (t) => t.sol.moves.filter((m) => !freeMove(m)).length; // сколько прямых надо провести
+const isLen = (size, n) => !size || (Array.isArray(size) ? size.includes(n) : size === n);
+// спецификация → задание {spec, fig, given, cond, sec, sol, steps, err} или {bad}
 function buildTask(spec, want) {
-  const { fig, given } = specGiven(spec);
-  const sec = sectionOf(fig, given[0].P, given[1].P, given[2].P);
+  const { fig, given, cond } = specGiven(spec);
+  const pl = specPlane(fig, given, cond);
+  if (vzero(pl.n)) return { bad: 'line' };
+  const sec = sectionPl(fig, pl);
   if (sec.bad) return { bad: sec.bad };
-  if (want && want.size && sec.pts.length !== want.size) return { bad: 'size' };
-  const sol = solveSection(fig, given, sec, fig.par.length > 0);
+  if (want && want.how !== 'err' && !isLen(want.size, sec.pts.length)) return { bad: 'size' };
+  // точка условия на ребре, которое целиком лежит в секущей плоскости, — вырожденное условие
+  const inS = (v) => inPlane(fig.V[v].P, pl);
+  if (given.some((g) => g.e !== undefined && inS(fig.E[g.e].a) && inS(fig.E[g.e].b))) return { bad: 'degen' };
+  // параллельная прямая или плоскость не должна сама лежать в секущей
+  if (cond && inS(cond.vs[0])) return { bad: 'degen' };
+  // сечение через вершину — только там, где это видно из условия («через вершину», «параллельно»)
+  if (want && !['corner', 'parpl', 'parln'].includes(want.how) && sec.pts.some((p) => p.v !== undefined)) return { bad: 'vertex' };
+  if (spec.err && (spec.err.k === 'cut' ? sec.pts.length < 4 : spec.err.k === 'twice' && sec.pts.length > 5)) return { bad: 'err' };
+  if (want && quickBad(fig, sec, given)) return { bad: 'vis' };
+  const sol = solveSection(fig, given, sec, { par: fig.par.length > 0, cond });
   if (!sol) return { bad: 'nosol' };
-  if (sol.moves.length > MAX_MOVES) return { bad: 'long' };
-  const st = buildSteps(fig, given, sec, sol);
-  return { spec, fig, given, sec, sol, steps: st.steps, names: st.names, poly: st.poly };
+  // шестиугольная призма: точка сразу на продолжениях двух рёбер — случайное совпадение, рассуждение было бы запутанным
+  if (sol.pts.some((p) => p.kind === 'a' && p.planes.length > 2)) return { bad: 'coin' };
+  if (taskMoves({ sol }) > (fig.kind === 'hex' ? MAX_HEX : MAX_MOVES)) return { bad: 'long' };
+  const st = buildSteps(fig, given, sec, sol, cond);
+  const task = { spec, fig, given, cond, sec, sol, steps: st.steps, names: st.names, poly: st.poly };
+  if (spec.err) {
+    task.err = makeErr(task, spec.err);
+    if (!task.err) return { bad: 'err' };
+  }
+  return task;
+}
+// задание словами: что построить и что дано
+const planeName = (t) => t.given.map((g) => g.name).join('');
+function taskText(t) {
+  const what = `сечение ${t.fig.def.of} ${t.fig.name}`;
+  if (t.err) return `Сечение ${t.fig.def.of} плоскостью ${planeName(t)} построено с ошибкой. Какая сторона нарисована неверно?`;
+  if (t.cond) return `Постройте ${what} плоскостью, которая ${condText(t.fig, t.given, t.cond)}.`;
+  return `Постройте ${what} плоскостью ${planeName(t)}.`;
 }
 
 function randomSpec(T, r) {
-  const fig = makeFig(T.fig, dimsFor(T.fig, r));
-  const spec = { fig: T.fig, dims: fig.dims, G: [] };
-  const nE = fig.E.length;
+  const kind = Array.isArray(T.fig) ? r.pick(T.fig) : T.fig;
+  const fig = makeFig(kind, dimsFor(kind, r));
+  const spec = { fig: kind, dims: fig.dims, G: [] };
+  if (NEW_HOW[T.how]) { NEW_HOW[T.how](T, r, fig, spec); return spec; }
   if (T.how === 'vertex') {
     const deg = fig.V.map((v, i) => fig.E.filter((e) => e.a === i || e.b === i).length);
     const vs = fig.V.map((v, i) => i).filter((i) => deg[i] === 3);
@@ -1184,8 +1642,148 @@ function randomSpec(T, r) {
       spec.G = r.shuffle(spec.G);
     }
   }
-  if (nE < 3) throw new Error('мало рёбер');
   return spec;
+}
+
+// ---- новые способы выбрать условие ----
+const randW = (fig, f, r) => fig.F[f].vs.map(() => r.int(1, 4)); // точка внутри грани — веса её вершин
+const rEdge = (ei, r) => ({ kind: 'e', e: ei, t: r.pick(T_IN) });
+// плоскости через три вершины, которые режут фигуру (не грани): по одной записи на плоскость
+const DIAG = {};
+function diagPlanes(fig) {
+  if (DIAG[fig.kind]) return DIAG[fig.kind]; // какие вершины лежат в одной плоскости, от размеров не зависит
+  const out = [], seen = new Set(), n = fig.V.length;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) {
+    const pl = planeOf(fig.V[a].P, fig.V[b].P, fig.V[c].P);
+    const vs = fig.V.map((v, i) => i).filter((i) => inPlane(fig.V[i].P, pl)), k = vs.join();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (!sectionPl(fig, pl).bad) out.push(vs);
+  }
+  return (DIAG[fig.kind] = out);
+}
+const NEW_HOW = {
+  corner(T, r, fig, spec) {
+    const nv = r.pick(T.nv), vs = r.shuffle(fig.V.map((v, i) => i)).slice(0, nv);
+    const es = r.shuffle(fig.E.map((e, i) => i));
+    vs.sort((a, b) => a - b).forEach((v) => spec.G.push({ kind: 'v', v }));
+    es.slice(0, 3 - nv).forEach((ei) => spec.G.push(rEdge(ei, r)));
+  },
+  faces(T, r, fig, spec) {
+    const fs = r.shuffle(fig.F.map((f, i) => i)), three = r() < 0.4;
+    if (three) { // три точки: две — в одной грани, третья — в другой (иначе ни одну прямую не провести)
+      spec.G.push({ kind: 'f', f: fs[0], w: randW(fig, fs[0], r) }, { kind: 'f', f: fs[0], w: randW(fig, fs[0], r) }, { kind: 'f', f: fs[1], w: randW(fig, fs[1], r) });
+    } else {
+      spec.G.push({ kind: 'f', f: fs[0], w: randW(fig, fs[0], r) }, { kind: 'f', f: fs[1], w: randW(fig, fs[1], r) }, rEdge(r.int(0, fig.E.length - 1), r));
+    }
+    spec.G = r.shuffle(spec.G);
+  },
+  parpl(T, r, fig, spec) {
+    let vs;
+    if (T.to === 'face') vs = r.pick(fig.F).vs.slice(0, 3);
+    else { const p = r.pick(diagPlanes(fig)); vs = p.slice(0, 3); }
+    const f = r.int(0, fig.F.length - 1);
+    spec.G.push(r() < 0.25 ? { kind: 'f', f, w: randW(fig, f, r) } : rEdge(r.int(0, fig.E.length - 1), r));
+    spec.cond = { k: 'pl', vs };
+  },
+  parln(T, r, fig, spec) {
+    const es = r.shuffle(fig.E.map((e, i) => i));
+    spec.G.push(rEdge(es[0], r), rEdge(es[1], r));
+    const f = r.pick(fig.F).vs, i = r.int(0, f.length - 1), j = (i + r.int(1, f.length - 1)) % f.length;
+    spec.cond = { k: 'ln', vs: [Math.min(f[i], f[j]), Math.max(f[i], f[j])] };
+  },
+  err(T, r, fig, spec) {
+    r.shuffle(fig.E.map((e, i) => i)).slice(0, 3).forEach((ei) => spec.G.push(rEdge(ei, r)));
+    spec.err = { k: r.pick(T.errs), i: r.int(0, 5), t: r.pick(T_IN), e: r.int(0, 3) };
+  },
+};
+
+// ===== «Найдите ошибку»: готовый рисунок сечения, в котором неверна одна вершина или пропущена сторона =====
+// e.k: 'cut' — пропущена вершина i: отрезок через фигуру вместо двух сторон;
+//      'move' — вершина i передвинута по своему ребру: стороны на параллельных гранях не параллельны;
+//      'twice' — на стороне i лишняя вершина: две стороны в одной грани.
+// Возвращает {poly: [{P, F, name}], bad: [номера неверных сторон], why, short} или null, если такая ошибка здесь не годится.
+// Точки условия K, L, M всегда на месте: неверна только вершина, построенная «учеником».
+function makeErr(task, e) {
+  const { fig, sec, sol, names, given } = task;
+  const n = sec.pts.length, isG = (k) => sol.poly[k] < given.length;
+  const nmk = (k) => names[sol.poly[k]];
+  const good = sec.pts.map((p, k) => ({ P: p.P, F: vf(p.P), name: nmk(k) }));
+  const common = (A, B) => { const b = planesOf(fig, B); return planesOf(fig, A).filter((f) => b.includes(f)); };
+  if (sec.pts.some((p) => p.v !== undefined)) return null;
+  if (e.k === 'cut') {
+    if (n < 4) return null;
+    const free = sec.pts.map((p, k) => k).filter((k) => !isG(k));
+    if (!free.length) return null;
+    const k = free[e.i % free.length], a = (k + n - 1) % n, b = (k + 1) % n;
+    if (common(good[a].P, good[b].P).length) return null;
+    const poly = good.filter((p, x) => x !== k), i = poly.indexOf(good[a]);
+    const A = nmk(a), B = nmk(b);
+    return { k: e.k, poly, bad: [i], short: A + B,
+      why: `Точки ${A} и ${B} не лежат в одной грани: отрезок ${A}${B} идёт внутри фигуры, а стороны сечения лежат на гранях. Здесь пропущена вершина на ребре ${fig.E[sec.pts[k].e].name}.` };
+  }
+  if (e.k === 'move') {
+    const free = sec.pts.map((p, k) => k).filter((k) => !isG(k));
+    if (!free.length) return null;
+    const k = free[e.i % free.length], a = (k + n - 1) % n, b = (k + 1) % n;
+    const ed = fig.E[sec.pts[k].e], P = vlerp(fig.V[ed.a].P, fig.V[ed.b].P, e.t);
+    const t0 = qf(lineT(good[k].P, fig.V[ed.a].P, vsub(fig.V[ed.b].P, fig.V[ed.a].P)));
+    if (Math.abs(t0 - qf(qp(e.t))) < 0.18) return null;
+    // сторона через неверную вершину и верная сторона (через точки условия) на параллельной грани
+    for (const side of [a, k]) { // стороны a (a—k) и k (k—b)
+      const f = sec.sides[side].f;
+      const o = sec.sides.findIndex((s, x) => x !== a && x !== k && parOf(fig, f).includes(s.f) && isG(s.i) && isG(s.j));
+      if (o < 0) continue;
+      const poly = good.slice();
+      poly[k] = { P, F: vf(P), name: nmk(k) };
+      const S1 = nmk(sec.sides[o].i) + nmk(sec.sides[o].j), S2 = poly[side].name + poly[(side + 1) % n].name;
+      const d1 = [vsub(poly[sec.sides[o].j].P, poly[sec.sides[o].i].P), vsub(poly[(side + 1) % n].P, poly[side].P)];
+      if (vzero(vcross(d1[0], d1[1]))) return null;
+      return { k: e.k, poly, bad: [a, k], short: S2, pair: [o, side],
+        why: `Грани ${fig.F[sec.sides[o].f].name} и ${fig.F[f].name} параллельны, поэтому стороны ${S1} и ${S2} должны быть параллельны, а здесь это не так. Вершина ${nmk(k)} построена неверно.` };
+    }
+    return null;
+  }
+  // 'twice': между вершинами стороны i вставлена лишняя точка на другом ребре той же грани
+  if (n > 5) return null;
+  const i = e.i % n, j = (i + 1) % n, f = sec.sides[i].f;
+  if (!isG(i) || !isG(j)) return null;
+  const es = fig.F[f].edges.filter((x) => x !== sec.pts[i].e && x !== sec.pts[j].e);
+  const ed = fig.E[es[e.e % es.length]];
+  const P = vlerp(fig.V[ed.a].P, fig.V[ed.b].P, e.t);
+  const nm3 = V_NAMES.find((x) => !Object.values(names).includes(x));
+  const poly = good.slice(0, i + 1).concat([{ P, F: vf(P), name: nm3 }], good.slice(i + 1));
+  const A = nmk(i), B = nmk(j);
+  return { k: e.k, poly, bad: [i, i + 1], short: A + nm3,
+    why: `Эти стороны лежат в одной грани ${fig.F[f].name}, а две плоскости пересекаются по одной прямой: на грани — не больше одной стороны сечения. ${A} и ${B} надо соединить сразу.` };
+}
+// читается ли рисунок с ошибкой: точки не слипаются, ошибку видно
+function errVisual(task) {
+  const { fig, err } = task, view = viewOf(fig.def.view.yaw, fig.def.view.pitch);
+  const p2 = (F) => view.p(F).slice(0, 2);
+  const vx = fig.V.map((v) => p2(v.F)), ps = err.poly.map((p) => p2(p.F));
+  const xs = vx.map((p) => p[0]), ys = vx.map((p) => p[1]);
+  const u = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const all = vx.concat(ps);
+  for (let i = 0; i < all.length; i++) for (let j = Math.max(i + 1, vx.length); j < all.length; j++) if (Math.hypot(all[i][0] - all[j][0], all[i][1] - all[j][1]) < 0.09 * u) return 'close';
+  const n = ps.length;
+  for (let i = 0; i < n; i++) {
+    const a = ps[i], b = ps[(i + 1) % n];
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.16 * u) return 'short';
+    // стороны не сливаются друг с другом и с рёбрами: иначе непонятно, на что нажали
+    for (let j = 0; j < n; j++) if (j !== i && j !== (i + 1) % n && seg2(ps[j], a, b) < 0.06 * u) return 'near';
+    for (const e of fig.E) {
+      const d = [vx[e.b][0] - vx[e.a][0], vx[e.b][1] - vx[e.a][1]];
+      if (ang2([b[0] - a[0], b[1] - a[1]], d) < 0.13 && seg2([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], vx[e.a], vx[e.b]) < 0.05 * u) return 'edge';
+    }
+  }
+  err.poly.forEach((p, i) => { if (task.sec.pts.some((q) => veq(q.P, p.P))) return; for (const e of fig.E) { if (!onLine(p.P, fig.V[e.a].P, vsub(fig.V[e.b].P, fig.V[e.a].P)) && seg2(ps[i], vx[e.a], vx[e.b]) < 0.045 * u) err.close = true; } });
+  if (err.close) return 'near-edge';
+  if (err.pair) { // непараллельность видно глазом
+    const d = err.pair.map((s) => [ps[(s + 1) % n][0] - ps[s][0], ps[(s + 1) % n][1] - ps[s][1]]);
+    if (ang2(d[0], d[1]) < 0.3) return 'angle';
+  }
+  return '';
 }
 
 // ---- читается ли рисунок в «учебном» виде ----
@@ -1200,6 +1798,23 @@ function ang2(u, v) { // угол между направлениями (без 
   const c = Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]) || 1);
   return Math.acos(Math.min(1, c));
 }
+// быстрый отсев до решателя: те же условия, что в visualCheck, но только для вершин сечения и точек условия
+function quickBad(fig, sec, given) {
+  const view = viewOf(fig.def.view.yaw, fig.def.view.pitch), nS = vf(sec.pl.n);
+  if (Math.abs(fdot(nS, view.c)) / flen(nS) < 0.2) return true;
+  const vx = fig.V.map((v) => view.p(v.F));
+  const xs = vx.map((p) => p[0]), ys = vx.map((p) => p[1]);
+  const u = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const ps = sec.pts.filter((p) => p.v === undefined).map((p) => ({ q: view.p(vf(p.P)), e: p.e }));
+  given.forEach((g) => { if (g.kind === 'f' || g.kind === 'x') ps.push({ q: view.p(vf(g.P)), e: g.e === undefined ? -1 : g.e }); });
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i].q;
+    for (const b of vx) if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.065 * u) return true;
+    for (let j = 0; j < i; j++) if (Math.hypot(a[0] - ps[j].q[0], a[1] - ps[j].q[1]) < 0.065 * u) return true;
+    for (let ei = 0; ei < fig.E.length; ei++) if (ei !== ps[i].e && seg2(a, vx[fig.E[ei].a], vx[fig.E[ei].b]) < 0.035 * u) return true;
+  }
+  return false;
+}
 function visualCheck(task) {
   const { fig, sec, sol, steps } = task;
   const view = viewOf(fig.def.view.yaw, fig.def.view.pitch);
@@ -1210,7 +1825,7 @@ function visualCheck(task) {
   const last = steps[steps.length - 1];
   // все точки, которые появляются на рисунках решения (и вершины сечения, и вспомогательные X, Y…)
   const used = [...new Set(steps.flatMap((s) => s.pts))];
-  const sp = used.map((i) => sol.pts[i]);
+  const sp = used.map((i) => sol.pts[i]).filter((p) => p.corner === undefined); // вершины фигуры уже есть в vx
   // сечение не видно «с ребра»
   const nS = vf(sec.pl.n);
   if (Math.abs(fdot(nS, view.c)) / flen(nS) < 0.2) return 'edge-on';
@@ -1242,20 +1857,63 @@ function visualCheck(task) {
       const ed = fsub(fig.V[e.b].F, fig.V[e.a].F);
       if (ang2(td, [fdot(ed, view.r), fdot(ed, view.u)]) < 0.24) return 'angle';
     }
+    // след через вершину фигуры не сливается с рёбрами этой грани, выходящими из неё
+    for (const i of last.pts) {
+      const c = sol.pts[i].corner;
+      if (c === undefined || !sol.pts[i].planes.includes(tr.f)) continue;
+      for (const ei of fig.F[tr.f].edges) {
+        const e = fig.E[ei];
+        if (e.a !== c && e.b !== c) continue;
+        const ed = fsub(fig.V[e.b].F, fig.V[e.a].F);
+        if (ang2(td, [fdot(ed, view.r), fdot(ed, view.u)]) < 0.16) return 'angle';
+      }
+    }
+  }
+  // сторона сечения не проходит на рисунке почти через чужую вершину фигуры (кажется, что плоскость идёт через неё)
+  if (task.cond || task.given.some((g) => g.kind === 'v')) {
+    const ps = sec.pts.map((p) => P2(vf(p.P)));
+    for (let i = 0; i < ps.length; i++) {
+      for (let v = 0; v < vx.length; v++) {
+        if (sec.pts.some((p) => p.v === v)) continue;
+        if (seg2(vx[v], ps[i], ps[(i + 1) % ps.length]) < 0.03 * u) return 'near-vertex';
+      }
+    }
   }
   return '';
 }
 
+// «через вершины»: вершину сечения ученик видит из условия или получает построением; одной вершины мало, если всё решается сразу
+function cornerOk(T, t) {
+  const known = t.sol.moves.every((m) => m.how !== 'edge' || (t.sol.pts[m.a].corner !== undefined && t.sol.pts[m.b].corner !== undefined));
+  if (!known) return false;
+  // вторая прямая нужна обязательно: на «достроить» есть параллельная или след
+  return !T.min || t.sol.moves.some((m) => m.how === 'par' || (m.how === 'thr' && (!t.sol.pts[m.a].region.length || !t.sol.pts[m.b].region.length)));
+}
+// «параллельно»: условие действительно используется, и только на гранях, которые сечение пересекает
+function condOk(t) {
+  const c = t.sol.moves.filter((m) => m.how === 'cond');
+  return c.length > 0 && c.every((m) => t.sol.crossed.includes(m.f));
+}
+// какие ошибки для какой фигуры составляются быстро («move» — только где есть параллельные грани)
+const ERR_FOR = { tet: ['cut', 'twice'], box: ['cut', 'move', 'twice'], pri: ['cut', 'twice'], pyr: ['cut', 'twice'], hex: ['cut'], obl: ['cut', 'move', 'twice'] };
 function genTask(typeId, seed) {
   const T = TYPE[typeId];
   const r = rngOf(seed);
+  // sizes, errs — чтобы разные виды сечений и ошибок встречались одинаково часто
+  const W = Object.assign({}, T, T.sizes ? { size: r.pick(T.sizes) } : {});
+  if (T.errs) {
+    if (Array.isArray(T.fig)) W.fig = r.pick(T.fig);
+    W.errs = [r.pick(T.errs.filter((e) => ERR_FOR[W.fig].includes(e)))];
+  }
   for (let at = 0; at < 6000; at++) {
-    const spec = randomSpec(T, r);
-    const t = buildTask(spec, T);
+    const spec = randomSpec(W, r);
+    const t = buildTask(spec, W);
     if (t.bad) continue;
-    if (T.lvl === 1 && t.sol.moves.some((m) => m.how !== 'thr' || !t.sol.pts[m.a].region.length || !t.sol.pts[m.b].region.length)) continue;
-    if (T.lvl > 1 && t.sol.moves.length < 3) continue;
-    if (visualCheck(t)) continue;
+    if (T.lvl === 1 && t.sol.moves.some((m) => (m.how !== 'thr' && m.how !== 'edge') || !t.sol.pts[m.a].region.length || !t.sol.pts[m.b].region.length)) continue;
+    if (T.how === 'corner' && !cornerOk(T, t)) continue;
+    if (t.cond && !condOk(t)) continue;
+    if (T.lvl > 1 && taskMoves(t) < (T.min || 3)) continue;
+    if (visualCheck(t) || (t.err && errVisual(t))) continue;
     spec.type = typeId;
     t.type = typeId;
     t.seed = seed;
@@ -1282,6 +1940,51 @@ function fitPoints(task) {
   return task.fig.V.map((v) => v.F).concat(used.map((i) => task.sol.pts[i].F));
 }
 
+// ===== 26-mini.js =====
+// ===== Мини-чертежи к типам заданий =====
+// Готовые спокойные примеры для карточек (подобраны: крупное сечение, мало линий за фигурой). Ключ — id типа;
+// learn, sec-… — плитки главного экрана. tests/core.js проверяет, что каждый строится.
+const MINI_SPEC = {
+  t1: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 4, t: '1/4' }, { kind: 'e', e: 3, t: '2/3' }, { kind: 'e', e: 5, t: '2/3' }] },
+  t5: { fig: 'tet', dims: {}, G: [{ kind: 'v', v: 0 }, { kind: 'v', v: 2 }, { kind: 'e', e: 4, t: '1/3' }] },
+  t2: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 1, t: '1/3' }, { kind: 'e', e: 2, t: '3/4' }, { kind: 'e', e: 3, t: '1/4' }] },
+  t6: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 1, t: '1/4' }], cond: { k: 'pl', vs: [0, 1, 3] } },
+  t7: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 1, t: '1/4' }, { kind: 'e', e: 3, t: '1/3' }], cond: { k: 'ln', vs: [0, 1] } },
+  t9: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 5, t: '1/4' }, { kind: 'e', e: 0, t: '2/3' }, { kind: 'e', e: 4, t: '1/3' }], err: { k: 'cut', i: 1, t: '1/2', e: 2 } },
+  t3: { fig: 'tet', dims: {}, G: [{ kind: 'x', e: 1, t: '-1/2' }, { kind: 'e', e: 3, t: '1/3' }, { kind: 'e', e: 5, t: '3/5' }] },
+  t4: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 2, t: '3/4' }, { kind: 'f', f: 3, w: [3, 4, 4] }, { kind: 'e', e: 1, t: '1/3' }] },
+  t8: { fig: 'tet', dims: {}, G: [{ kind: 'f', f: 2, w: [1, 4, 4] }, { kind: 'f', f: 1, w: [1, 1, 3] }, { kind: 'e', e: 5, t: '3/4' }] },
+  b1: { fig: 'box', dims: { w: 4, d: 5, h: 4 }, G: [{ kind: 'e', e: 9, t: '1/3' }, { kind: 'e', e: 4, t: '1/3' }, { kind: 'e', e: 5, t: '2/3' }] },
+  b6: { fig: 'box', dims: { w: 5, d: 5, h: 7 }, G: [{ kind: 'v', v: 1 }, { kind: 'v', v: 4 }, { kind: 'v', v: 6 }] },
+  b2: { fig: 'box', dims: { w: 6, d: 6, h: 6 }, G: [{ kind: 'e', e: 5, t: '2/5' }, { kind: 'e', e: 7, t: '1/2' }, { kind: 'e', e: 1, t: '1/2' }] },
+  b3: { fig: 'box', dims: { w: 5, d: 5, h: 4 }, G: [{ kind: 'e', e: 4, t: '1/4' }, { kind: 'e', e: 6, t: '1/3' }, { kind: 'e', e: 1, t: '3/5' }] },
+  b7: { fig: 'box', dims: { w: 4, d: 4, h: 6 }, G: [{ kind: 'v', v: 1 }, { kind: 'e', e: 6, t: '3/4' }, { kind: 'e', e: 10, t: '1/2' }] },
+  b11: { fig: 'box', dims: { w: 6, d: 5, h: 6 }, G: [{ kind: 'e', e: 8, t: '2/3' }, { kind: 'e', e: 2, t: '1/3' }, { kind: 'e', e: 6, t: '3/4' }], err: { k: 'move', i: 2, t: '3/4', e: 0 } },
+  b4: { fig: 'box', dims: { w: 4, d: 6, h: 5 }, G: [{ kind: 'e', e: 0, t: '1/4' }, { kind: 'e', e: 7, t: '2/3' }, { kind: 'e', e: 1, t: '2/3' }] },
+  b5: { fig: 'box', dims: { w: 4, d: 5, h: 5 }, G: [{ kind: 'e', e: 7, t: '3/5' }, { kind: 'e', e: 5, t: '3/5' }, { kind: 'f', f: 3, w: [4, 4, 2, 3] }] },
+  b8: { fig: 'box', dims: { w: 4, d: 6, h: 5 }, G: [{ kind: 'e', e: 10, t: '1/2' }], cond: { k: 'pl', vs: [1, 4, 6] } },
+  b9: { fig: 'box', dims: { w: 5, d: 5, h: 5 }, G: [{ kind: 'e', e: 6, t: '2/5' }, { kind: 'e', e: 7, t: '2/5' }], cond: { k: 'ln', vs: [3, 7] } },
+  b10: { fig: 'box', dims: { w: 4, d: 5, h: 3 }, G: [{ kind: 'f', f: 1, w: [3, 1, 3, 3] }, { kind: 'f', f: 5, w: [3, 3, 4, 4] }, { kind: 'e', e: 5, t: '2/3' }] },
+  r1: { fig: 'pri', dims: { h: 7 }, G: [{ kind: 'e', e: 4, t: '3/4' }, { kind: 'e', e: 3, t: '1/4' }, { kind: 'e', e: 7, t: '1/4' }] },
+  r2: { fig: 'pri', dims: { h: 8 }, G: [{ kind: 'e', e: 4, t: '1/2' }, { kind: 'e', e: 1, t: '1/2' }, { kind: 'e', e: 3, t: '1/2' }] },
+  r4: { fig: 'pri', dims: { h: 7 }, G: [{ kind: 'v', v: 0 }, { kind: 'v', v: 2 }, { kind: 'e', e: 3, t: '1/2' }] },
+  r3: { fig: 'pri', dims: { h: 6 }, G: [{ kind: 'e', e: 1, t: '1/2' }, { kind: 'e', e: 3, t: '3/5' }, { kind: 'e', e: 7, t: '2/5' }] },
+  r5: { fig: 'pri', dims: { h: 7 }, G: [{ kind: 'e', e: 6, t: '3/5' }, { kind: 'e', e: 0, t: '1/2' }], cond: { k: 'ln', vs: [3, 5] } },
+  q1: { fig: 'pyr', dims: { h: 7 }, G: [{ kind: 'e', e: 1, t: '2/3' }, { kind: 'e', e: 5, t: '1/4' }, { kind: 'e', e: 0, t: '2/5' }] },
+  q2: { fig: 'pyr', dims: { h: 6 }, G: [{ kind: 'e', e: 6, t: '1/3' }, { kind: 'e', e: 2, t: '1/4' }, { kind: 'e', e: 0, t: '1/4' }] },
+  q4: { fig: 'pyr', dims: { h: 7 }, G: [{ kind: 'v', v: 0 }, { kind: 'e', e: 6, t: '3/5' }, { kind: 'e', e: 2, t: '1/4' }] },
+  q5: { fig: 'pyr', dims: { h: 7 }, G: [{ kind: 'e', e: 7, t: '2/5' }], cond: { k: 'pl', vs: [4, 0, 1] } },
+  q3: { fig: 'pyr', dims: { h: 6 }, G: [{ kind: 'e', e: 6, t: '3/4' }, { kind: 'e', e: 4, t: '3/5' }, { kind: 'e', e: 1, t: '2/5' }] },
+  q6: { fig: 'pyr', dims: { h: 6 }, G: [{ kind: 'e', e: 6, t: '1/4' }, { kind: 'e', e: 3, t: '2/5' }], cond: { k: 'ln', vs: [0, 1] } },
+  h1: { fig: 'hex', dims: { h: 11 }, G: [{ kind: 'e', e: 2, t: '2/5' }, { kind: 'e', e: 3, t: '2/5' }, { kind: 'e', e: 15, t: '1/4' }] },
+  h2: { fig: 'hex', dims: { h: 10 }, G: [{ kind: 'v', v: 5 }, { kind: 'v', v: 8 }, { kind: 'e', e: 9, t: '3/5' }] },
+  h3: { fig: 'hex', dims: { h: 10 }, G: [{ kind: 'e', e: 15, t: '3/4' }, { kind: 'e', e: 13, t: '1/3' }, { kind: 'e', e: 9, t: '1/2' }] },
+  o1: { fig: 'obl', dims: { w: 6, d: 6, h: 6, s: 2 }, G: [{ kind: 'e', e: 7, t: '1/2' }, { kind: 'e', e: 5, t: '3/5' }, { kind: 'e', e: 3, t: '1/2' }] },
+  o2: { fig: 'obl', dims: { w: 6, d: 5, h: 5, s: 2 }, G: [{ kind: 'e', e: 1, t: '2/5' }, { kind: 'e', e: 10, t: '2/5' }, { kind: 'e', e: 7, t: '2/5' }] },
+  x1: { fig: 'obl', dims: { w: 7, d: 5, h: 4, s: 2 }, G: [{ kind: 'e', e: 4, t: '3/4' }, { kind: 'e', e: 0, t: '2/3' }, { kind: 'e', e: 7, t: '3/5' }], err: { k: 'cut', i: 4, t: '3/5', e: 3 } },
+};
+Object.assign(MINI_SPEC, { learn: MINI_SPEC.t3, 'sec-tet': MINI_SPEC.t8, 'sec-box': MINI_SPEC.b8, 'sec-oth': MINI_SPEC.h3 });
+
 // ===== 27-splash.js =====
 // ===== Сцены заставки =====
 // Каждая сцена — короткое построение сечения «как в тетради»: точки условия, прямые, которые «рисует рука»,
@@ -1297,6 +2000,7 @@ function fitPoints(task) {
 //   ['p', b, цвет]         — появляется точка b.
 // Цвет: c1 — янтарный, c2 — синий, '' — графит. Цвет новой точки — цвет стрелок, из которых она получилась.
 // T — сколько секунд идёт заставка (у всех 10); view — свой поворот (иначе «учебный» вид фигуры).
+// inner — вспомогательные плоскости (через вершины фигуры): прямые построения могут лежать и в них; aux — точки не в секущей плоскости.
 // Стрелка начинается у той из проведённых точек, что ближе к новой: не перечёркивает точки и подписи по дороге.
 const SPLASH = [
   { name: 'tri', T: 10, view: { yaw: 0.3, pitch: 0.42 }, // треугольник: все три точки на боковых рёбрах
@@ -1327,7 +2031,48 @@ const SPLASH = [
     pts: { X: ['x', 'L', 'M', 'B', 'B1'], N: ['x', 'X', 'K', 'A', 'A1'] },
     ops: [['l', 'K', 'L', ''], ['l', 'L', 'M', ''], ['a', 'L', 'X', 'c1'], ['e', 'B', 'B1', 'X', 'c1'], ['p', 'X', 'c1'], ['l', 'X', 'K', 'c2'], ['a', 'K', 'N', 'c2'], ['p', 'N', 'c2'],
       ['l', 'M', 'N', '']] },
+  { name: 'quad', T: 10, view: { yaw: 1.16, pitch: 0.36 }, inner: ['SAC', 'SBD'], aux: ['O'], // SABCD: KM ∩ SO = X, LX ∩ SD = N
+    spec: { fig: 'pyr', dims: { h: 8 }, G: [{ kind: 'e', e: 'SA', t: '1/3' }, { kind: 'e', e: 'SB', t: '1/2' }, { kind: 'e', e: 'SC', t: '2/3' }] },
+    pts: { O: ['x', 'A', 'C', 'B', 'D'], X: ['x', 'K', 'M', 'S', 'O'], N: ['x', 'L', 'X', 'S', 'D'] },
+    ops: [['l', 'A', 'C', ''], ['l', 'B', 'D', ''], ['p', 'O', ''], ['l', 'S', 'O', ''], ['l', 'K', 'M', 'c1'], ['p', 'X', 'c1'], ['a', 'L', 'N', 'c2'], ['p', 'N', 'c2'],
+      ['l', 'K', 'L', ''], ['l', 'L', 'M', '']] },
+  { name: 'six', T: 10, // правильная шестиугольная призма: LN ∥ KM, LN ∩ E₁F₁ = X, XM ∩ FF₁ = P, NQ ∥ PM
+    spec: { fig: 'hex', dims: { h: 11 }, G: [{ kind: 'e', e: 'CD', t: '1/2' }, { kind: 'e', e: 'A1F1', t: '2/5' }, { kind: 'e', e: 'EF', t: '1/2' }] },
+    pts: { N: ['par', 'L', 'K', 'M', 'B1', 'C1'], X: ['x', 'L', 'N', 'E1', 'F1'], P: ['x', 'X', 'M', 'F', 'F1'], Q: ['par', 'N', 'M', 'P', 'C', 'C1'] },
+    ops: [['l', 'K', 'M', 'c1'], ['a', 'L', 'N', 'c1'], ['p', 'N', 'c1'], ['a', 'L', 'X', 'c1'], ['e', 'E1', 'F1', 'X', 'c1'], ['p', 'X', 'c1'],
+      ['l', 'X', 'M', 'c2'], ['p', 'P', 'c2'], ['a', 'N', 'Q', 'c2'], ['p', 'Q', 'c2']] }, // LP и QK — сразу сторонами сечения
+  { name: 'obl', T: 10, // наклонный параллелепипед: MN ∥ KL, LP ∥ KN
+    spec: { fig: 'obl', dims: { w: 6, d: 6, h: 6, s: 2 }, G: [{ kind: 'e', e: 'A1B1', t: '2/5' }, { kind: 'e', e: 'C1D1', t: '1/4' }, { kind: 'e', e: 'BC', t: '1/2' }] },
+    pts: { N: ['par', 'M', 'K', 'L', 'A', 'B'], P: ['par', 'L', 'K', 'N', 'C', 'C1'] },
+    ops: [['l', 'K', 'L', 'c1'], ['a', 'M', 'N', 'c1'], ['p', 'N', 'c1'], ['l', 'K', 'N', 'c2'], ['a', 'L', 'P', 'c2'], ['p', 'P', 'c2'], ['l', 'M', 'P', '']] },
 ];
+
+// Поворот в конце заставки: от вида сцены к положению «сечение с ребра» (весь многоугольник сливается в одну линию —
+// видно, что он плоский) и дальше, пока сечение снова не раскроется. Возвращает [{yaw, pitch}] — начало, середина, конец.
+function splashTurn(sc, G) {
+  const v0 = sc.view || G.fig.def.view, n = vf(G.sec.pl.n), L = flen(n);
+  const face = (y, p) => fdot(n, viewOf(y, p).c) / L; // 0 — с ребра, ±1 — прямо на зрителя
+  let best = null;
+  for (const s of [1, -1]) {
+    for (let p = -0.05; p <= 0.75; p += 0.05) {
+      let a = 0, fa = face(v0.yaw, p);
+      for (let d = 0.05; d <= 1.9; d += 0.05) {
+        const f = face(v0.yaw + s * d, p);
+        if (f * fa <= 0) {
+          let lo = a, hi = d;
+          for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (face(v0.yaw + s * m, p) * fa > 0) lo = m; else hi = m; }
+          for (const e of hi < 0.25 ? [] : [0.45, 0.6, 0.75, 0.95, -0.7, -1]) { // меньше нуля — повернуть обратно (для почти горизонтальных сечений)
+            const y2 = v0.yaw + s * (hi + e), f2 = Math.abs(face(y2, v0.pitch));
+            const cost = Math.abs(hi - 0.75) + 2.2 * Math.abs(p - v0.pitch) + 1.5 * Math.max(0, 0.45 - f2) + 0.4 * Math.abs(e) + (e < 0 ? 0.4 : 0);
+            if (f2 > 0.25 && (!best || cost < best.cost)) best = { cost, way: [{ yaw: v0.yaw, pitch: v0.pitch }, { yaw: v0.yaw + s * hi, pitch: p }, { yaw: y2, pitch: v0.pitch }] };
+          }
+        }
+        a = d; fa = f;
+      }
+    }
+  }
+  return best && best.way;
+}
 
 // точная геометрия сцены: фигура, точки по именам (P — точно, F — плавающие), сечение и имена его вершин по порядку обхода
 function splashGeom(sc) {
@@ -1520,7 +2265,8 @@ class Stage {
     host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
       + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>'
         + '<div class="bzoom"><button type="button" data-z="-1" aria-label="Уменьшить" title="Уменьшить">−</button><button type="button" data-z="1" aria-label="Увеличить" title="Увеличить">+</button></div>')
-      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '');
+      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '')
+      + (this.o.static ? '' : '<p class="stip" aria-live="polite"></p>');
     this.svg = host.querySelector('svg');
     this.btn = host.querySelector('.b3d');
     this.free = false;
@@ -1544,13 +2290,25 @@ class Stage {
     b[0].disabled = this.zm <= ZOOM_MIN + 1e-9;
     b[1].disabled = this.zm >= ZOOM_MAX - 1e-9;
   }
+  // короткая подпись под рисунком (как поворачивать и т. п.) — не закрывает чертёж и сама гаснет
+  tip(text, ms) {
+    const el = this.host.querySelector('.stip');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(this.tipTm);
+    this.tipTm = setTimeout(() => el.classList.remove('on'), ms || 3200);
+  }
+  // показать новое (fresh) плавно: линия «рисуется», точка появляется. Перерисовки (поворот, размер) показ не начинают заново
+  play() { this.t0 = performance.now(); }
   setHint(on) { if (this.hbtn) this.hbtn.setAttribute('aria-pressed', String(on)); }
   destroy() { if (this.ro) this.ro.disconnect(); this.dead = true; }
-  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде
-  setFig(fig, fit, keepView) {
+  // fig, fit — точки (плавающие), которые должны поместиться в «учебном» виде; view — свой поворот (для картинок)
+  setFig(fig, fit, view) {
     this.fig = fig;
     this.fitPts = fit;
-    if (!keepView || !this.view) { this.yaw = fig.def.view.yaw; this.pitch = fig.def.view.pitch; }
+    this.v0 = view || fig.def.view;
+    this.yaw = this.v0.yaw; this.pitch = this.v0.pitch;
     this.view = viewOf(this.yaw, this.pitch);
     this.resize(true);
   }
@@ -1558,7 +2316,7 @@ class Stage {
     this.free = on;
     if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
     this.host.classList.toggle('free', on);
-    const d = this.fig.def.view;
+    const d = this.v0;
     if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
@@ -1590,12 +2348,21 @@ class Stage {
     if (!force && W === this.W && H === this.H) return;
     if (!this.fig) { this.W = W; this.H = H; return; }
     // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
-    const v0 = viewOf(this.fig.def.view.yaw, this.fig.def.view.pitch);
+    const v0 = viewOf(this.v0.yaw, this.v0.pitch);
     const ps = this.fitPts.map((F) => v0.p(F));
     const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const pad = this.o.static ? 10 : Math.max(28, Math.min(W, H) * 0.07);
-    const top = this.o.static ? 10 : 66; // сверху — место под кнопку «3D»
+    const pad = this.o.static ? 10 : Math.max(28, Math.min(46, Math.min(W, H) * 0.07));
+    let top = this.o.static ? 10 : H >= 400 ? 72 : 62; // сверху — место под кнопки и под палец рядом с ними
+    // низкий рисунок (маленький телефон, телефон боком): если фигура проходит между кнопками, поднимаем её и рисуем крупнее
+    if (!this.o.static && H < 340) {
+      const t2 = 22, k = Math.min((W - 2 * pad) / Math.max(1e-6, x1 - x0), (H - t2 - pad) / Math.max(1e-6, y1 - y0));
+      const free = ps.every((p) => {
+        const x = W / 2 + (p[0] - (x0 + x1) / 2) * k, y = (H + t2 - pad) / 2 + (p[1] - (y0 + y1) / 2) * k;
+        return y > 78 || (x > 130 && x < W - 160);
+      });
+      if (free) top = t2;
+    }
     // узкий экран: высота рисунка — по фигуре, чтобы под ней не оставалось пустоты
     if (this.o.autoH) {
       const narrow = !(window.matchMedia && matchMedia('(min-width: 640px) and (min-aspect-ratio: 5/4)').matches);
@@ -1655,6 +2422,8 @@ class Stage {
     const out = [];
     const f1 = (x) => x.toFixed(1);
     this._zb();
+    const age = performance.now() - (this.t0 || -1e9), fresh = age < 1100;
+    if (fresh) this.svg.style.setProperty('--age', `-${Math.round(age)}ms`);
     // грани в режиме 3D — лёгкая заливка видимых
     if (this.free) {
       fig.F.forEach((f) => {
@@ -1664,9 +2433,13 @@ class Stage {
         out.push(`<polygon class="face" points="${d}" style="opacity:${(0.05 + 0.13 * (1 - k)).toFixed(3)}"/>`);
       });
     }
+    if (sc.cond && sc.cond.length > 2) {
+      const d = sc.cond.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+      out.push(`<polygon class="cndfill" points="${d}"/>`);
+    }
     if (sc.fill) {
       const d = sc.fill.map((F) => this.scr(F)).map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
-      out.push(`<polygon class="secfill" points="${d}"/>`);
+      out.push(`<polygon class="secfill${sc.fresh && fresh ? ' fresh' : ''}" points="${d}"/>`);
     }
     const segs2 = [];
     this.lsegs = [];
@@ -1675,10 +2448,12 @@ class Stage {
       const A = this.scr(s.a), B = this.scr(s.b);
       segs2.push([A, B]);
       if (s.line !== undefined) this.lsegs.push({ li: s.line, A, B });
+      if (s.hit) out.push(`<line class="hit" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`);
       for (const [s0, s1, v] of pieces) {
         if (s1 - s0 < 1e-4) continue;
+        const fr = s.fresh && fresh ? ' fresh' : '';
         const p = [A[0] + (B[0] - A[0]) * s0, A[1] + (B[1] - A[1]) * s0], q = [A[0] + (B[0] - A[0]) * s1, A[1] + (B[1] - A[1]) * s1];
-        out.push(`<line class="${s.cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
+        out.push(`<line class="${s.cls}${v ? '' : ' hid'}${fr}"${fr && v ? ' pathLength="1"' : ''} x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`);
       }
     }
     if (sc.path && sc.path.length > 1) {
@@ -1701,19 +2476,20 @@ class Stage {
       let best = null;
       const w = 9 * [...p.name].length + 4;
       for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2, rr = 17;
+        const a = (k / 12) * Math.PI * 2, rr = p.hl || p.sel ? 22 : 17;
         const L = [p.s[0] + Math.cos(a) * (rr + w / 2 - 6), p.s[1] + Math.sin(a) * rr];
         let m = 60;
         for (const q of P) if (q !== p) m = Math.min(m, Math.hypot(q.s[0] - L[0], q.s[1] - L[1]) - 4);
         for (const b of placed) m = Math.min(m, Math.hypot(b[0] - L[0], (b[1] - L[1]) * 1.6) - (b[2] + w) / 2.4);
         for (const [A, B] of segs2) m = Math.min(m, seg2(L, A, B) - 3);
-        if (L[0] < 8 || L[0] > this.W - 8 || L[1] < 14 || L[1] > this.H - 6) m -= 30;
+        // подпись целиком в рамке рисунка: A₁ и C₁ у края не обрезаются
+        if (L[0] - w / 2 < 3 || L[0] + w / 2 > this.W - 3 || L[1] < 14 || L[1] > this.H - 11) m -= 60;
         const score = m + 4 * ((Math.cos(a) * ow[0] + Math.sin(a) * ow[1]) / ol);
         if (!best || score > best.score) best = { score, L };
       }
       placed.push([best.L[0], best.L[1], w]);
-      lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
-      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+      if (p.name) lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
+      out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}${p.fresh && fresh ? ' fresh' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
     }
     this.svg.innerHTML = out.join('') + lab.join('');
   }
@@ -1779,11 +2555,18 @@ class Stage {
     this.host.addEventListener('gesturestart', (e) => e.preventDefault());
   }
   tapAt(p) {
+    if (this.o.onSeg && this.scene && this.scene.seg) { // «Найдите ошибку»: нажимают на сторону, а не на точку
+      let bs = null, d0 = 34;
+      for (const x of this.lsegs) { const d = seg2(p, x.A, x.B); if (d < d0) { d0 = d; bs = x.li; } }
+      this.o.onSeg(bs);
+      return;
+    }
     if (!this.o.onTap || !this.hits) return;
     let best = null, bd = 30;
     for (const h of this.hits) { const d = Math.hypot(h.s[0] - p[0], h.s[1] - p[1]); if (d < bd) { bd = d; best = h; } }
-    if (best) { this.o.onTap(best.id); return; }
     const x = this.o.onCross ? this.crossAt(p) : null;
+    // пересечение прямых совсем рядом с точкой: если палец заметно ближе к нему и там правда есть что отметить — это оно
+    if (best && !(x && bd > 12 && Math.hypot(x[2][0] - p[0], x[2][1] - p[1]) < bd / 2 && this.o.canCross && this.o.canCross(x[0], x[1]))) { this.o.onTap(best.id); return; }
     if (x) this.o.onCross(x[0], x[1]);
     else this.o.onTap(null);
   }
@@ -1834,6 +2617,8 @@ function consScene(cons, o) {
   o = o || {};
   // line — номер прямой построения: по нему нажатие на пересечение двух прямых узнаёт, какие это прямые
   fig.E.forEach((e, ei) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge', line: ei }));
+  condSegs(fig, cons.cond, segs);
+  const fr = o.fresh || {};
   cons.lines.forEach((L, li) => {
     const ts = L.pts.map((i) => qf(lineT(cons.pts[i].P, L.p, L.d)));
     const at = (t) => fadd(vf(L.p), fmul(vf(L.d), t));
@@ -1853,35 +2638,45 @@ function consScene(cons, o) {
       const pad = 0.06 * fig.R / flen(vf(L.d));
       lo -= pad; hi += pad;
     }
-    segs.push({ a: at(lo), b: at(hi), cls: 'ln' + hl, line: li });
+    segs.push({ a: at(lo), b: at(hi), cls: 'ln' + hl, line: li, fresh: fr.line === li });
   });
   if (o.done) {
-    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side' }); });
+    o.done.forEach((i, k) => { const j = o.done[(k + 1) % o.done.length]; segs.push({ a: cons.pts[i].F, b: cons.pts[j].F, cls: 'side', fresh: !!fr.done }); });
   }
-  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '' }));
+  cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '', fresh: (fr.pts || []).includes(i) }));
   return {
-    segs, pts,
+    segs, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
     path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
     fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
   };
 }
 
-// шаг решения
+// условие «параллельно»: прямая или плоскость, которой параллельно сечение, — фиолетовым
+function condPoly(fig, cond) { return cond && cond.k === 'pl' ? cond.vs.map((v) => fig.V[v].F) : null; }
+function condSegs(fig, cond, segs) {
+  if (!cond) return;
+  const vs = cond.vs, n = cond.k === 'ln' ? 1 : vs.length;
+  for (let i = 0; i < n; i++) segs.push({ a: fig.V[vs[i]].F, b: fig.V[vs[(i + 1) % vs.length]].F, cls: 'cnd' + (cond.k === 'ln' ? ' one' : '') });
+}
+
+// шаг решения; новое на этом шаге помечено fresh
 function stepScene(task, k) {
   const { fig, sol, steps, names, given } = task;
   const st = steps[k], segs = [], pts = [];
+  const pr = k > 0 ? steps[k - 1] : null;
   fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  condSegs(fig, task.cond, segs);
   const P = (i) => sol.pts[i];
   // продолжение рёбер: к точкам условия вне рёбер и к найденным точкам
-  const ext = (ei, F, hl) => {
+  const ext = (ei, F, hl, fr) => {
     const e = fig.E[ei], a = fig.V[e.a].F, b = fig.V[e.b].F;
     const near = flen(fsub(F, a)) < flen(fsub(F, b)) ? a : b;
-    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : '') });
+    segs.push({ a: near, b: F, cls: 'ext' + (hl ? ' hl' : ''), fresh: fr });
   };
   given.forEach((g, i) => { if (g.kind === 'x') ext(g.e, P(i).F); });
-  st.exts.forEach((x) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e));
+  st.exts.forEach((x, i) => ext(x.e, P(x.p).F, st.hl && st.hl.ext === x.e, !!pr && i >= pr.exts.length));
   // следы: от крайней до крайней из показанных точек этой плоскости
-  st.traces.forEach((tr) => {
+  st.traces.forEach((tr, ti) => {
     const on = st.pts.filter((i) => P(i).planes.includes(tr.f));
     const d = vf(vcross(fig.F[tr.f].pl.n, task.sec.pl.n));
     const o = P(on[0]).F;
@@ -1890,15 +2685,37 @@ function stepScene(task, k) {
     if (hi - lo < 1e-9) { const kk = 0.45 * fig.R / flen(d); lo -= kk; hi += kk; }
     const pad = 0.06 * fig.R / flen(d);
     const hl = st.hl && st.hl.trace === tr.f;
-    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : '') });
+    segs.push({ a: fadd(o, fmul(d, lo - pad)), b: fadd(o, fmul(d, hi + pad)), cls: 'ln' + (hl ? ' hl' : ''), fresh: !!pr && ti >= pr.traces.length });
   });
-  st.sides.forEach((f) => {
-    const s = task.sec.sides.find((x) => x.f === f);
-    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side' });
+  st.sides.forEach((f, si) => {
+    const s = task.sec.sides.find((x) => x.f === f || x.f2 === f);
+    segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side', fresh: !!pr && si >= pr.sides.length });
+  });
+  const hlp = (i) => !!(st.hl && st.hl.pts && st.hl.pts.includes(i));
+  // вершина фигуры, через которую проходит сечение, — одна точка, а не две
+  const corner = {};
+  st.pts.forEach((i) => { if (P(i).corner !== undefined) corner[P(i).corner] = i; });
+  fig.V.forEach((v, vi) => { const i = corner[vi]; pts.push(i === undefined ? { F: v.F, name: v.name, kind: 'v' } : { F: v.F, name: v.name, kind: i < given.length ? 'g' : 'a', hl: hlp(i) }); });
+  st.pts.forEach((i) => { if (P(i).corner === undefined) pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: hlp(i), fresh: !!pr && !pr.pts.includes(i) }); });
+  return { segs, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+}
+
+// «Найдите ошибку»: готовый рисунок. sel — выбранная сторона; done — показать ошибку и настоящее сечение
+function errScene(task, sel, done) {
+  const { fig, err, given } = task, segs = [], pts = [], n = err.poly.length;
+  fig.E.forEach((e) => segs.push({ a: fig.V[e.a].F, b: fig.V[e.b].F, cls: 'edge' }));
+  const isG = (p) => given.some((g) => g.name === p.name);
+  if (done) task.sec.sides.forEach((s) => segs.push({ a: vf(task.sec.pts[s.i].P), b: vf(task.sec.pts[s.j].P), cls: 'side', fresh: true }));
+  err.poly.forEach((p, i) => {
+    if (done && !err.bad.includes(i)) return;
+    segs.push({ a: p.F, b: err.poly[(i + 1) % n].F, cls: done ? 'wrong' : 'side' + (sel === i ? ' sel' : ''), line: i, hit: !done && sel === i });
   });
   fig.V.forEach((v) => pts.push({ F: v.F, name: v.name, kind: 'v' }));
-  st.pts.forEach((i) => pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: st.hl && st.hl.pts && st.hl.pts.includes(i) }));
-  return { segs, pts, fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+  err.poly.forEach((p) => pts.push({ F: p.F, name: p.name, kind: isG(p) ? 'g' : 'a', hl: done && err.bad.some((i) => err.poly[i] === p || err.poly[(i + 1) % n] === p) && !isG(p) }));
+  given.forEach((g) => { if (!err.poly.some((p) => p.name === g.name)) pts.push({ F: vf(g.P), name: g.name, kind: 'g' }); });
+  // настоящие вершины, которых на рисунке не было
+  if (done) task.sec.pts.forEach((p, k) => { if (!err.poly.some((q) => veq(q.P, p.P))) pts.push({ F: vf(p.P), name: err.k === 'move' ? '' : task.names[task.sol.poly[k]], kind: 'a', fresh: true }); });
+  return { segs, pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
 }
 
 // ===== 50-ui.js =====
@@ -1907,21 +2724,32 @@ const $ = (s, r) => (r || document).querySelector(s);
 const UI = {
   view: 'home', sec: null, type: null, lesson: null,
   task: null, cons: null, mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, sheet: null,
-  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была прямая с подсказкой
+  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была подсказка или «Один шаг»
   auto: store.get('auto', true) !== false, hu: false,
+  // esel — выбранная сторона в «Найдите ошибку»; res — чем кончилось задание; fresh — что появилось последним (рисуется плавно)
+  esel: null, res: null, fresh: null,
+  // mix — задание открыто из смешанной тренировки
+  mix: false,
 };
 let stage = null;
 const minis = [];
 
+const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
-  prof: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.9-6 7.4-6s6.5 2.1 7.4 6"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>',
-  undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4.5V2.5"/><path d="M4.8 7A8 8 0 1 1 4 13"/></svg>',
-  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  prof: ico('<circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.9-6 7.4-6s6.5 2.1 7.4 6"/>'),
+  back: ico('<path d="M15 4.5 7.5 12l7.5 7.5"/>'),
+  undo: ico('<path d="M9 7H4.5V2.5"/><path d="M4.8 7A8 8 0 1 1 4 13"/>'),
+  check: ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  clear: ico('<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/>'),
+  step: ico('<path d="M4 18.5h5v-5h5v-5h5"/><path d="m16 5.5 3.2 3-3.2 3"/>'),
+  eye: ico('<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>'),
+  mix: ico('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.6 0 2.8-1 3.8-2.4M13.2 9.4C14.2 8 15.4 7 17 7h4"/><path d="m18.5 4.3 2.7 2.7-2.7 2.7M18.5 14.3l2.7 2.7-2.7 2.7"/>'),
+  next: ico('<path d="m9 4.5 7.5 7.5L9 19.5"/>'),
 };
 
 const ROT_TIP = window.matchMedia && matchMedia('(pointer: coarse)').matches
   ? 'Поворачивайте одним пальцем, увеличивайте двумя' : 'Поворачивайте мышью, увеличивайте колёсиком';
+const DRAG_TIP = 'Чтобы повернуть фигуру, нажмите «3D»';
 function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
@@ -1931,16 +2759,16 @@ function toast(text, ms) {
 }
 function bar(backTo, backLabel, title) {
   return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="Назад: ${esc(backLabel)}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
-    + `<h1 class="bt">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
+    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
 }
 function killStages() {
   if (stage) { stage.destroy(); stage = null; }
   while (minis.length) minis.pop().destroy();
 }
 function saveUI() {
-  store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson });
+  store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson, mix: UI.mix });
   if (UI.view === 'task' && UI.task) {
-    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu });
+    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu, esel: UI.esel, res: UI.res });
   }
 }
 
@@ -1949,77 +2777,212 @@ function show(view, o) {
   killStages();
   UI.view = view;
   const app = $('#app');
-  app.className = 'v-' + view;
+  app.className = 'v-' + view + (o.keepScroll ? ' still' : '');
   if (view === 'home') renderHome(app);
   else if (view === 'sec') renderSec(app);
   else if (view === 'task') renderTask(app, o);
   else if (view === 'learn') renderLearn(app);
   else if (view === 'lesson') renderLesson(app);
+  else if (view === 'mix') renderMix(app);
   saveUI();
   if (!o.keepScroll) window.scrollTo(0, 0);
 }
+
+// ---------- картинки: готовые чертежи к типам заданий и урокам ----------
+const MINI_CACHE = {};
+function miniTask(key) {
+  if (!(key in MINI_CACHE)) {
+    let t = null;
+    const L = key.startsWith('l:') ? LESSONS.find((l) => l.id === key.slice(2)) : null;
+    const spec = L ? L.demo || L.pic : MINI_SPEC[key];
+    if (spec) t = buildTask(spec);
+    MINI_CACHE[key] = t && !t.bad ? t : null;
+  }
+  return MINI_CACHE[key];
+}
+function mountMinis(root) {
+  root.querySelectorAll('[data-mini]').forEach((el) => {
+    const t = miniTask(el.dataset.mini);
+    if (!t) return;
+    const s = new Stage(el, { static: true });
+    s.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
+    s.setScene(() => {
+      if (t.err) return errScene(t, null, false);
+      const sc = stepScene(t, t.steps.length - 1);
+      // без вспомогательных точек следы только дублируют стороны — на маленькой картинке они лишние
+      if (!t.steps[t.steps.length - 1].exts.length && !t.given.some((g) => g.kind === 'x')) sc.segs = sc.segs.filter((x) => x.cls !== 'ln');
+      return sc;
+    });
+    minis.push(s);
+  });
+}
+const dots = (st) => `<span class="dots" aria-label="серия ${st} из ${MASTER_N}">${'●'.repeat(Math.min(st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(st, MASTER_N))}</span>`;
+const typeState = (id) => { const r = tp(id); return r.m ? '<span class="mast">✓ освоено</span>' : dots(r.st); };
+const secTitle = (T) => (T.sec === 'oth' && !Array.isArray(T.fig) ? FIG_DEF[T.fig].short : SECTIONS.find((s) => s.id === T.sec).title);
+const shortName = (T) => T.short || T.name;
 
 // ---------- главный экран ----------
 function secStats(sid) {
   const ts = TYPES.filter((t) => t.sec === sid);
   return { n: ts.length, m: ts.filter((t) => tp(t.id).m).length };
 }
+// на чём ученик остановился: последний тип, а если он освоен — следующий неосвоенный
+function nextType(id) {
+  const i = TYPES.findIndex((t) => t.id === id);
+  if (i < 0) return null;
+  const ts = TYPES.slice(i + 1).concat(TYPES.slice(0, i)).filter((t) => t.sec === TYPES[i].sec && !tp(t.id).m);
+  return ts[0] || null;
+}
+function contCard() {
+  const mx = mixGet();
+  if (mx && mx.k < mx.items.length) {
+    const T = TYPE[mx.items[mx.k].type];
+    return `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>Продолжить</small><b>Смешанная тренировка</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+  }
+  const last = store.get('last', null);
+  if (!last || !TYPE[last]) return '';
+  const T = tp(last).m && !curOpen(last) ? nextType(last) : TYPE[last];
+  if (!T) return '';
+  return `<button type="button" class="wcard cont" data-a="cont" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${T.id === last ? 'Продолжить' : 'Дальше'}</small><b>${esc(shortName(T))}</b><span>${esc(secTitle(T))}&ensp;${typeState(T.id)}</span></div>${ICON.next}</button>`;
+}
+// есть ли незаконченное задание этого типа (тогда «Продолжить» вернёт к нему, а не начнёт новое)
+function curOpen(id) {
+  const c = store.get('cur', null);
+  return !!c && c.type === id && c.state === 'work' && ((c.acts || []).length > 0 || (c.pick || []).length > 0);
+}
 function renderHome(app) {
   const ln = LESSONS.filter((l) => prog().l[l.id]).length;
-  const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-pic="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
+  const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-mini="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
+  const cont = contCard();
   app.innerHTML = `<header class="bar home"><div class="brand"><h1>Сечения</h1></div><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>
   <main class="wrap">
-    <p class="lead">Строим сечения многогранников по трём точкам. Рисунок можно повернуть кнопкой «3D».</p>
+    ${cont || '<p class="lead">Строим сечения шаг за шагом. Начните с учебника или сразу с пирамиды.</p>'}
     <div class="tiles">
-      ${tile('learn', '', 'Учебник', `${LESSONS.length} уроков · пройдено ${ln}`, 'learn')}
-      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, s.id); }).join('')}
+      ${tile('learn', '', 'Учебник', `пройдено ${ln} из ${LESSONS.length}`, 'learn')}
+      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, 'sec-' + s.id); }).join('')}
     </div>
+    <button type="button" class="wcard" data-a="mix"><div class="wi">${ICON.mix}</div><div class="wt"><b>Смешанная тренировка</b><span>5–10 заданий разных типов и итог</span></div>${ICON.next}</button>
   </main>`;
-  app.querySelectorAll('[data-pic]').forEach((el) => {
-    const t = MINI[el.dataset.pic]();
-    if (!t) return;
-    const s = new Stage(el, { static: true });
-    s.setFig(t.fig, fitPoints(t));
-    s.setScene(() => stepScene(t, t.steps.length - 1));
-    minis.push(s);
-  });
-}
-// картинки на плитках — задания из учебника
-const MINI_CACHE = {};
-const MINI = {
-  learn: () => miniOf('trace', null),
-  tet: () => miniOf('sec', null),
-  box: () => miniOf('many', null),
-  oth: () => miniOf(null, { fig: 'pri', dims: { h: 6 }, G: [{ kind: 'e', e: 'AA1', t: '2/3' }, { kind: 'e', e: 'BB1', t: '1/3' }, { kind: 'e', e: 'C1A1', t: '1/2' }] }),
-};
-function miniOf(lid, spec) {
-  const k = lid || JSON.stringify(spec);
-  if (!(k in MINI_CACHE)) {
-    const t = buildTask(lid ? LESSONS.find((l) => l.id === lid).demo : spec);
-    MINI_CACHE[k] = t.bad ? null : t;
-  }
-  return MINI_CACHE[k];
+  mountMinis(app);
 }
 
 // ---------- раздел ----------
+function typeCard(T, lvl) {
+  const r = tp(T.id);
+  return `<button type="button" class="card" data-a="type" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="cn">${esc(shortName(T))}</div>`
+    + `<div class="cs">${lvl ? `<span class="lv">уровень ${T.lvl}</span>` : ''}${typeState(T.id)}${r.ok && !lvl ? `<small>решено ${r.ok}</small>` : ''}</div></button>`;
+}
 function renderSec(app) {
   const S = SECTIONS.find((s) => s.id === UI.sec);
   const ts = TYPES.filter((t) => t.sec === S.id);
-  let h = bar('home', 'Сечения', S.title) + `<main class="wrap"><p class="sub">${S.sub}</p>`;
-  [1, 2, 3].forEach((lv) => {
-    const tl = ts.filter((t) => t.lvl === lv);
-    if (!tl.length) return;
-    h += `<h2 class="lvl">${LVL_NAME[lv]}</h2><div class="list">`;
-    tl.forEach((t) => {
-      const r = tp(t.id);
-      const st = r.m ? '<span class="mast">✓ освоено</span>'
-        : `<span class="dots" aria-label="серия ${r.st} из ${MASTER_N}">${'●'.repeat(Math.min(r.st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(r.st, MASTER_N))}</span>`;
-      h += `<button type="button" class="row" data-a="type" data-id="${t.id}"><span class="rn">${esc(t.name)}</span><span class="rs">${st}${r.ok ? `<small>решено ${r.ok}</small>` : ''}</span></button>`;
-    });
-    h += '</div>';
+  let h = bar('home', 'Сечения', S.title) + '<main class="wrap">';
+  // в «Других фигурах» — по фигурам, в остальных разделах — по уровням
+  const groups = S.id === 'oth'
+    ? ['pri', 'pyr', 'hex', 'obl'].map((k) => [FIG_DEF[k].title + ' ' + nm(FIG_DEF[k].name), ts.filter((t) => t.fig === k)]).concat([['Все эти фигуры', ts.filter((t) => Array.isArray(t.fig))]])
+    : [1, 2, 3].map((lv) => [LVL_NAME[lv], ts.filter((t) => t.lvl === lv)]);
+  groups.forEach(([title, tl]) => {
+    if (tl.length) h += `<h2 class="lvl">${esc(title)}</h2><div class="cards">${tl.map((t) => typeCard(t, S.id === 'oth')).join('')}</div>`;
   });
-  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки, без «Решения» и без подсказки (значок рядом с «3D»).</p></main>`;
+  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».</p></main>`;
   app.innerHTML = h;
+  mountMinis(app);
+}
+
+// ---------- смешанная тренировка ----------
+// sec:mix — {items: [{type, seed, r}], k, n, lv, fg}: r — итог задания ('ok' | 'hint' | 'bad'), k — номер текущего.
+// Результаты идут в прогресс по типам как обычно.
+const MIX_N = [5, 7, 10];
+const mixOpt = () => {
+  const o = store.get('mixopt', null) || {};
+  const lv = (Array.isArray(o.lv) ? o.lv : []).filter((x) => [1, 2, 3].includes(x));
+  const fg = (Array.isArray(o.fg) ? o.fg : []).filter((x) => SECTIONS.some((s) => s.id === x));
+  return { n: MIX_N.includes(o.n) ? o.n : 5, lv: lv.length ? lv : [1, 2], fg: fg.length ? fg : ['tet', 'box'] };
+};
+function mixGet() {
+  const m = store.get('mix', null);
+  if (!m || !Array.isArray(m.items) || !m.items.length || !m.items.every((x) => x && TYPE[x.type])) return null;
+  m.k = Math.max(0, Math.min(m.items.length, m.k | 0));
+  return m;
+}
+const mixPool = (o) => TYPES.filter((t) => o.lv.includes(t.lvl) && o.fg.includes(t.sec));
+// разные типы: сначала неосвоенные, при равенстве — случайно; по порядку — от простых к сложным
+function mixMake(types) {
+  const items = types.slice().sort((a, b) => TYPE[a].lvl - TYPE[b].lvl).map((type) => ({ type, seed: rndSeed(), r: '' }));
+  return { items, k: 0 };
+}
+function mixPick(o) {
+  const pool = mixPool(o).map((t) => ({ id: t.id, w: Math.random() + (tp(t.id).m ? 0.6 : 0) })).sort((a, b) => a.w - b.w).map((x) => x.id);
+  const out = [];
+  while (out.length < o.n) out.push(...pool.slice(0, o.n - out.length));
+  return out;
+}
+function renderMix(app) {
+  const mx = mixGet();
+  let h = bar('home', 'Сечения', 'Смешанная тренировка') + '<main class="wrap mix">';
+  if (mx && mx.k >= mx.items.length) {
+    const ok = mx.items.filter((x) => x.r === 'ok').length, hint = mx.items.filter((x) => x.r === 'hint').length, bad = mx.items.length - ok - hint;
+    h += `<section class="sum"><p class="big">${ok + hint} из ${mx.items.length}</p><p class="small">${bad ? 'решено верно' : 'всё решено верно'}${hint ? `, из них с подсказкой\u00a0— ${hint}` : ''}</p>${mixDots(mx)}</section>`;
+    h += '<div class="list">' + mx.items.map((x) => {
+      const T = TYPE[x.type];
+      return `<button type="button" class="row" data-a="type" data-id="${T.id}"><span class="rn">${esc(shortName(T))}<small>${esc(secTitle(T))}</small></span><span class="rs ${x.r || 'bad'}">${x.r === 'ok' ? '✓ верно' : x.r === 'hint' ? '✓ с подсказкой' : 'ошибка'}</span></button>`;
+    }).join('') + '</div>';
+    if (bad) h += `<button type="button" class="btn wide" data-a="mixbad">Повторить ошибки: новые задания тех же типов</button><button type="button" class="btn ghost wide" data-a="mixnew">Новая тренировка</button>`;
+    else h += '<button type="button" class="btn wide" data-a="mixnew">Новая тренировка</button>';
+  } else {
+    const o = mixOpt();
+    if (mx) h += `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${mx.items[mx.k].type}"></div><div class="wt"><small>Не закончена</small><b>Продолжить</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+    const opt = (k, v, on, l) => `<button type="button" data-opt="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+    h += '<p class="lead">Задания разных типов вперемешку, от простых к сложным. В конце — итог, ошибки можно повторить.</p>'
+      + `<h2 class="lvl">Сколько заданий</h2><div class="seg three" role="group">${MIX_N.map((n) => opt('n', n, o.n === n, n)).join('')}</div>`
+      + `<h2 class="lvl">Уровни</h2><div class="chips" role="group">${[[1, '1 · соединяем'], [2, '2 · следы, параллельные'], [3, '3 · сложнее']].map(([v, l]) => opt('lv', v, o.lv.includes(v), l)).join('')}</div>`
+      + `<h2 class="lvl">Фигуры</h2><div class="chips" role="group">${SECTIONS.map((s) => opt('fg', s.id, o.fg.includes(s.id), s.title)).join('')}</div>`
+      + `<button type="button" class="btn wide go" data-a="mixstart">${mx ? 'Начать заново' : 'Начать'}</button>`;
+  }
+  app.innerHTML = h + '</main>';
+  mountMinis(app);
+}
+const mixDots = (mx) => `<div class="mxd" aria-hidden="true">${mx.items.map((x, i) => `<i class="${x.r || (i === mx.k ? 'cur' : '')}"></i>`).join('')}</div>`;
+function mixOption(k, v) {
+  const o = mixOpt();
+  if (k === 'n') o.n = +v;
+  else {
+    const x = k === 'lv' ? +v : v, i = o[k].indexOf(x);
+    if (i < 0) o[k].push(x); else if (o[k].length > 1) o[k].splice(i, 1);
+    else { toast('Оставьте хотя бы одно'); return; }
+  }
+  store.set('mixopt', o);
+  show('mix', { keepScroll: true });
+}
+function mixStart(types) { store.set('mix', mixMake(types)); mixGo(); }
+function mixGo() {
+  const mx = mixGet();
+  if (!mx) { show('mix'); return; }
+  while (mx.k < mx.items.length && mx.items[mx.k].r && !curIs(mx.items[mx.k])) mx.k++; // решено, но «Следующее» не нажали
+  store.set('mix', mx);
+  if (mx.k >= mx.items.length) { show('mix'); return; }
+  const it = mx.items[mx.k];
+  UI.mix = true;
+  if (curIs(it) && loadCur()) { show('task', { restore: true }); return; }
+  UI.type = it.type;
+  UI.sec = TYPE[it.type].sec;
+  show('task', { seed: it.seed });
+  if (UI.task.seed !== it.seed) { it.seed = UI.task.seed; store.set('mix', mx); }
+}
+function curIs(it) { const c = store.get('cur', null); return !!c && c.type === it.type && c.seed === it.seed; }
+function mixNext() {
+  const mx = mixGet();
+  if (!mx) { UI.mix = false; show('mix'); return; }
+  mx.k++;
+  store.set('mix', mx);
+  if (mx.k >= mx.items.length) { UI.mix = false; show('mix'); } else mixGo();
+}
+// итог задания: в прогресс по типу и, если это тренировка, в неё
+function finishTask(res) {
+  UI.res = res;
+  progResult(UI.type, res === 'sol' ? 'bad' : res);
+  if (!UI.mix) return;
+  const mx = mixGet();
+  if (mx && mx.items[mx.k] && mx.items[mx.k].type === UI.type) { mx.items[mx.k].r = res === 'sol' ? 'bad' : res; store.set('mix', mx); }
 }
 
 // ---------- задание ----------
@@ -2031,89 +2994,160 @@ function newTask(typeId, seed) {
   throw new Error('не удалось составить задание');
 }
 const rndSeed = () => (Math.random() * 4294967296) >>> 0;
+const consOf = (t) => new Cons(t.fig, t.given, frameOf(t), t.cond);
+const FRESH_UI = () => ({ mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false, esel: null, res: null, fresh: null });
+
+// незаконченное задание из хранилища → UI. false — нечего восстанавливать или не читается
+function loadCur() {
+  const c = store.get('cur', null);
+  if (!c || !TYPE[c.type] || !Number.isFinite(c.seed)) return false;
+  try {
+    const t = genTask(c.type, c.seed);
+    if (!t) return false;
+    const cons = consOf(t);
+    cons.replay(Array.isArray(c.acts) ? c.acts : []);
+    cons.auto = UI.auto;
+    const np = cons.pts.length;
+    const res = ['ok', 'hint', 'bad', 'sol'].includes(c.res) ? c.res : null;
+    Object.assign(UI, FRESH_UI(), {
+      type: c.type, sec: TYPE[c.type].sec, task: t, cons,
+      hu: !!c.hu || cons.hinted(),
+      mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line',
+      pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
+      state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
+      step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null,
+      esel: t.err && Number.isInteger(c.esel) && c.esel >= 0 && c.esel < t.err.poly.length ? c.esel : null, res,
+    });
+    if (UI.mode === 'par' && !hasPar(t)) UI.mode = 'line';
+    if (t.err && UI.state === 'done' && !res) UI.state = 'work';
+    return true;
+  } catch (e) { return false; } // сохранённое построение не читается — начнём новое задание
+}
+const hasPar = (t) => t.fig.par.length > 0 || !!t.cond;
 
 function renderTask(app, o) {
   const T = TYPE[UI.type];
   const S = SECTIONS.find((s) => s.id === T.sec);
   if (!o.restore) {
     UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
-    UI.cons = new Cons(UI.task.fig, UI.task.given, frameOf(UI.task));
-    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false });
+    UI.cons = consOf(UI.task);
+    Object.assign(UI, FRESH_UI());
   }
   UI.cons.auto = UI.auto;
-  app.innerHTML = bar('sec', S.title, T.name) + `<div class="task"><div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>`;
+  if (!UI.mix) store.set('last', T.id);
+  const mx = UI.mix ? mixGet() : null, t = UI.task;
+  app.innerHTML = (mx ? bar('mix', 'Тренировка', `Задание ${Math.min(mx.k + 1, mx.items.length)} из ${mx.items.length}`) : bar('sec', S.title, shortName(T)))
+    + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct">${markGiven(taskText(t), t).replace(' ' + t.fig.name, ` <span class="fn">${t.fig.name}</span>`)}</p><p class="cg">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
+    + '<div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>';
   stage = new Stage($('#stg'), {
-    autoH: true,
-    onTap: onTap,
-    onCross: onCross,
-    hint: { on: UI.auto, onToggle: setAuto },
-    onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'),
-    on3D: (on) => { if (on) toast(ROT_TIP, 2400); },
+    onTap, onCross, onSeg,
+    canCross: (a, b) => UI.state === 'work' && UI.mode === 'line' && !UI.sel.length && UI.cons.canCross(a, b),
+    hint: t.err ? null : { on: UI.auto, onToggle: setAuto },
+    onDragHint: () => stage.tip(DRAG_TIP),
+    on3D: (on) => { if (on) stage.tip(ROT_TIP); },
   });
-  stage.setFig(UI.task.fig, fitPoints(UI.task));
-  stage.setScene(taskScene);
   renderPanel();
+  stage.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
+  stage.setScene(taskScene);
 }
+// точки условия K, L, M в тексте — цветом, как на рисунке
+const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(`(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
 function taskScene() {
-  if (UI.state === 'sol') return stepScene(UI.task, UI.step);
-  if (UI.state === 'done') return consScene(UI.cons, { done: UI.pick });
+  const t = UI.task;
+  if (UI.state === 'sol') return stepScene(t, UI.step);
+  if (t.err) return errScene(t, UI.esel, UI.state === 'done');
+  if (UI.state === 'done') return consScene(UI.cons, { done: UI.pick, fresh: UI.fresh });
   const nums = {};
   if (UI.mode === 'sec') UI.pick.forEach((i, k) => { nums[i] = String(k + 1); });
-  return consScene(UI.cons, { sel: UI.mode === 'sec' ? [] : UI.sel, path: UI.mode === 'sec' ? UI.pick : null, nums, hlLine: UI.hlLine, hl: UI.mode === 'sec' ? UI.pick : [] });
+  return consScene(UI.cons, { sel: UI.mode === 'sec' ? [] : UI.sel, path: UI.mode === 'sec' ? UI.pick : null, nums, hlLine: UI.hlLine, hl: UI.mode === 'sec' ? UI.pick : [], fresh: UI.fresh });
 }
 const pn = (i) => UI.cons.pts[i].name;
+const errSide = (i) => { const p = UI.task.err.poly; return p[i].name + p[(i + 1) % p.length].name; };
 
+// сообщение под рисунком — короткое: место под него занято заранее, рисунок не прыгает
 function hintText() {
+  if (UI.task.err) return UI.esel === null ? 'Нажмите на сторону сечения, которая нарисована неверно. Помогает «3D».' : `Выбрана сторона ${errSide(UI.esel)}. Если уверены — «Проверить».`;
   if (UI.mode === 'line') {
-    if (!UI.sel.length) {
-      return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.'
-        + (UI.auto ? ' Подсказка включена: точки пересечения ставятся сами, но такое решение не идёт в серию.'
-          : ' Подсказка выключена: точки ставятся только на рёбрах. Ребро продлевают прямой через две его точки, пересечение двух прямых отмечают нажатием на него.');
-    }
-    return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую.`;
+    if (UI.sel.length) return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую точку.`;
+    return UI.auto ? 'Отметьте две точки одной грани — через них пройдёт прямая.'
+      : 'Отметьте две точки одной грани — пройдёт прямая. Пересечение прямых отмечайте нажатием на него.';
   }
   if (UI.mode === 'par') {
-    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную ей прямую.';
-    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… — отметьте вторую точку образца.`;
-    return `Образец ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести прямую, параллельную ${pn(UI.sel[0])}${pn(UI.sel[1])}.`;
+    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную.';
+    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… Отметьте вторую точку образца.`;
+    return `Образец — ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести параллельную.`;
   }
-  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода, потом нажмите «Проверить».';
-  return `Сечение: ${UI.pick.map(pn).join('')}… Повторное нажатие на последнюю точку убирает её.`;
+  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода.';
+  return `Сечение ${UI.pick.map(pn).join('')}${UI.pick.length < 3 ? '…' : ''}`;
 }
 
+const act = (a, icon, label, off) => `<button type="button" class="abtn" data-a="${a}" ${off ? 'disabled' : ''}>${icon}<span>${label}</span></button>`;
+const nextLabel = () => {
+  if (!UI.mix) return 'Ещё задание';
+  const mx = mixGet();
+  return mx && mx.k + 1 >= mx.items.length ? 'Итог' : 'Следующее';
+};
 function renderPanel() {
   const p = $('#pnl');
   if (!p) return;
-  const t = UI.task, fig = t.fig;
-  const cond = `<div class="cond"><p class="ct">Постройте сечение ${fig.def.of} ${fig.name} плоскостью ${t.given.map((g) => g.name).join('')}.</p><p class="cg">${esc(givenText(fig, t.given))}</p></div>`;
-  let h = cond;
+  const t = UI.task, m = UI.msg;
+  $('#task').className = 'task st-' + UI.state;
+  let h = '';
   if (UI.state === 'work') {
-    const hasPar = fig.par.length > 0;
-    const mb = (m, label) => `<button type="button" data-mode="${m}" aria-pressed="${UI.mode === m}">${label}</button>`;
-    h += `<div class="seg${hasPar ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${hasPar ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
-    const m = UI.msg;
-    h += `<p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`;
-    h += `<div class="acts"><button type="button" class="btn sec" data-a="undo" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>${ICON.undo}<span>Отменить</span></button>`
-      + `<button type="button" class="btn sec" data-a="clear" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>Очистить</button></div>`;
-    if (UI.mode === 'sec') h += `<button type="button" class="btn wide" data-a="check" ${UI.pick.length >= 3 ? '' : 'disabled'}>${ICON.check}<span>Проверить</span></button>`;
-    h += `<button type="button" class="btn ghost wide" data-a="sol">Показать решение</button>`;
+    const chk = t.err ? UI.esel !== null : UI.mode === 'sec' && UI.pick.length > 0;
+    const off = !t.err && UI.pick.length < 3;
+    h += `<div class="msgbox"><p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`
+      + (chk ? `<button type="button" class="btn chk" data-a="check" ${off ? 'disabled' : ''}>Проверить</button>` : '') + '</div>';
+    if (t.err) h += `<div class="acts one">${act('sol', ICON.eye, 'Показать ответ')}</div>`;
+    else {
+      const par = hasPar(t), empty = !UI.cons.acts.length && !UI.pick.length;
+      const mb = (md, label) => `<button type="button" data-mode="${md}" aria-pressed="${UI.mode === md}">${label}</button>`;
+      h += `<div class="seg${par ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${par ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
+      h += `<div class="acts four">${act('undo', ICON.undo, 'Отменить', empty)}${act('clear', ICON.clear, 'Очистить', empty)}${act('step1', ICON.step, 'Один шаг')}${act('sol', ICON.eye, 'Решение')}</div>`;
+    }
   } else if (UI.state === 'done') {
-    const r = tp(t.type);
-    const sname = UI.pick.map(pn).join('');
-    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${UI.hu ? 'Решено с подсказкой — в серию не идёт. ' : ''}${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
-    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button><button type="button" class="btn ghost wide" data-a="showsol">Посмотреть решение</button>`;
+    const r = tp(t.type), ok = UI.res !== 'bad' && UI.res !== 'sol';
+    const ser = r.m ? 'Тип освоен ✓' : `Серия: ${Math.min(r.st, MASTER_N)} из ${MASTER_N}`;
+    if (t.err) {
+      const b = t.err.bad.map(errSide).join(' и ');
+      const head = ok ? '<b>Верно!</b> ' : UI.res === 'bad' ? `<b>Неверно.</b> ${UI.esel === null ? '' : `Сторона ${esc(errSide(UI.esel))} построена правильно. `}` : '';
+      h += `<div class="res ${ok ? 'ok' : 'bad'}"><p>${head}${t.err.bad.length > 1 ? 'Неверны стороны' : 'Неверна сторона'} ${esc(b)}. ${esc(t.err.why)}</p>${ok ? `<p class="small">${ser}</p>` : ''}</div>`;
+    } else {
+      h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${esc(UI.pick.map(pn).join(''))}.</p><p class="small">${UI.hu ? 'С подсказкой — в серию не идёт. ' : ''}${ser}</p></div>`;
+    }
+    h += `<div class="nav two"><button type="button" class="btn sec" data-a="showsol">Решение</button><button type="button" class="btn" data-a="next">${nextLabel()}</button></div>`;
   } else {
-    if (UI.why) h += `<div class="res bad"><p><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение:</p></div>`;
-    h += stepsBox(t, UI.step);
-    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button>`;
+    const n = t.steps.length - 1;
+    if (UI.why) h += `<p class="why"><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение.</p>`;
+    h += stepsBox(t, UI.step, `<button type="button" class="btn${UI.step < n ? ' sec' : ''}" data-a="next">${nextLabel()}</button>`);
   }
   p.innerHTML = h;
+  p.scrollTop = 0;
+  if (UI.state === 'sol') fixSteps(p, t);
 }
-function stepsBox(t, k) {
+// шаги решения: листалка; extra — кнопка справа
+function stepsBox(t, k, extra) {
   const n = t.steps.length - 1;
-  return `<div class="steps"><p class="sh">${k ? `Шаг ${k} из ${n}` : 'Условие'}</p><p class="stx">${esc(t.steps[k].text)}</p>`
-    + `<div class="nav"><button type="button" class="btn sec" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">‹ Назад</button>`
-    + `<button type="button" class="btn sec" data-a="snext" ${k < n ? '' : 'disabled'}>Дальше ›</button></div></div>`;
+  return `<div class="steps"><div class="sh"><span>${k ? `Шаг ${k} из ${n}` : 'Условие'}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
+    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">${ICON.back}${extra ? '' : '<span>Назад</span>'}</button>`
+    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>Дальше</span></button>${extra || ''}</div></div>`;
+}
+// высота текста — по самому длинному шагу: рисунок и кнопки не прыгают
+function fixSteps(host, t) {
+  const el = $('.stx', host);
+  if (!el) return;
+  const cur = el.textContent;
+  let m = 0;
+  el.style.minHeight = '0';
+  t.steps.forEach((s) => { el.textContent = s.text; m = Math.max(m, el.offsetHeight); });
+  el.textContent = cur;
+  el.style.minHeight = m + 'px';
+}
+function lessonSteps() {
+  const L = LESSONS.find((l) => l.id === UI.lesson);
+  $('#lsteps').innerHTML = stepsBox(LT, UI.step);
+  fixSteps($('#lsteps'), LT);
+  if (UI.step === LT.steps.length - 1) lessonDone(L.id);
 }
 
 function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
@@ -2121,8 +3155,11 @@ function setAuto(on) {
   UI.auto = on;
   store.set('auto', on);
   if (UI.cons) UI.cons.auto = on;
-  toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
-  setMsg(null);
+  UI.fresh = null;
+  if (UI.state === 'work') {
+    setMsg(on ? 'Подсказка включена: точки пересечения ставятся сами. Такое решение не идёт в серию.'
+      : 'Подсказка выключена: ребро продлевают прямой через две его точки, пересечение отмечают нажатием.', 'info');
+  } else toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
   refresh();
 }
 // имя прямой построения: ребро — по вершинам, проведённая — по двум её точкам
@@ -2140,19 +3177,29 @@ function onCross(a, b) {
   const r = c.cross(a, b);
   if (r.err === 'have') { onTap(r.pt); return; }
   UI.hlLine = -1;
+  UI.fresh = null;
   const A = lineName(a), B = lineName(b);
   if (r.ok) {
     const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
     setMsg(`Прямые ${A} и ${B} лежат в одной плоскости${f.length ? ' ' + c.fig.F[f[0]].name : ''} и пересекаются — отмечена точка ${pn(r.pt)}.`, 'ok');
+    UI.fresh = { pts: [r.pt] };
+    if (stage) stage.play();
   } else if (r.err === 'skew') {
-    setMsg(`Прямые ${A} и ${B} не лежат в одной плоскости — они скрещиваются. На рисунке они пересекаются, а в пространстве общей точки у них нет.`, 'err');
+    setMsg(`Прямые ${A} и ${B} скрещиваются: они не лежат в одной плоскости, и общей точки в пространстве у них нет.`, 'err');
   } else setMsg(`Прямые ${A} и ${B} параллельны — общей точки нет.`, 'err');
+  refresh();
+}
+// «Найдите ошибку»: нажатие на сторону
+function onSeg(i) {
+  if (UI.view !== 'task' || UI.state !== 'work' || !UI.task.err) return;
+  UI.esel = i === UI.esel ? null : i;
   refresh();
 }
 function onTap(id) {
   if (UI.view !== 'task' || UI.state !== 'work') return;
   const c = UI.cons;
   UI.hlLine = -1;
+  UI.fresh = null;
   setMsg(null);
   if (id === null) { UI.sel = []; refresh(); return; }
   if (UI.mode === 'line') {
@@ -2172,16 +3219,20 @@ function onTap(id) {
       setMsg(`${pn(UI.sel[0])} и ${pn(UI.sel[1])} не лежат в плоскости одной грани — такой прямой-образца нет. Начните заново.`, 'err');
       UI.sel = [];
     } else if (UI.sel.length === 3) {
-      const [a, b, t] = UI.sel;
+      const [a, b, t] = UI.sel, ab = pn(a) + pn(b);
       UI.sel = [];
       const r = c.par(t, a, b);
       if (r.ok && UI.auto) UI.hu = true;
-      if (r.err === 'nopar') setMsg(`Параллельную можно провести только в грани, параллельной грани с прямой ${pn(a)}${pn(b)}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
-      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${pn(a)}${pn(b)}`);
+      if (r.err === 'nopar') {
+        setMsg(c.cond ? `Точка ${pn(t)} не лежит ни в одной грани, которой параллельна прямая ${ab}, — параллельную здесь не провести.`
+          : `Параллельную проводят в грани, параллельной грани с прямой ${ab}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
+      } else if (r.err === 'edge') setMsg(`Через ${pn(t)} параллельно ${ab} проходит ребро ${c.fig.E[c.lines[r.line].ei].name} — оно уже на рисунке.`, 'info');
+      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${ab}`);
     }
   } else {
     if (UI.pick[UI.pick.length - 1] === id) UI.pick.pop();
-    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже выбрана.`, 'err');
+    else if (UI.pick[0] === id && UI.pick.length > 2) setMsg('Все вершины отмечены? Нажмите «Проверить».', 'info');
+    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже отмечена. Чтобы убрать последнюю, нажмите на неё ещё раз.`, 'err');
     else UI.pick.push(id);
   }
   refresh();
@@ -2190,39 +3241,77 @@ function lineMsg(r, a, b, parText) {
   const c = UI.cons;
   if (r.ok && r.ext) {
     UI.hlLine = r.line;
-    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено — теперь можно отметить его пересечение с другой прямой этой плоскости.`, 'ok');
+    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено. Теперь отметьте его пересечение с другой прямой этой плоскости.`, 'ok');
   } else if (r.ok) {
     const L = c.lines[r.line];
     UI.hlLine = r.line;
+    UI.fresh = { line: r.line, pts: L.fresh };
+    if (stage) stage.play();
     const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
-    setMsg(nm2 + (L.fresh.length ? ` Новые точки: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
+    setMsg(nm2 + (L.fresh.length ? ` ${L.fresh.length > 1 ? 'Новые точки' : 'Новая точка'}: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
   } else if (r.err === 'noface') {
-    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани — соединять нельзя. Соединяют только точки одной грани: тогда прямая лежит и в грани, и в секущей плоскости.`, 'err');
+    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани: прямая ${pn(r.i)}${pn(r.j)} пойдёт сквозь фигуру, а не по грани.`, 'err');
   } else if (r.err === 'edge') {
-    const L = c.lines[r.line];
-    setMsg(`Это прямая ${c.fig.E[L.ei].name} — она уже на рисунке.`, 'err');
-  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'err');
+    setMsg(`Это прямая ${c.fig.E[c.lines[r.line].ei].name} — она уже на рисунке.`, 'info');
+  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'info');
+}
+// «Один шаг»: приложение само делает следующий шаг на рисунке ученика и объясняет его; в серию задание уже не идёт
+function oneStep() {
+  const st = nextStep(UI.task, UI.cons);
+  UI.sel = [];
+  UI.fresh = null;
+  UI.hlLine = -1;
+  if (!st) { setMsg('Здесь помогут только «Решение» или «Очистить» и новая попытка.', 'err'); refresh(); return; }
+  UI.hu = true;
+  if (st.done) { UI.mode = 'sec'; UI.pick = []; setMsg(st.text, 'step'); refresh(); return; }
+  if (UI.mode === 'sec') { UI.mode = 'line'; UI.pick = []; }
+  const r = UI.cons.step(st);
+  if (r.ok) {
+    UI.hlLine = r.line;
+    UI.fresh = { line: UI.cons.lines[r.line].kind === 'e' ? -1 : r.line, pts: r.fresh };
+    if (stage) stage.play();
+    setMsg(stepSay(UI.task, UI.cons, st, r), 'step');
+  }
+  refresh();
 }
 function refresh() {
-  if (stage) stage.draw();
   renderPanel();
+  if (stage) stage.draw();
   saveUI();
 }
 
 function doCheck() {
-  const r = UI.cons.check(UI.pick, UI.task.sec);
-  if (r.ok) {
-    progResult(UI.type, UI.hu ? 'hint' : 'ok');
+  const t = UI.task;
+  if (t.err) {
+    finishTask(t.err.bad.includes(UI.esel) ? 'ok' : 'bad');
     UI.state = 'done';
   } else {
-    progResult(UI.type, 'bad');
-    UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} не лежит в сечении.`
-      : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
-        : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
-    UI.state = 'sol';
-    UI.step = 1;
+    const r = UI.cons.check(UI.pick, t.sec);
+    if (r.ok) {
+      finishTask(UI.hu ? 'hint' : 'ok');
+      UI.state = 'done';
+      UI.hlLine = -1;
+      UI.fresh = { done: true };
+    } else {
+      finishTask('bad');
+      UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} — не вершина сечения.`
+        : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
+          : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
+      UI.state = 'sol';
+      UI.step = 1;
+    }
   }
   setMsg(null);
+  if (stage) stage.play();
+  refresh();
+}
+function openSolution() {
+  finishTask('sol');
+  UI.why = null;
+  setMsg(null);
+  if (UI.task.err) UI.state = 'done';
+  else { UI.state = 'sol'; UI.step = 1; }
+  if (stage) stage.play();
   refresh();
 }
 let confirmTm = 0;
@@ -2237,11 +3326,13 @@ function twoTap(btn, label, fn) {
 
 // ---------- учебник ----------
 function renderLearn(app) {
-  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="list">';
+  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="cards lessons">';
   LESSONS.forEach((l, i) => {
-    h += `<button type="button" class="row" data-a="lesson" data-id="${l.id}"><span class="rn">${i + 1}. ${esc(l.title)}</span><span class="rs">${prog().l[l.id] ? '<span class="mast">✓</span>' : ''}</span></button>`;
+    h += `<button type="button" class="card" data-a="lesson" data-id="${l.id}"><div class="tpic" data-mini="l:${l.id}"></div><div class="cn">${i + 1}. ${esc(l.title)}</div>`
+      + `<div class="cs">${prog().l[l.id] ? '<span class="mast">✓ пройден</span>' : '<span>не пройден</span>'}</div></button>`;
   });
   app.innerHTML = h + '</div></main>';
+  mountMinis(app);
 }
 let LT = null; // задание-пример урока
 function renderLesson(app) {
@@ -2249,27 +3340,21 @@ function renderLesson(app) {
   const i = LESSONS.indexOf(L);
   LT = L.demo ? buildTask(L.demo) : null;
   UI.step = 0;
-  let h = bar('learn', 'Учебник', `Урок ${i + 1}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
-  if (LT) h += `<p class="ldemo-h">Пример: ${esc(LT.fig.name)}, ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
+  let h = bar('learn', 'Учебник', `Урок ${i + 1} из ${LESSONS.length}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
+  if (LT) h += `<p class="ldemo-h"><b>Пример.</b> ${esc(taskText(LT))} ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
   h += '</div>';
   if (LT) h += `<div class="ldemo"><div class="stagebox" id="stg"></div><div id="lsteps"></div></div>`;
   h += '<div class="lend">';
-  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(TYPE[L.practice].name)}</button>`;
+  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(shortName(TYPE[L.practice]))}</button>`;
   if (i + 1 < LESSONS.length) h += `<button type="button" class="btn ghost wide" data-a="lesson" data-id="${LESSONS[i + 1].id}">Следующий урок: ${esc(LESSONS[i + 1].title)}</button>`;
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => stage.tip(DRAG_TIP), on3D: (on) => { if (on) stage.tip(ROT_TIP); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();
   } else lessonDone(L.id);
-}
-function lessonSteps() {
-  const box = $('#lsteps');
-  if (!box || !LT) return;
-  box.innerHTML = stepsBox(LT, UI.step);
-  if (UI.step === LT.steps.length - 1) lessonDone(UI.lesson);
 }
 
 // ---------- прогресс (окно) ----------
@@ -2286,7 +3371,7 @@ function closeSheet() {
   $('#sheet').hidden = true;
   $('#veil').hidden = true;
   document.body.classList.remove('noscroll');
-  if (UI.view === 'home' || UI.view === 'sec' || UI.view === 'learn') show(UI.view, { keepScroll: true });
+  if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 }
 let pendingMerge = null;
 function renderSheet(extra) {
@@ -2297,7 +3382,7 @@ function renderSheet(extra) {
     const ts = TYPES.filter((t) => t.sec === s.id);
     const ok = ts.reduce((a, t) => a + tp(t.id).ok, 0);
     const st = secStats(s.id);
-    h += `<div class="pline"><span>${s.title}</span><span>освоено ${st.m} из ${st.n} · решено ${ok}</span></div>`;
+    h += `<div class="pline"><span>${s.title}</span><span>освоено\u00a0${st.m}\u00a0из\u00a0${st.n} · решено\u00a0${ok}</span></div>`;
   });
   h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
   if (UI.sheet === 'save') {
@@ -2327,16 +3412,30 @@ document.addEventListener('click', (e) => {
   if (mb && UI.view === 'task') {
     UI.mode = mb.dataset.mode;
     UI.sel = [];
+    UI.fresh = null;
     setMsg(null);
     refresh();
     return;
   }
+  const ob = e.target.closest('[data-opt]');
+  if (ob) { mixOption(ob.dataset.opt, ob.dataset.v); return; }
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   const a = b.dataset.a;
+  if (['home', 'sec', 'type', 'learn', 'lesson', 'practice', 'cont', 'mix'].includes(a)) UI.mix = false;
   if (a === 'home') show('home');
   else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec'); }
-  else if (a === 'type') { UI.type = b.dataset.id; show('task'); }
+  else if (a === 'type') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
+  else if (a === 'cont') {
+    const id = b.dataset.id;
+    if (curOpen(id) && loadCur()) show('task', { restore: true });
+    else { UI.type = id; UI.sec = TYPE[id].sec; show('task'); }
+  }
+  else if (a === 'mix') show('mix');
+  else if (a === 'mixgo') mixGo();
+  else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
+  else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));
+  else if (a === 'mixnew') { store.del('mix'); show('mix'); }
   else if (a === 'learn') show('learn');
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
@@ -2356,20 +3455,26 @@ document.addEventListener('click', (e) => {
     if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
     else { UI.cons.undo(); UI.hlLine = -1; }
     UI.sel = [];
+    UI.fresh = null;
     setMsg(null);
     refresh();
   }
   else if (a === 'clear') {
-    const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; setMsg(null); refresh(); };
-    if (UI.cons.acts.length > 1) twoTap(b, 'Точно очистить?', go); else go();
+    const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; UI.fresh = null; setMsg(null); refresh(); };
+    if (UI.cons.acts.length > 1) twoTap(b, 'Точно?', go); else go();
   }
+  else if (a === 'step1') oneStep();
   else if (a === 'check') doCheck();
-  else if (a === 'sol') twoTap(b, 'Показать решение? Задание не засчитается', () => { progResult(UI.type, 'bad'); UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); });
-  else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); }
-  else if (a === 'next') { if (stage) stage.set3D(false, true); show('task'); }
+  else if (a === 'sol') {
+    if (!b.dataset.armed) { setMsg('Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.', 'info'); const p = $('.msg'); if (p) { p.textContent = UI.msg.text; p.className = 'msg info'; } setMsg(null); }
+    twoTap(b, 'Точно?', openSolution);
+  }
+  else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; if (stage) stage.play(); refresh(); }
+  else if (a === 'next') { if (UI.mix) mixNext(); else show('task'); }
   else if (a === 'sprev' || a === 'snext') {
     UI.step += a === 'snext' ? 1 : -1;
-    if (UI.view === 'lesson') { stage.draw(); lessonSteps(); } else refresh();
+    if (a === 'snext') stage.play();
+    if (UI.view === 'lesson') { lessonSteps(); stage.draw(); } else refresh();
   }
 });
 function copyCode() {
@@ -2413,14 +3518,15 @@ function applyTheme(t) {
 
 const LESSONS = [
   {
-    id: 'how', title: 'Как работать в тренажёре',
-    html: `<p>В каждом задании даны фигура и три точки <b>K</b>, <b>L</b>, <b>M</b>. Нужно построить сечение — многоугольник, по которому плоскость <b>KLM</b> режет фигуру.</p>
-<p><b>Прямая.</b> Нажмите на две точки — через них пройдёт прямая. Провести её можно, только если обе точки лежат в плоскости одной грани. Иначе приложение не даст и объяснит почему.</p>
-<p><b>Параллельная</b> (в параллелепипеде и призме). Сначала две точки прямой-образца, потом точка, через которую провести прямую, параллельную образцу.</p>
-<p><b>Точки пересечения</b> ставятся сами — но только там, где прямые действительно пересекаются в пространстве. Если на рисунке прямые перекрещиваются, а точки не появилось — значит, прямые скрещиваются (лежат в разных плоскостях). Нажмите «3D» и поверните фигуру — это видно сразу.</p>
-<p><b>Сечение.</b> Когда все вершины найдены, переключитесь на «Сечение», отметьте вершины по порядку обхода и нажмите «Проверить».</p>
-<p><b>3D.</b> Кнопка в углу рисунка: фигуру можно поворачивать пальцем. Строить можно и в повёрнутом виде. Нажмите «3D» ещё раз — рисунок вернётся к виду из учебника. Невидимые линии всегда пунктиром.</p>
-<p>Ошиблись при проверке — приложение сразу покажет решение по шагам. Тип задания освоен, когда три задания подряд решены верно с первой проверки.</p>`,
+    id: 'how', title: 'Как работать в тренажёре', practice: 'b1', pic: MINI_SPEC.b1,
+    html: `<p>В задании даны фигура и условие: через какие точки проходит плоскость или чему она параллельна. Нужно построить <b>сечение</b> — многоугольник, по которому плоскость режет фигуру.</p>
+<p><b>Прямая.</b> Нажмите на две точки — через них пройдёт прямая. Точки должны лежать в плоскости одной грани, иначе приложение объяснит, почему соединять нельзя.</p>
+<p><b>Параллельная.</b> Две точки прямой-образца, потом точка, через которую провести прямую, параллельную образцу.</p>
+<p><b>Сечение.</b> Когда вершины найдены, отметьте их по порядку обхода и нажмите «Проверить».</p>
+<p><b>Подсказка</b> — кнопка рядом с «3D». Пока она включена, точки пересечения ставятся сами, но только настоящие: если на рисунке прямые перекрещиваются, а точки не появилось, значит, прямые скрещиваются. Когда подсказка выключена, ребро продлевают прямой через две его точки, а пересечение отмечают нажатием на него.</p>
+<p><b>Один шаг.</b> Застряли — приложение сделает следующий шаг на вашем рисунке и объяснит его. Дальше можно строить самим.</p>
+<p><b>3D.</b> Фигуру можно поворачивать и в повёрнутом виде продолжать строить. Сразу видно, какие прямые скрещиваются. Нажмите «3D» ещё раз — вернётся вид из учебника.</p>
+<p>Тип задания освоен, когда три задания подряд решены верно с первой проверки — без подсказки, «Одного шага» и «Решения».</p>`,
   },
   {
     id: 'sec', title: 'Что такое сечение', practice: 't1',
@@ -2429,6 +3535,14 @@ const LESSONS = [
 <p><b>Точки разных граней не соединяют.</b> Например, если K на ребре DA, а M на ребре BC, отрезок KM идёт сквозь пирамиду, а не по её поверхности, — сторон сечения так не найти.</p>
 <p>На одной грани — не больше одной стороны сечения: плоскости пересекаются только по одной прямой.</p>`,
     demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/3' }, { kind: 'e', e: 'DB', t: '2/5' }, { kind: 'e', e: 'DC', t: '1/2' }] },
+  },
+  {
+    id: 'corner', title: 'Сечение через вершину', practice: 'b6',
+    html: `<p>Плоскость может проходить через вершину фигуры. Это удобная точка: вершина лежит сразу <b>во всех гранях</b>, которые в ней сходятся, поэтому её можно соединять с точками любой из них.</p>
+<p><b>Две вершины одного ребра.</b> Если обе лежат в секущей плоскости, то в ней лежит и всё ребро. Оно и есть сторона сечения — проводить ничего не нужно.</p>
+<p><b>Диагональное сечение</b> параллелепипеда проходит через рёбра BB₁ и DD₁. Они параллельны, поэтому лежат в одной плоскости. Две другие стороны сечения — диагонали граней BD и B₁D₁.</p>
+<p>Противоположные грани и здесь дают параллельные стороны: если на одной грани сторона уже есть, на другой проводим параллельную через известную точку.</p>`,
+    demo: MINI_SPEC.b7,
   },
   {
     id: 'par', title: 'Параллельные грани', practice: 'b2',
@@ -2460,6 +3574,15 @@ const LESSONS = [
     demo: { fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/3' }, { kind: 'e', e: 'AC', t: '1/3' }, { kind: 'f', f: 'ABD', w: [2, 1, 2] }] },
   },
   {
+    id: 'faces', title: 'Точки внутри граней', practice: 'b10',
+    html: `<p>Когда внутри граней лежат сразу две или три точки, главное — найти, с чего начать.</p>
+<p><b>1. Ищем две точки в плоскости одной грани.</b> Через них проводим прямую. Там, где она пересекает рёбра этой грани, — вершины сечения.</p>
+<p><b>2. Переходим в соседнюю грань.</b> Новая точка лежит на ребре, а ребро принадлежит двум граням. Значит, она уже есть и в соседней грани — соединяем её с точкой, которая лежит там.</p>
+<p><b>3. Если новая точка оказалась на продолжении ребра</b>, это тоже хорошо: продолжение ребра лежит в плоскостях обеих его граней.</p>
+<p>Сами точки внутри граней лежат на сторонах сечения, но его вершинами не бывают.</p>`,
+    demo: MINI_SPEC.b10,
+  },
+  {
     id: 'many', title: 'Пятиугольник и шестиугольник', practice: 'b4',
     html: `<p>Сколько сторон может быть у сечения? На каждой грани — не больше одной стороны, поэтому сторон не больше, чем граней.</p>
 <p>Сечение тетраэдра — только треугольник или четырёхугольник: плоскость отделяет либо одну вершину от трёх (и пересекает 3 ребра), либо две вершины от двух (и пересекает 4 ребра). У параллелепипеда 6 граней — сечение бывает от треугольника до шестиугольника.</p>
@@ -2467,13 +3590,41 @@ const LESSONS = [
     demo: { fig: 'box', dims: { w: 5, d: 4, h: 4 }, G: [{ kind: 'e', e: 'AA1', t: '1/3' }, { kind: 'e', e: 'AD', t: '3/4' }, { kind: 'e', e: 'A1B1', t: '2/3' }] },
   },
   {
-    id: 'check', title: 'Как проверить себя', practice: 'b3',
+    id: 'parpl', title: 'Плоскость параллельна грани', practice: 't6',
+    html: `<p>Плоскость можно задать и одной точкой, если известно, какой плоскости она параллельна: через точку вне плоскости проходит ровно одна плоскость, параллельная данной.</p>
+<p><b>Как строить.</b> Плоскость грани пересекает две параллельные плоскости — данную и секущую — по параллельным прямым. Одну из них мы знаем: это ребро или диагональ грани. Значит, через точку сечения в этой грани проводим прямую, параллельную ей.</p>
+<p>Получились новые вершины на рёбрах — повторяем то же самое в соседних гранях.</p>
+<p>На рисунке данная плоскость закрашена <b>фиолетовым</b>. Инструмент — «Параллельная».</p>
+<p>Проверка: в треугольной пирамиде сечение, параллельное грани, — треугольник, подобный этой грани.</p>`,
+    demo: MINI_SPEC.t6,
+  },
+  {
+    id: 'parln', title: 'Плоскость параллельна прямой', practice: 't7',
+    html: `<p>Даны две точки K и L и прямая, которой параллельна секущая плоскость.</p>
+<p><b>Правило.</b> Если плоскость грани проходит через данную прямую и пересекает секущую плоскость, то линия пересечения параллельна этой прямой.</p>
+<p><b>Почему.</b> Обе прямые лежат в плоскости грани. Если бы они пересеклись, общая точка принадлежала бы и данной прямой, и секущей плоскости. Но они параллельны, общих точек у них нет.</p>
+<p><b>Как строить.</b> Ищем грань, в которой лежит данная прямая и уже есть точка сечения. Проводим через эту точку прямую, параллельную данной. Дальше — как обычно.</p>
+<p>То же верно и для грани, которая сама параллельна данной прямой: линия пересечения двух плоскостей, параллельных одной прямой, параллельна этой прямой.</p>`,
+    demo: MINI_SPEC.t7,
+  },
+  {
+    id: 'figs', title: 'Другие фигуры', practice: 'h2',
+    html: `<p>Способы те же самые, но сначала посмотрите, какие грани параллельны.</p>
+<p><b>Правильная шестиугольная призма.</b> Параллельны основания и противоположные боковые грани: ABB₁A₁ и DEE₁D₁, BCC₁B₁ и EFF₁E₁, CDD₁C₁ и AFF₁A₁. Граней восемь, поэтому сечение может иметь до восьми сторон.</p>
+<p><b>Наклонный параллелепипед.</b> Все грани — параллелограммы, противоположные грани параллельны. Строим так же, как в прямоугольном.</p>
+<p><b>Треугольная призма.</b> Параллельны только основания.</p>
+<p><b>Четырёхугольная пирамида SABCD.</b> Параллельных граней нет — работаем методом следов. Удобно продлевать рёбра основания: все они лежат в одной плоскости.</p>`,
+    demo: MINI_SPEC.h3,
+  },
+  {
+    id: 'check', title: 'Как проверить себя', practice: 'b11',
     html: `<p>Перед тем как нажать «Проверить», пройдитесь по списку:</p>
 <p>1. <b>Каждая сторона лежит на грани</b>, и на одной грани — не больше одной стороны.</p>
 <p>2. <b>Вершины сечения — на рёбрах.</b> Точки на продолжениях рёбер и точки внутри граней вершинами не бывают.</p>
 <p>3. <b>Сечение выпуклое</b> — это часть плоскости внутри выпуклого многогранника.</p>
 <p>4. <b>Стороны на параллельных гранях параллельны</b> (в параллелепипеде и призме). Если на рисунке они явно не параллельны — где-то ошибка.</p>
-<p>5. <b>Вершины по порядку:</b> соседние вершины лежат в одной грани.</p>`,
+<p>5. <b>Вершины по порядку:</b> соседние вершины лежат в одной грани.</p>
+<p>Потренироваться можно в задании «Найдите ошибку»: сечение уже построено, но с ошибкой.</p>`,
     demo: { fig: 'box', dims: { w: 7, d: 5, h: 5 }, G: [{ kind: 'e', e: 'A1B1', t: '1/2' }, { kind: 'e', e: 'C1D1', t: '3/4' }, { kind: 'e', e: 'BC', t: '2/5' }] },
   },
 ];
@@ -2489,7 +3640,7 @@ const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol)
 const UPD_KEY = KEY + 'upd';
 let updNew = null, updAt = 0, updBusy = false, updGoing = false;
 
-window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0));
+window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0 || UI.esel !== null));
 function isBusy() {
   const a = document.activeElement;
   if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
@@ -2567,35 +3718,17 @@ function restore() {
   UI.sec = SECTIONS.some((s) => s.id === u.sec) ? u.sec : null;
   UI.type = TYPE[u.type] ? u.type : null;
   UI.lesson = LESSONS.some((l) => l.id === u.lesson) ? u.lesson : null;
+  UI.mix = !!u.mix && u.view === 'task' && !!mixGet();
   if (u.view === 'task' && UI.type) {
     const c = store.get('cur', null);
-    if (c && c.type === UI.type && Number.isFinite(c.seed)) {
-      try {
-        const t = genTask(c.type, c.seed);
-        if (t) {
-          UI.task = t;
-          UI.cons = new Cons(t.fig, t.given, frameOf(t));
-          UI.cons.replay(Array.isArray(c.acts) ? c.acts : []);
-          UI.cons.auto = UI.auto;
-          UI.hu = !!c.hu || UI.cons.hinted();
-          const np = UI.cons.pts.length;
-          Object.assign(UI, {
-            mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line', sel: [],
-            pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
-            state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
-            step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null, msg: null, hlLine: -1,
-          });
-          if (UI.mode === 'par' && !t.fig.par.length) UI.mode = 'line';
-          show('task', { restore: true });
-          return;
-        }
-      } catch (e) { /* сохранённое построение не читается — начнём новое задание */ }
-    }
-    show('task');
+    if (c && c.type === UI.type && loadCur()) show('task', { restore: true });
+    else if (UI.mix) mixGo();
+    else show('task');
     return;
   }
   if (u.view === 'sec' && UI.sec) show('sec');
   else if (u.view === 'learn') show('learn');
+  else if (u.view === 'mix') show('mix');
   else if (u.view === 'lesson' && UI.lesson) show('lesson');
   else show('home');
 }
@@ -2604,8 +3737,9 @@ function restore() {
 // Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
 // и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
 // внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
-// Сцена — одна из шести (SPLASH, 27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
-// Для проверок: ?scene=1…6 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
+// Построив сечение, фигура плавно поворачивается: в середине поворота сечение видно «с ребра» — одной линией (splashTurn).
+// Сцена — одна из SPLASH (27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
+// Для проверок: ?scene=1…9 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
 const SP_Q = new URLSearchParams(location.search);
 let splashT = 10;
 function splashPick() {
@@ -2654,7 +3788,7 @@ function splashRun(sc) {
   const sideEls = [];
   poly.forEach((F, i) => pieces(F, poly[(i + 1) % poly.length]).forEach((c) => sideEls.push(mk(Lside, 'line', { class: 'side' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) }))));
   // шаги построения и время: сначала фигура и точки условия, потом шаги, в конце — сечение, название и подпись
-  const T = sc.T, t0 = 1.7, t1 = T - 3.2;
+  const T = sc.T, t0 = 1.7, t1 = T - 3.5;
   let cur = 0;
   const plan = sc.ops.map((op) => {
     if (op[0] === 'p') { const at = cur; cur += 0.35; return { op, at, dur: 0.45 }; }
@@ -2712,7 +3846,7 @@ function splashRun(sc) {
     const big = p.cls !== 'v', name = nm(p.n), hw = ((big ? 11 : 9) * [...name].length) / 2 + 1, hh = big ? 7.5 : 6.5;
     const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
     let best = null;
-    for (let q = 0; q < 16; q++) for (const gap of [4, 8]) {
+    for (let q = 0; q < 16; q++) for (const gap of [4, 8, 12]) {
       const a = (q / 16) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       // центр подписи — так, чтобы прямоугольник отстоял от своей точки на gap
       const t = Math.min((hw + gap) / (Math.abs(ca) || 1e-9), (hh + gap) / (Math.abs(sa) || 1e-9));
@@ -2748,7 +3882,44 @@ function splashRun(sc) {
     l.el.animate([{ strokeDashoffset: L, opacity: l.op }, { strokeDashoffset: 0, opacity: l.op }],
       { duration: S(Math.max(0.05, l.dur)), delay: S(l.at), easing: l.one ? 'cubic-bezier(.45,.05,.35,1)' : 'linear', fill: 'forwards' });
   }
-  fade([fill].concat(sideEls), T - 3.1, 0.9); // сечение готово к 8-й секунде
+  fade([fill].concat(sideEls), T - 3.4, 0.7); // сечение готово к 8-й секунде
+  // линии построения и подписи гаснут, фигура с сечением поворачивается
+  const way = splashTurn(sc, G);
+  if (way) {
+    const tr = [T - 2.2, T - 1.15, T - 1, T + 0.1], begin = performance.now();
+    [Lline, Lpt, Llab].forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: S(tr[0] - 0.3), easing: 'ease-in', fill: 'forwards' }));
+    const V = fig.V.map((v) => v.F), views = [];
+    const ez = (x) => 0.5 - Math.cos(Math.PI * Math.max(0, Math.min(1, x))) / 2;
+    const at = (t) => { // вид в момент t
+      const a = ez((t - tr[0]) / (tr[1] - tr[0])), b = ez((t - tr[2]) / (tr[3] - tr[2])), mix = (k) => way[0][k] + (way[1][k] - way[0][k]) * a + (way[2][k] - way[1][k]) * b;
+      return { e: a, w: viewOf(mix('yaw'), mix('pitch')) };
+    };
+    const box = (w) => { const q = V.map((F) => w.p(F)), x = q.map((p) => p[0]), y = q.map((p) => p[1]); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+    for (let t = tr[0]; t <= tr[3]; t += 0.05) views.push(box(at(t).w));
+    const k1 = Math.min(...views.map((b) => Math.min(312 / (b[1] - b[0]), (vbH - 24) / (b[3] - b[2])))); // помещается при любом повороте
+    const Lrot = layer();
+    const frame = () => {
+      if (splashGone || !svg.isConnected) return;
+      const t = (performance.now() - begin) / 1000;
+      if (t >= tr[0]) {
+        const { e, w } = at(t), b = box(w), kk = Math.min(k + (k1 - k) * e, 324 / (b[1] - b[0]), (vbH - 12) / (b[3] - b[2]));
+        // центр рисунка плавно переезжает в середину; за край не выходит ни в один момент
+        const keep = (o, lo, hi, W) => Math.max(8 - kk * lo, Math.min(W - 8 - kk * hi, o));
+        const o0 = keep(ox + (170 - kk * (b[0] + b[1]) / 2 - ox) * e, b[0], b[1], 340), o1 = keep(oy + (vbH / 2 - kk * (b[2] + b[3]) / 2 - oy) * e, b[2] - 1 / kk, b[3] + 1 / kk, vbH);
+        const q = (F) => { const p = w.p(F); return [o0 + kk * p[0], o1 + kk * p[1]]; };
+        const ln = (A, B, cls) => visPieces(fig, A, B, w.c).filter(([a, c]) => c - a > 1e-4).map(([a, c, v]) => {
+          const p = q(fadd(A, fmul(fsub(B, A), a))), r = q(fadd(A, fmul(fsub(B, A), c)));
+          return `<line class="${cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(r[0])}" y2="${f1(r[1])}"/>`;
+        }).join('');
+        Lrot.innerHTML = `<polygon class="fill" points="${poly.map((F) => q(F).map(f1).join(',')).join(' ')}"/>` + fig.E.map((x) => ln(fig.V[x.a].F, fig.V[x.b].F, 'ed')).join('')
+          + poly.map((F, i) => ln(F, poly[(i + 1) % poly.length], 'side')).join('') + poly.map((F) => { const p = q(F); return `<circle class="pt g" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${(2 + 1.4 * e).toFixed(1)}"/>`; }).join('');
+        [Ledge, Lfill, Lside].forEach((g) => { g.style.display = 'none'; });
+        svg.dataset.turn = t < tr[1] ? 'to' : t < tr[2] ? 'edge' : t < tr[3] ? 'open' : 'end';
+      }
+      if (t < tr[3] + 0.05) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   fade([document.getElementById('spTitle')], T - 2.3, 0.7);
   fade([document.getElementById('spSub')], T - 1.9, 0.7);
 }
@@ -2811,7 +3982,7 @@ function boot() {
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, show,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
 };
 boot();
 
