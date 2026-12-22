@@ -1,13 +1,36 @@
 // Тесты ядра: точная арифметика, сечения, правила построения, генератор и решения всех типов заданий,
-// учебник, код прогресса. Запуск: node tests/core.js [заданий на тип, по умолчанию 150]
+// «Один шаг», «Найдите ошибку», учебник, код прогресса.
+// Запуск: node tests/core.js [заданий на тип, по умолчанию 150] — в несколько потоков, по числу процессоров
+//         node tests/core.js 150 part=2/4 — только вторая из четырёх частей (в этом же потоке)
+const PART = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5);
+const N = +(/^\d+$/.test(process.argv[2] || '') ? process.argv[2] : 150);
+if (!PART) {
+  const cp = require('child_process'), n = Math.max(1, Math.min(8, require('os').cpus().length));
+  let left = n, bad = 0, total = 0;
+  for (let i = 1; i <= n; i++) {
+    const ch = cp.spawn(process.execPath, [__filename, String(N), `part=${i}/${n}`]);
+    let out = '';
+    ch.stdout.on('data', (d) => { out += d; });
+    ch.stderr.on('data', (d) => { out += d; });
+    ch.on('close', (code) => {
+      const m = out.match(/ИТОГ (\d+) (\d+)/);
+      process.stdout.write(out.replace(/ИТОГ .*\n/, ''));
+      if (code || !m) bad += m ? +m[1] || 1 : 1;
+      if (m) total += +m[2];
+      if (!--left) { console.log(bad ? `\nНе прошло: ${bad} (прошло ${total})` : `\nВсё прошло (${total} проверок)`); process.exit(bad ? 1 : 0); }
+    });
+  }
+  return;
+}
+const [PI, PN] = PART.split('/').map(Number);
+const mine = (i) => i % PN === PI - 1; // какие типы и блоки — в этой части
 const G = require('./load.js')();
-const N = +(process.argv[2] || 150);
 let fails = 0, passed = 0;
 const ok = (c, what) => { if (c) passed++; else { fails++; if (fails < 40) console.log('  ✗ ' + what); } return c; };
 const F = (x) => G.qf(x);
 
 // ---------- арифметика ----------
-{
+if (mine(0)) {
   const a = G.qp('2/3'), b = G.qp('-1/6');
   ok(G.qs(G.qadd(a, b)) === '1/2', 'дроби: 2/3 − 1/6 = 1/2');
   ok(G.qs(G.qmul(a, b)) === '-1/9', 'дроби: 2/3 · (−1/6) = −1/9');
@@ -21,27 +44,32 @@ const F = (x) => G.qf(x);
 }
 
 // ---------- фигуры ----------
-const KINDS = { tet: [{}], box: [{ w: 5, d: 4, h: 6 }, { w: 4, d: 4, h: 4 }], pri: [{ h: 5 }], pyr: [{ h: 7 }] };
+const KINDS = !mine(0) ? {} : { tet: [{}], box: [{ w: 5, d: 4, h: 6 }, { w: 4, d: 4, h: 4 }], pri: [{ h: 5 }], pyr: [{ h: 7 }], hex: [{ h: 9 }, { h: 14 }], obl: [{ w: 6, d: 4, h: 5, s: 2 }, { w: 5, d: 6, h: 4, s: 3 }] };
 for (const k of Object.keys(KINDS)) for (const d of KINDS[k]) {
   const f = G.makeFig(k, d);
   ok(f.V.length - f.E.length + f.F.length === 2, `${k}: формула Эйлера В − Р + Г = 2`);
-  ok(f.par.length === { tet: 0, box: 3, pri: 1, pyr: 0 }[k], `${k}: пар параллельных граней ${f.par.length}`);
+  ok(f.par.length === { tet: 0, box: 3, pri: 1, pyr: 0, hex: 4, obl: 3 }[k], `${k}: пар параллельных граней ${f.par.length}`);
 }
 
 // ---------- сечение: точно и по плавающей проверке ----------
-{
+if (mine(0)) {
   const r = G.rngOf(7);
-  let n = 0;
-  for (let it = 0; it < 400; it++) {
-    const k = r.pick(['tet', 'box', 'pri', 'pyr']);
-    const f = G.makeFig(k, { w: r.int(3, 8), d: r.int(3, 6), h: r.int(3, 9) });
-    const pts = [0, 1, 2].map(() => { const e = f.E[r.int(0, f.E.length - 1)]; return G.vlerp(f.V[e.a].P, f.V[e.b].P, r.pick(['1/5', '1/3', '1/2', '2/3', '3/4'])); });
+  let n = 0, nv = 0;
+  for (let it = 0; it < 900; it++) {
+    const k = r.pick(['tet', 'box', 'pri', 'pyr', 'hex', 'obl']);
+    const f = G.makeFig(k, { w: r.int(3, 8), d: r.int(3, 6), h: r.int(3, 9), s: r.int(1, 3) });
+    const pts = [0, 1, 2].map(() => { if (it % 2 && r() < 0.6) return f.V[r.int(0, f.V.length - 1)].P; const e = f.E[r.int(0, f.E.length - 1)]; return G.vlerp(f.V[e.a].P, f.V[e.b].P, r.pick(['1/5', '1/3', '1/2', '2/3', '3/4'])); });
     const s = G.sectionOf(f, pts[0], pts[1], pts[2]);
     if (s.bad) continue;
     n++;
     // каждая вершина сечения лежит в плоскости и на ребре; соседние вершины — в одной грани; многоугольник выпуклый
     const nf = G.vf(s.pl.n);
-    let good = s.pts.every((p) => G.inPlane(p.P, s.pl) && G.onLine(p.P, f.V[f.E[p.e].a].P, G.vsub(f.V[f.E[p.e].b].P, f.V[f.E[p.e].a].P)));
+    let good = s.pts.every((p) => G.inPlane(p.P, s.pl) && (p.v !== undefined ? G.veq(p.P, f.V[p.v].P) : G.onLine(p.P, f.V[f.E[p.e].a].P, G.vsub(f.V[f.E[p.e].b].P, f.V[f.E[p.e].a].P))));
+    // сторона-ребро лежит в обеих своих гранях, остальные стороны — ровно в одной
+    good = good && s.sides.every((sd) => {
+      const n = f.F.filter((ff) => G.inPlane(s.pts[sd.i].P, ff.pl) && G.inPlane(s.pts[sd.j].P, ff.pl)).length;
+      return sd.e === undefined ? n === 1 && sd.f2 === undefined : n === 2 && G.inPlane(s.pts[sd.i].P, f.F[sd.f2].pl) && G.inPlane(s.pts[sd.j].P, f.F[sd.f2].pl);
+    });
     good = good && s.sides.every((sd) => sd.f >= 0 && G.inPlane(s.pts[sd.i].P, f.F[sd.f].pl) && G.inPlane(s.pts[sd.j].P, f.F[sd.f].pl));
     const P = s.pts.map((p) => G.vf(p.P));
     let sign = 0;
@@ -51,17 +79,19 @@ for (const k of Object.keys(KINDS)) for (const d of KINDS[k]) {
       if (Math.abs(cr) < 1e-9) good = false;
       if (!sign) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) good = false;
     }
-    // число вершин = число рёбер, концы которых по разные стороны плоскости (плавающая проверка)
-    const side = f.V.map((v) => G.fdot(nf, v.F) - F(s.pl.c));
-    const cut = f.E.filter((e) => side[e.a] * side[e.b] < 0).length;
+    // число вершин = число рёбер, концы которых по разные стороны плоскости, плюс вершины фигуры на плоскости (плавающая проверка)
+    const eps = 1e-9 * G.flen(nf) * f.R;
+    const side = f.V.map((v) => { const x = G.fdot(nf, v.F) - F(s.pl.c); return Math.abs(x) < eps ? 0 : x; });
+    const cut = f.E.filter((e) => side[e.a] * side[e.b] < 0).length + side.filter((x) => x === 0).length;
+    if (s.pts.some((p) => p.v !== undefined)) nv++;
     ok(good && cut === s.pts.length, `сечение ${k}: вершины, стороны и выпуклость (${s.pts.length})`);
   }
-  ok(n > 150, 'проверено сечений: ' + n);
+  ok(n > 400 && nv > 100, `проверено сечений: ${n}, из них через вершины: ${nv}`);
 }
 function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
 // ---------- правила построения ----------
-{
+if (mine(0)) {
   const t = G.specGiven({ fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/2' }, { kind: 'e', e: 'DB', t: '1/2' }, { kind: 'e', e: 'BC', t: '1/2' }] });
   const c = new G.Cons(t.fig, t.given);
   const id = (n) => c.pts.findIndex((p) => p.name === n);
@@ -73,7 +103,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
   ok(c.lines[r.line].fresh.length === 0, 'KL — средняя линия, параллельна AB: новых точек нет');
   ok(c.line(id('K'), id('L')).err === 'dup', 'повторная прямая KL — «уже есть»');
 }
-{
+if (mine(0)) {
   // скрещивающиеся прямые: KL в грани ABD и прямая в грани BCD, не через общую точку
   const t = G.specGiven({ fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DA', t: '1/3' }, { kind: 'e', e: 'AB', t: '1/2' }, { kind: 'e', e: 'DC', t: '1/2' }] });
   const c = new G.Cons(t.fig, t.given);
@@ -87,7 +117,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
   ok(c.pts.length >= before, 'точки не пропадают');
   ok(c.undo() && c.acts.length === 1 && c.lines.length === t.fig.E.length + 1, 'отмена последней прямой');
 }
-{
+if (mine(0)) {
   // параллельная: только в параллельной грани
   const t = G.buildTask({ fig: 'box', dims: { w: 6, d: 4, h: 5 }, G: [{ kind: 'e', e: 'AA1', t: '1/3' }, { kind: 'e', e: 'BB1', t: '2/3' }, { kind: 'e', e: 'CC1', t: '1/2' }] });
   const c = new G.Cons(t.fig, t.given);
@@ -102,7 +132,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
 }
 
 // ---------- без подсказки ----------
-{
+if (mine(0)) {
   const t = G.buildTask({ fig: 'tet', dims: {}, G: [{ kind: 'e', e: 'DB', t: '2/3' }, { kind: 'e', e: 'AB', t: '2/5' }, { kind: 'e', e: 'AC', t: '1/3' }] });
   const c = new G.Cons(t.fig, t.given);
   c.auto = false;
@@ -138,13 +168,13 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
 }
 
 // ---------- случайные действия: все точки — настоящие пересечения ----------
-{
+if (mine(1)) {
   const r = G.rngOf(99);
   let lines = 0, refused = 0, okAll = true;
   for (let it = 0; it < 120; it++) {
     const T = r.pick(G.TYPES);
     const t = G.genTask(T.id, r.int(1, 1e6));
-    const c = new G.Cons(t.fig, t.given);
+    const c = new G.Cons(t.fig, t.given, null, t.cond);
     const man = [];
     for (let k = 0; k < 7; k++) {
       c.auto = r() < 0.6;
@@ -152,7 +182,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
       let res;
       const before = c.pts.length;
       if (!c.auto && r() < 0.3) res = c.cross(r.int(0, c.lines.length - 1), r.int(0, c.lines.length - 1));
-      else if (t.fig.par.length && r() < 0.3) res = c.par(r.int(0, c.pts.length - 1), i, j);
+      else if ((t.fig.par.length || t.cond) && r() < 0.3) res = c.par(r.int(0, c.pts.length - 1), i, j);
       else res = c.line(i, j);
       if (res.ok) lines++; else refused++;
       // без подсказки прямая даёт точки только внутри рёбер
@@ -167,6 +197,7 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
     for (let a = 0; a < c.lines.length; a++) {
       for (let b = a + 1; b < c.lines.length; b++) {
         const A = c.lines[a], B = c.lines[b];
+        if (A.kind === 'e' && B.kind === 'e') continue; // продолжения двух рёбер (шестиугольная призма) сами не пересекаем
         const X = G.lineX(A.p, A.d, B.p, B.d);
         const common = A.pts.filter((p) => B.pts.includes(p));
         if (X && c.inRange(G.vf(X)) && !A.man && !B.man) { if (!common.some((p) => G.veq(c.pts[p].P, X))) okAll = false; }
@@ -184,21 +215,24 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
 
 // ---------- генератор и решения ----------
 const stat = {};
-for (const T of G.TYPES) {
-  let bad = 0, made = 0, moves = 0;
+G.TYPES.forEach((T, ti) => {
+  if (!mine(ti)) return;
+  let bad = 0, made = 0, moves = 0, slow = 0;
   for (let s = 1; s <= N; s++) {
+    const t0 = Date.now();
     const t = G.genTask(T.id, s * 7919 + T.id.charCodeAt(0));
+    slow = Math.max(slow, Date.now() - t0);
     if (!t) { bad++; ok(false, `${T.id}: не составилось задание (зерно ${s})`); continue; }
     made++;
-    moves += t.sol.moves.length;
-    const err = checkTask(t, T);
+    moves += G.taskMoves(t);
+    const err = checkTask(t, T) || (t.err ? checkErr(t) : checkSteps(t, s));
     if (err) ok(false, `${T.id} зерно ${t.seed}: ${err}`); else passed++;
   }
-  stat[T.id] = `${made}/${N}, ходов в среднем ${(moves / Math.max(1, made)).toFixed(1)}`;
+  stat[T.id] = `${made}/${N}, ходов в среднем ${(moves / Math.max(1, made)).toFixed(1)}, дольше всего составлялось ${slow} мс`;
   ok(bad === 0, `${T.id}: все задания составились`);
-}
+});
 // одно и то же зерно — одно и то же задание
-{
+if (mine(2)) {
   const a = G.genTask('b3', 12345), b = G.genTask('b3', 12345);
   ok(JSON.stringify(a.spec) === JSON.stringify(b.spec), 'задание повторяется по зерну');
 }
@@ -211,7 +245,7 @@ function onSeg(P, a, b) {
 // решение без подсказки: рёбра продлеваем сами, пересечения отмечаем нажатием
 function manualSolve(t) {
   const { fig, given, sec, sol } = t;
-  const c = new G.Cons(fig, given, G.frameOf(t));
+  const c = new G.Cons(fig, given, G.frameOf(t), t.cond);
   c.auto = false;
   const need = (i) => {
     let k = c.pts.findIndex((p) => G.veq(p.P, sol.pts[i].P));
@@ -233,14 +267,19 @@ function manualSolve(t) {
     return x.pt;
   };
   for (const m of sol.moves) {
+    if (G.freeMove(m)) continue; // сторона — ребро фигуры: рисовать нечего
     let r;
-    if (m.how === 'thr') {
+    if (m.how === 'cond') {
+      const tt = need(m.t);
+      if (tt < 0) return 'без подсказки: точки параллельного хода нет';
+      r = c.par(tt, m.a, m.b);
+    } else if (m.how === 'thr') {
       const a = need(m.a), b = need(m.b);
       if (a === -2 || b === -2) return 'без подсказки: пересечение за пределами видимых прямых';
       if (a < 0 || b < 0) return 'без подсказки: точки хода не получить';
       r = c.line(a, b);
     } else {
-      const sd = sec.sides.find((s) => s.f === m.ref);
+      const sd = sec.sides.find((s) => s.f === m.ref || s.f2 === m.ref);
       const a = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.i].P)), b = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.j].P));
       const tt = need(m.t);
       if (a < 0 || b < 0 || tt < 0) return 'без подсказки: точки параллельного хода нет';
@@ -258,10 +297,29 @@ function manualSolve(t) {
 
 function checkTask(t, T) {
   const { fig, given, sec, sol, steps } = t;
-  if (T.size && sec.pts.length !== T.size) return 'не то число вершин';
+  const { cond } = t;
+  if (!G.isLen(T.size, sec.pts.length)) return 'не то число вершин';
   if (given.some((g) => !G.inPlane(g.P, sec.pl))) return 'точка условия не в плоскости';
-  // вершины сечения — строго внутри рёбер
+  // условие «параллельно»: проверяем напрямую, без решателя
+  if (cond) {
+    const W = cond.vs.map((v) => fig.V[v].P);
+    if (cond.k === 'pl') {
+      const p0 = G.planeOf(W[0], W[1], W[2]);
+      if (!W.every((P) => G.inPlane(P, p0))) return 'плоскость условия не плоская';
+      if (!G.vzero(G.vcross(p0.n, sec.pl.n)) || G.inPlane(given[0].P, p0) || given.length !== 1) return 'секущая плоскость не параллельна данной';
+    } else {
+      if (G.vdot(sec.pl.n, G.vsub(W[1], W[0])).n !== 0n || G.inPlane(W[0], sec.pl) || given.length !== 2) return 'секущая плоскость не параллельна данной прямой';
+      if (!fig.F.some((f) => f.vs.includes(cond.vs[0]) && f.vs.includes(cond.vs[1]))) return 'данная прямая не лежит в грани';
+    }
+    if (!sol.moves.some((m) => m.how === 'cond')) return 'условие «параллельно» не понадобилось';
+  } else if (given.length !== 3) return 'не три точки';
+  // вершины сечения — строго внутри рёбер или в вершинах фигуры
   for (const p of sec.pts) {
+    if (p.v !== undefined) {
+      if (!['corner', 'parpl', 'parln'].includes(T.how) && T.lvl !== undefined && T.how) return 'сечение проходит через вершину, а в условии этого нет';
+      if (!G.veq(p.P, fig.V[p.v].P)) return 'вершина сечения не в вершине фигуры';
+      continue;
+    }
     const e = fig.E[p.e], tt = G.vsub(p.P, fig.V[e.a].P), d = G.vsub(fig.V[e.b].P, fig.V[e.a].P);
     const k = F(G.vdot(tt, d)) / F(G.vdot(d, d));
     if (!(k > 0 && k < 1)) return 'вершина сечения не внутри ребра';
@@ -269,19 +327,31 @@ function checkTask(t, T) {
   if (given.some((g) => g.kind === 'e' && !(g.t > 0 && g.t < 1))) return 'точка условия не на ребре';
   if (given.some((g) => g.kind === 'x' && g.t > 0 && g.t < 1)) return 'точка «на продолжении» лежит на ребре';
   if (given.some((g) => g.kind === 'f' && !(G.insideFig(fig, g.P) && G.planesOf(fig, g.P).length === 1))) return 'точка «в грани» не внутри грани';
-  if (T.lvl === 1 && sol.moves.some((m) => m.how !== 'thr')) return 'уровень 1 — только соединения';
-  if (sol.moves.length > 7) return 'слишком длинное решение';
+  if (given.some((g) => g.kind === 'v' && !G.veq(g.P, fig.V[g.v].P))) return 'точка-вершина не в вершине';
+  if (T.how === 'corner' && !given.some((g) => g.kind === 'v')) return 'в условии нет вершины';
+  if (T.how === 'faces' && given.filter((g) => g.kind === 'f').length < 2) return 'в гранях меньше двух точек';
+  if (T.lvl === 1 && sol.moves.some((m) => m.how !== 'thr' && m.how !== 'edge')) return 'уровень 1 — только соединения';
+  if (G.taskMoves(t) > (fig.kind === 'hex' ? 9 : 7)) return 'слишком длинное решение';
   // повторить решение действиями ученика
-  const c = new G.Cons(fig, given, G.frameOf(t));
+  const c = new G.Cons(fig, given, G.frameOf(t), cond);
   const idOf = (i) => c.pts.findIndex((p) => G.veq(p.P, sol.pts[i].P));
   for (const m of sol.moves) {
+    if (G.freeMove(m)) { // сторона сечения — ребро фигуры: оно целиком в секущей плоскости
+      const e = fig.E[m.how === 'edge' ? m.ei : m.edge];
+      if (!G.inPlane(fig.V[e.a].P, sec.pl) || !G.inPlane(fig.V[e.b].P, sec.pl) || !e.faces.includes(m.f)) return 'ребро не в секущей плоскости';
+      continue;
+    }
     let r;
-    if (m.how === 'thr') {
+    if (m.how === 'cond') {
+      const tt = idOf(m.t);
+      if (tt < 0) return 'точки параллельного хода нет на рисунке';
+      r = c.par(tt, m.a, m.b);
+    } else if (m.how === 'thr') {
       const a = idOf(m.a), b = idOf(m.b);
       if (a < 0 || b < 0) return 'точки хода нет на рисунке ученика';
       r = c.line(a, b);
     } else {
-      const sd = sec.sides.find((s) => s.f === m.ref);
+      const sd = sec.sides.find((s) => s.f === m.ref || s.f2 === m.ref);
       const a = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.i].P)), b = c.pts.findIndex((p) => G.veq(p.P, sec.pts[sd.j].P));
       const tt = idOf(m.t);
       if (a < 0 || b < 0 || tt < 0) return 'точки параллельного хода нет на рисунке';
@@ -301,7 +371,16 @@ function checkTask(t, T) {
   if (!c.check(ids.slice(1).concat(ids[0]), sec).ok) return 'проверка не принимает начало с другой вершины';
   if (ids.length > 3) { const w = ids.slice(); [w[1], w[2]] = [w[2], w[1]]; if (c.check(w, sec).ok) return 'проверка принимает неверный порядок'; }
   if (c.check(ids.slice(0, -1), sec).ok) return 'проверка принимает неполный ответ';
-  if (c.check(ids.concat(c.pts.findIndex((p) => p.kind === 'v')), sec).ok) return 'проверка принимает лишнюю точку';
+  if (c.check(ids.concat(c.pts.findIndex((p) => !G.inPlane(p.P, sec.pl))), sec).ok) return 'проверка принимает лишнюю точку';
+  // продолжения рёбер: ребро и след, который продлевают, лежат в одной плоскости, и точка — на них обоих
+  for (let i = 1; i < steps.length; i++) {
+    if (steps[i].exts.length === steps[i - 1].exts.length) continue;
+    const x = steps[i].exts[steps[i].exts.length - 1], P = sol.pts[x.p].P, e = fig.E[x.e];
+    const tr = steps[i - 1].traces.find((r) => r.f === steps[i].hl.trace);
+    if (!tr || !e.faces.includes(tr.f) || !G.inPlane(P, fig.F[tr.f].pl) || !G.inPlane(P, sec.pl) || !G.onLine(P, fig.V[e.a].P, G.vsub(fig.V[e.b].P, fig.V[e.a].P))) return 'продолжение ребра: прямые не в одной плоскости';
+    if (!steps[i].text.includes(` и ${e.name} лежат в одной плоскости ${fig.F[tr.f].name} `)) return 'продолжение ребра: в тексте другая плоскость: ' + steps[i].text;
+    if (sol.pts[x.p].planes.length !== 2) return 'точка на продолжении двух рёбер сразу';
+  }
   // шаги решения
   const last = steps[steps.length - 1];
   if (!last.fill || last.sides.length !== sec.pts.length) return 'в конце решения не все стороны';
@@ -312,8 +391,69 @@ function checkTask(t, T) {
   return '';
 }
 
+// «Один шаг»: из любого состояния рисунка доводит до настоящего сечения — с нуля, с подсказкой и без,
+// и после случайных прямых ученика (в том числе лишних); каждая проведённая шагом прямая — в секущей плоскости
+function checkSteps(t, s) {
+  const mode = s % 4, r = G.rngOf(s * 31 + mode);
+  const c = new G.Cons(t.fig, t.given, G.frameOf(t), t.cond);
+  c.auto = mode % 2 === 0;
+  if (mode > 1) for (let k = 0; k < 4; k++) { c.line(r.int(0, c.pts.length - 1), r.int(0, c.pts.length - 1)); if (r() < 0.4) c.auto = !c.auto; }
+  for (let k = 0; k < 25; k++) {
+    const st = G.nextStep(t, c);
+    if (!st) return 'один шаг: нет следующего шага после ' + k;
+    if (st.done) {
+      if (!c.check(st.ids, t.sec).ok) return 'один шаг: в конце не настоящее сечение';
+      return '';
+    }
+    const x = c.step(st);
+    if (!x.ok) return 'один шаг: действие не выполнено: ' + x.err;
+    const L = c.lines[x.line];
+    if (!G.inPlane(L.p, t.sec.pl) || !G.inPlane(G.vadd(L.p, L.d), t.sec.pl)) return 'один шаг: прямая не в секущей плоскости';
+    const say = G.stepSay(t, c, st, x);
+    if (/undefined|NaN|null|\[object/.test(say) || say.length > 230) return 'один шаг: текст ' + say;
+  }
+  return 'один шаг: не кончается';
+}
+
+// «Найдите ошибку»: неверны ровно те стороны рисунка, которых нет в настоящем сечении; точки условия — на месте
+function checkErr(t) {
+  const { err, sec, given, fig } = t, n = err.poly.length;
+  const key = (a, b) => [G.vkey(a), G.vkey(b)].sort().join('|');
+  const real = new Set(sec.pts.map((p, i) => key(p.P, sec.pts[(i + 1) % sec.pts.length].P)));
+  const wrong = err.poly.map((p, i) => i).filter((i) => !real.has(key(err.poly[i].P, err.poly[(i + 1) % n].P)));
+  if (wrong.join() !== err.bad.slice().sort((a, b) => a - b).join()) return `ошибка: неверные стороны ${wrong}, а указаны ${err.bad}`;
+  if (!wrong.length || wrong.length > 2 || n - wrong.length < 1) return 'ошибка: неверных сторон ' + wrong.length;
+  if (given.some((g) => !err.poly.some((p) => p.name === g.name && G.veq(p.P, g.P)))) return 'ошибка: точка условия сдвинута';
+  if (new Set(err.poly.map((p) => p.name)).size !== n) return 'ошибка: одинаковые имена вершин';
+  if (err.poly.some((p) => !fig.E.some((e) => onSeg(p.P, fig.V[e.a].P, fig.V[e.b].P)))) return 'ошибка: вершина рисунка не на ребре';
+  const face = (i) => fig.F.filter((f) => G.inPlane(err.poly[i].P, f.pl) && G.inPlane(err.poly[(i + 1) % n].P, f.pl)).length;
+  if (err.k === 'cut' && (wrong.length !== 1 || face(wrong[0]))) return 'ошибка «внутри фигуры»: сторона лежит в грани';
+  if (err.k !== 'cut' && wrong.some((i) => !face(i))) return 'ошибка: сторона не в грани, а причина названа другая';
+  if (err.k === 'move') {
+    const [o, x] = err.pair, d = (i) => G.vsub(err.poly[(i + 1) % n].P, err.poly[i].P);
+    if (G.vzero(G.vcross(d(o), d(x))) || wrong.includes(o) || !wrong.includes(x)) return 'ошибка «не параллельны»: стороны параллельны';
+  }
+  if (/undefined|NaN|null|\[object/.test(err.why + err.short)) return 'ошибка: служебные слова в объяснении';
+  const v = G.errVisual(t);
+  return v ? 'ошибка: рисунок не читается: ' + v : '';
+}
+
+// ---------- мини-чертежи на карточках ----------
+if (mine(2)) {
+  for (const T of G.TYPES) {
+    const t = G.MINI_SPEC[T.id] && G.buildTask(G.MINI_SPEC[T.id]);
+    ok(t && !t.bad, `мини-чертёж ${T.id} строится`);
+    if (!t || t.bad) continue;
+    ok([].concat(T.fig).includes(t.fig.kind) && (T.how === 'err') === !!t.err && (T.how === 'parpl' || T.how === 'parln') === !!t.cond, `мини-чертёж ${T.id} — того же вида, что и задания`);
+    const e = checkTask(t, { lvl: 2 }) || (t.err ? checkErr(t) : '') || G.visualCheck(t);
+    ok(!e, `мини-чертёж ${T.id}: ${e}`);
+  }
+  for (const k of ['learn', 'sec-tet', 'sec-box', 'sec-oth']) ok(G.MINI_SPEC[k] && !G.buildTask(G.MINI_SPEC[k]).bad, 'плитка ' + k);
+}
+
 // ---------- учебник ----------
-for (const L of G.LESSONS) {
+if (mine(3)) ok(new Set(G.LESSONS.map((l) => l.id)).size === G.LESSONS.length && G.LESSONS.every((l) => l.demo || l.pic), 'уроки: разные id, у каждого есть картинка');
+if (mine(3)) for (const L of G.LESSONS) {
   if (!L.demo) continue;
   const t = G.buildTask(L.demo);
   ok(!t.bad, `урок «${L.title}»: пример строится`);
@@ -333,10 +473,9 @@ for (const L of G.LESSONS) {
   if (L.id === 'many') ok(t.sec.pts.length >= 5, 'урок «Пятиугольник и шестиугольник»: сечение не меньше пятиугольника');
 }
 
-// ---------- заставка: шесть сцен, все точки — настоящие пересечения, итог — настоящее сечение ----------
-ok(G.SPLASH.length === 6, 'сцен заставки — шесть');
-ok(new Set(G.SPLASH.map((s) => s.name)).size === 6, 'у сцен разные имена');
-for (const sc of G.SPLASH) {
+// ---------- заставка: все точки — настоящие пересечения, итог — настоящее сечение ----------
+if (mine(3)) ok(new Set(G.SPLASH.map((s) => s.name)).size === G.SPLASH.length, 'у сцен разные имена');
+if (mine(3)) for (const sc of G.SPLASH) {
   const L = 'заставка ' + sc.name;
   let g;
   try { g = G.splashGeom(sc); } catch (e) { ok(false, L + ': ' + e.message); continue; }
@@ -346,7 +485,7 @@ for (const sc of G.SPLASH) {
   const pl = G.planeOf(g.given[0].P, g.given[1].P, g.given[2].P);
   for (const k in sc.pts) {
     const d = sc.pts[k];
-    ok(G.inPlane(P[k], pl), `${L}: ${k} лежит в секущей плоскости`);
+    ok(G.inPlane(P[k], pl) !== (sc.aux || []).includes(k), `${L}: ${k} лежит в секущей плоскости`);
     if (d[0] === 'x') ok(G.onLine(P[k], P[d[1]], G.vsub(P[d[2]], P[d[1]])) && G.onLine(P[k], P[d[3]], G.vsub(P[d[4]], P[d[3]])), `${L}: ${k} = ${d[1]}${d[2]} ∩ ${d[3]}${d[4]}`);
     else ok(G.onLine(P[k], P[d[4]], G.vsub(P[d[5]], P[d[4]])) && G.vzero(G.vcross(G.vsub(P[k], P[d[1]]), G.vsub(P[d[3]], P[d[2]]))), `${L}: ${d[1]}${k} ∥ ${d[2]}${d[3]}, ${k} на ${d[4]}${d[5]}`);
   }
@@ -357,7 +496,8 @@ for (const sc of G.SPLASH) {
   });
   // шаги: прямая через две точки — только в плоскости грани; новая точка — на уже проведённой прямой своего цвета
   const drawn = fig.E.map((e) => ({ a: fig.V[e.a].id, b: fig.V[e.b].id, c: 'edge' })), shown = new Set(); // рёбра нарисованы с самого начала
-  const face = (a, b) => fig.F.some((f) => G.inPlane(P[a], f.pl) && G.inPlane(P[b], f.pl));
+  const planes = fig.F.map((f) => f.pl).concat((sc.inner || []).map((s) => G.planeOf(...G.ids(s).map((v) => P[v]))));
+  const face = (a, b) => planes.some((f) => G.inPlane(P[a], f) && G.inPlane(P[b], f));
   for (const op of sc.ops) {
     if (op[0] === 'l' || op[0] === 'a') {
       ok(P[op[1]] && P[op[2]] && face(op[1], op[2]), `${L}: прямая ${op[1]}${op[2]} — в плоскости грани`);
@@ -374,10 +514,13 @@ for (const sc of G.SPLASH) {
   }
   ok(Object.keys(sc.pts).every((k) => shown.has(k)), `${L}: все новые точки появляются`);
   ok(g.poly.every((n) => shown.has(n) || g.given.some((x) => x.name === n)), `${L}: у каждой вершины сечения есть шаг`);
+  // поворот в конце: в середине сечение видно ровно «с ребра», в начале и в конце — раскрыто
+  const w = G.splashTurn(sc, g), nf = pl.n.map(F), look = (v) => Math.abs(G.fdot(nf, G.viewOf(v.yaw, v.pitch).c)) / G.flen(nf);
+  ok(w && look(w[1]) < 1e-6 && look(w[0]) > 0.25 && look(w[2]) > 0.25, `${L}: поворот показывает плоское сечение (${w ? w.map((v) => look(v).toFixed(2)).join(' → ') : 'нет'})`);
 }
 
 // ---------- код прогресса ----------
-{
+if (mine(1)) {
   const p = { t: { t1: { n: 5, ok: 4, st: 3, m: 1, ts: 1765000000000 }, b4: { n: 2, ok: 0, st: 0, m: 0, ts: 1765000500000 } }, l: { sec: 1, trace: 1 } };
   const code = G.progCode(p);
   ok(/^SEC1\.[A-Za-z0-9_-]+\.[0-9a-f]{6}$/.test(code), 'код прогресса — SEC1.…');
@@ -396,7 +539,6 @@ for (const sc of G.SPLASH) {
   ok(!G.sanitizeProg({ t: { zz: { n: 1 } } }).t.zz, 'неизвестный тип отбрасывается');
 }
 
-console.log('\nТипы заданий:');
 for (const k of Object.keys(stat)) console.log(`  ${k} ${G.TYPE[k].name}: ${stat[k]}`);
-console.log(fails ? `\nНе прошло: ${fails} (прошло ${passed})` : `\nВсё прошло (${passed} проверок)`);
+console.log(`ИТОГ ${fails} ${passed}`);
 process.exit(fails ? 1 : 0);

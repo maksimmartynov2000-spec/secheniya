@@ -8,7 +8,7 @@ const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol)
 const UPD_KEY = KEY + 'upd';
 let updNew = null, updAt = 0, updBusy = false, updGoing = false;
 
-window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0));
+window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0 || UI.esel !== null));
 function isBusy() {
   const a = document.activeElement;
   if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
@@ -86,35 +86,17 @@ function restore() {
   UI.sec = SECTIONS.some((s) => s.id === u.sec) ? u.sec : null;
   UI.type = TYPE[u.type] ? u.type : null;
   UI.lesson = LESSONS.some((l) => l.id === u.lesson) ? u.lesson : null;
+  UI.mix = !!u.mix && u.view === 'task' && !!mixGet();
   if (u.view === 'task' && UI.type) {
     const c = store.get('cur', null);
-    if (c && c.type === UI.type && Number.isFinite(c.seed)) {
-      try {
-        const t = genTask(c.type, c.seed);
-        if (t) {
-          UI.task = t;
-          UI.cons = new Cons(t.fig, t.given, frameOf(t));
-          UI.cons.replay(Array.isArray(c.acts) ? c.acts : []);
-          UI.cons.auto = UI.auto;
-          UI.hu = !!c.hu || UI.cons.hinted();
-          const np = UI.cons.pts.length;
-          Object.assign(UI, {
-            mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line', sel: [],
-            pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
-            state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
-            step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null, msg: null, hlLine: -1,
-          });
-          if (UI.mode === 'par' && !t.fig.par.length) UI.mode = 'line';
-          show('task', { restore: true });
-          return;
-        }
-      } catch (e) { /* сохранённое построение не читается — начнём новое задание */ }
-    }
-    show('task');
+    if (c && c.type === UI.type && loadCur()) show('task', { restore: true });
+    else if (UI.mix) mixGo();
+    else show('task');
     return;
   }
   if (u.view === 'sec' && UI.sec) show('sec');
   else if (u.view === 'learn') show('learn');
+  else if (u.view === 'mix') show('mix');
   else if (u.view === 'lesson' && UI.lesson) show('lesson');
   else show('home');
 }
@@ -123,8 +105,9 @@ function restore() {
 // Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
 // и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
 // внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
-// Сцена — одна из шести (SPLASH, 27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
-// Для проверок: ?scene=1…6 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
+// Построив сечение, фигура плавно поворачивается: в середине поворота сечение видно «с ребра» — одной линией (splashTurn).
+// Сцена — одна из SPLASH (27-splash.js), случайная, но не та же, что в прошлый раз (номер — в sec:splash).
+// Для проверок: ?scene=1…9 — нужная сцена, ?splash=0 (или window.__noSplash до запуска) — без заставки.
 const SP_Q = new URLSearchParams(location.search);
 let splashT = 10;
 function splashPick() {
@@ -173,7 +156,7 @@ function splashRun(sc) {
   const sideEls = [];
   poly.forEach((F, i) => pieces(F, poly[(i + 1) % poly.length]).forEach((c) => sideEls.push(mk(Lside, 'line', { class: 'side' + (c.v ? '' : ' hid'), x1: f1(c.p[0]), y1: f1(c.p[1]), x2: f1(c.q[0]), y2: f1(c.q[1]) }))));
   // шаги построения и время: сначала фигура и точки условия, потом шаги, в конце — сечение, название и подпись
-  const T = sc.T, t0 = 1.7, t1 = T - 3.2;
+  const T = sc.T, t0 = 1.7, t1 = T - 3.5;
   let cur = 0;
   const plan = sc.ops.map((op) => {
     if (op[0] === 'p') { const at = cur; cur += 0.35; return { op, at, dur: 0.45 }; }
@@ -231,7 +214,7 @@ function splashRun(sc) {
     const big = p.cls !== 'v', name = nm(p.n), hw = ((big ? 11 : 9) * [...name].length) / 2 + 1, hh = big ? 7.5 : 6.5;
     const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
     let best = null;
-    for (let q = 0; q < 16; q++) for (const gap of [4, 8]) {
+    for (let q = 0; q < 16; q++) for (const gap of [4, 8, 12]) {
       const a = (q / 16) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       // центр подписи — так, чтобы прямоугольник отстоял от своей точки на gap
       const t = Math.min((hw + gap) / (Math.abs(ca) || 1e-9), (hh + gap) / (Math.abs(sa) || 1e-9));
@@ -267,7 +250,44 @@ function splashRun(sc) {
     l.el.animate([{ strokeDashoffset: L, opacity: l.op }, { strokeDashoffset: 0, opacity: l.op }],
       { duration: S(Math.max(0.05, l.dur)), delay: S(l.at), easing: l.one ? 'cubic-bezier(.45,.05,.35,1)' : 'linear', fill: 'forwards' });
   }
-  fade([fill].concat(sideEls), T - 3.1, 0.9); // сечение готово к 8-й секунде
+  fade([fill].concat(sideEls), T - 3.4, 0.7); // сечение готово к 8-й секунде
+  // линии построения и подписи гаснут, фигура с сечением поворачивается
+  const way = splashTurn(sc, G);
+  if (way) {
+    const tr = [T - 2.2, T - 1.15, T - 1, T + 0.1], begin = performance.now();
+    [Lline, Lpt, Llab].forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: S(tr[0] - 0.3), easing: 'ease-in', fill: 'forwards' }));
+    const V = fig.V.map((v) => v.F), views = [];
+    const ez = (x) => 0.5 - Math.cos(Math.PI * Math.max(0, Math.min(1, x))) / 2;
+    const at = (t) => { // вид в момент t
+      const a = ez((t - tr[0]) / (tr[1] - tr[0])), b = ez((t - tr[2]) / (tr[3] - tr[2])), mix = (k) => way[0][k] + (way[1][k] - way[0][k]) * a + (way[2][k] - way[1][k]) * b;
+      return { e: a, w: viewOf(mix('yaw'), mix('pitch')) };
+    };
+    const box = (w) => { const q = V.map((F) => w.p(F)), x = q.map((p) => p[0]), y = q.map((p) => p[1]); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+    for (let t = tr[0]; t <= tr[3]; t += 0.05) views.push(box(at(t).w));
+    const k1 = Math.min(...views.map((b) => Math.min(312 / (b[1] - b[0]), (vbH - 24) / (b[3] - b[2])))); // помещается при любом повороте
+    const Lrot = layer();
+    const frame = () => {
+      if (splashGone || !svg.isConnected) return;
+      const t = (performance.now() - begin) / 1000;
+      if (t >= tr[0]) {
+        const { e, w } = at(t), b = box(w), kk = Math.min(k + (k1 - k) * e, 324 / (b[1] - b[0]), (vbH - 12) / (b[3] - b[2]));
+        // центр рисунка плавно переезжает в середину; за край не выходит ни в один момент
+        const keep = (o, lo, hi, W) => Math.max(8 - kk * lo, Math.min(W - 8 - kk * hi, o));
+        const o0 = keep(ox + (170 - kk * (b[0] + b[1]) / 2 - ox) * e, b[0], b[1], 340), o1 = keep(oy + (vbH / 2 - kk * (b[2] + b[3]) / 2 - oy) * e, b[2] - 1 / kk, b[3] + 1 / kk, vbH);
+        const q = (F) => { const p = w.p(F); return [o0 + kk * p[0], o1 + kk * p[1]]; };
+        const ln = (A, B, cls) => visPieces(fig, A, B, w.c).filter(([a, c]) => c - a > 1e-4).map(([a, c, v]) => {
+          const p = q(fadd(A, fmul(fsub(B, A), a))), r = q(fadd(A, fmul(fsub(B, A), c)));
+          return `<line class="${cls}${v ? '' : ' hid'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(r[0])}" y2="${f1(r[1])}"/>`;
+        }).join('');
+        Lrot.innerHTML = `<polygon class="fill" points="${poly.map((F) => q(F).map(f1).join(',')).join(' ')}"/>` + fig.E.map((x) => ln(fig.V[x.a].F, fig.V[x.b].F, 'ed')).join('')
+          + poly.map((F, i) => ln(F, poly[(i + 1) % poly.length], 'side')).join('') + poly.map((F) => { const p = q(F); return `<circle class="pt g" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${(2 + 1.4 * e).toFixed(1)}"/>`; }).join('');
+        [Ledge, Lfill, Lside].forEach((g) => { g.style.display = 'none'; });
+        svg.dataset.turn = t < tr[1] ? 'to' : t < tr[2] ? 'edge' : t < tr[3] ? 'open' : 'end';
+      }
+      if (t < tr[3] + 0.05) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   fade([document.getElementById('spTitle')], T - 2.3, 0.7);
   fade([document.getElementById('spSub')], T - 1.9, 0.7);
 }
@@ -330,6 +350,6 @@ function boot() {
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, show,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
 };
 boot();

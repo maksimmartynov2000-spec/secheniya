@@ -3,21 +3,32 @@ const $ = (s, r) => (r || document).querySelector(s);
 const UI = {
   view: 'home', sec: null, type: null, lesson: null,
   task: null, cons: null, mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, sheet: null,
-  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была прямая с подсказкой
+  // auto — подсказка «точки пересечения ставятся сами» (запоминается); hu — в этом задании была подсказка или «Один шаг»
   auto: store.get('auto', true) !== false, hu: false,
+  // esel — выбранная сторона в «Найдите ошибку»; res — чем кончилось задание; fresh — что появилось последним (рисуется плавно)
+  esel: null, res: null, fresh: null,
+  // mix — задание открыто из смешанной тренировки
+  mix: false,
 };
 let stage = null;
 const minis = [];
 
+const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
-  prof: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.9-6 7.4-6s6.5 2.1 7.4 6"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>',
-  undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4.5V2.5"/><path d="M4.8 7A8 8 0 1 1 4 13"/></svg>',
-  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  prof: ico('<circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.9-6 7.4-6s6.5 2.1 7.4 6"/>'),
+  back: ico('<path d="M15 4.5 7.5 12l7.5 7.5"/>'),
+  undo: ico('<path d="M9 7H4.5V2.5"/><path d="M4.8 7A8 8 0 1 1 4 13"/>'),
+  check: ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  clear: ico('<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/>'),
+  step: ico('<path d="M4 18.5h5v-5h5v-5h5"/><path d="m16 5.5 3.2 3-3.2 3"/>'),
+  eye: ico('<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>'),
+  mix: ico('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.6 0 2.8-1 3.8-2.4M13.2 9.4C14.2 8 15.4 7 17 7h4"/><path d="m18.5 4.3 2.7 2.7-2.7 2.7M18.5 14.3l2.7 2.7-2.7 2.7"/>'),
+  next: ico('<path d="m9 4.5 7.5 7.5L9 19.5"/>'),
 };
 
 const ROT_TIP = window.matchMedia && matchMedia('(pointer: coarse)').matches
   ? 'Поворачивайте одним пальцем, увеличивайте двумя' : 'Поворачивайте мышью, увеличивайте колёсиком';
+const DRAG_TIP = 'Чтобы повернуть фигуру, нажмите «3D»';
 function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
@@ -27,16 +38,16 @@ function toast(text, ms) {
 }
 function bar(backTo, backLabel, title) {
   return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="Назад: ${esc(backLabel)}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
-    + `<h1 class="bt">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
+    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
 }
 function killStages() {
   if (stage) { stage.destroy(); stage = null; }
   while (minis.length) minis.pop().destroy();
 }
 function saveUI() {
-  store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson });
+  store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson, mix: UI.mix });
   if (UI.view === 'task' && UI.task) {
-    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu });
+    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu, esel: UI.esel, res: UI.res });
   }
 }
 
@@ -45,77 +56,212 @@ function show(view, o) {
   killStages();
   UI.view = view;
   const app = $('#app');
-  app.className = 'v-' + view;
+  app.className = 'v-' + view + (o.keepScroll ? ' still' : '');
   if (view === 'home') renderHome(app);
   else if (view === 'sec') renderSec(app);
   else if (view === 'task') renderTask(app, o);
   else if (view === 'learn') renderLearn(app);
   else if (view === 'lesson') renderLesson(app);
+  else if (view === 'mix') renderMix(app);
   saveUI();
   if (!o.keepScroll) window.scrollTo(0, 0);
 }
+
+// ---------- картинки: готовые чертежи к типам заданий и урокам ----------
+const MINI_CACHE = {};
+function miniTask(key) {
+  if (!(key in MINI_CACHE)) {
+    let t = null;
+    const L = key.startsWith('l:') ? LESSONS.find((l) => l.id === key.slice(2)) : null;
+    const spec = L ? L.demo || L.pic : MINI_SPEC[key];
+    if (spec) t = buildTask(spec);
+    MINI_CACHE[key] = t && !t.bad ? t : null;
+  }
+  return MINI_CACHE[key];
+}
+function mountMinis(root) {
+  root.querySelectorAll('[data-mini]').forEach((el) => {
+    const t = miniTask(el.dataset.mini);
+    if (!t) return;
+    const s = new Stage(el, { static: true });
+    s.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
+    s.setScene(() => {
+      if (t.err) return errScene(t, null, false);
+      const sc = stepScene(t, t.steps.length - 1);
+      // без вспомогательных точек следы только дублируют стороны — на маленькой картинке они лишние
+      if (!t.steps[t.steps.length - 1].exts.length && !t.given.some((g) => g.kind === 'x')) sc.segs = sc.segs.filter((x) => x.cls !== 'ln');
+      return sc;
+    });
+    minis.push(s);
+  });
+}
+const dots = (st) => `<span class="dots" aria-label="серия ${st} из ${MASTER_N}">${'●'.repeat(Math.min(st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(st, MASTER_N))}</span>`;
+const typeState = (id) => { const r = tp(id); return r.m ? '<span class="mast">✓ освоено</span>' : dots(r.st); };
+const secTitle = (T) => (T.sec === 'oth' && !Array.isArray(T.fig) ? FIG_DEF[T.fig].short : SECTIONS.find((s) => s.id === T.sec).title);
+const shortName = (T) => T.short || T.name;
 
 // ---------- главный экран ----------
 function secStats(sid) {
   const ts = TYPES.filter((t) => t.sec === sid);
   return { n: ts.length, m: ts.filter((t) => tp(t.id).m).length };
 }
+// на чём ученик остановился: последний тип, а если он освоен — следующий неосвоенный
+function nextType(id) {
+  const i = TYPES.findIndex((t) => t.id === id);
+  if (i < 0) return null;
+  const ts = TYPES.slice(i + 1).concat(TYPES.slice(0, i)).filter((t) => t.sec === TYPES[i].sec && !tp(t.id).m);
+  return ts[0] || null;
+}
+function contCard() {
+  const mx = mixGet();
+  if (mx && mx.k < mx.items.length) {
+    const T = TYPE[mx.items[mx.k].type];
+    return `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>Продолжить</small><b>Смешанная тренировка</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+  }
+  const last = store.get('last', null);
+  if (!last || !TYPE[last]) return '';
+  const T = tp(last).m && !curOpen(last) ? nextType(last) : TYPE[last];
+  if (!T) return '';
+  return `<button type="button" class="wcard cont" data-a="cont" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${T.id === last ? 'Продолжить' : 'Дальше'}</small><b>${esc(shortName(T))}</b><span>${esc(secTitle(T))}&ensp;${typeState(T.id)}</span></div>${ICON.next}</button>`;
+}
+// есть ли незаконченное задание этого типа (тогда «Продолжить» вернёт к нему, а не начнёт новое)
+function curOpen(id) {
+  const c = store.get('cur', null);
+  return !!c && c.type === id && c.state === 'work' && ((c.acts || []).length > 0 || (c.pick || []).length > 0);
+}
 function renderHome(app) {
   const ln = LESSONS.filter((l) => prog().l[l.id]).length;
-  const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-pic="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
+  const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-mini="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
+  const cont = contCard();
   app.innerHTML = `<header class="bar home"><div class="brand"><h1>Сечения</h1></div><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>
   <main class="wrap">
-    <p class="lead">Строим сечения многогранников по трём точкам. Рисунок можно повернуть кнопкой «3D».</p>
+    ${cont || '<p class="lead">Строим сечения шаг за шагом. Начните с учебника или сразу с пирамиды.</p>'}
     <div class="tiles">
-      ${tile('learn', '', 'Учебник', `${LESSONS.length} уроков · пройдено ${ln}`, 'learn')}
-      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, s.id); }).join('')}
+      ${tile('learn', '', 'Учебник', `пройдено ${ln} из ${LESSONS.length}`, 'learn')}
+      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, 'sec-' + s.id); }).join('')}
     </div>
+    <button type="button" class="wcard" data-a="mix"><div class="wi">${ICON.mix}</div><div class="wt"><b>Смешанная тренировка</b><span>5–10 заданий разных типов и итог</span></div>${ICON.next}</button>
   </main>`;
-  app.querySelectorAll('[data-pic]').forEach((el) => {
-    const t = MINI[el.dataset.pic]();
-    if (!t) return;
-    const s = new Stage(el, { static: true });
-    s.setFig(t.fig, fitPoints(t));
-    s.setScene(() => stepScene(t, t.steps.length - 1));
-    minis.push(s);
-  });
-}
-// картинки на плитках — задания из учебника
-const MINI_CACHE = {};
-const MINI = {
-  learn: () => miniOf('trace', null),
-  tet: () => miniOf('sec', null),
-  box: () => miniOf('many', null),
-  oth: () => miniOf(null, { fig: 'pri', dims: { h: 6 }, G: [{ kind: 'e', e: 'AA1', t: '2/3' }, { kind: 'e', e: 'BB1', t: '1/3' }, { kind: 'e', e: 'C1A1', t: '1/2' }] }),
-};
-function miniOf(lid, spec) {
-  const k = lid || JSON.stringify(spec);
-  if (!(k in MINI_CACHE)) {
-    const t = buildTask(lid ? LESSONS.find((l) => l.id === lid).demo : spec);
-    MINI_CACHE[k] = t.bad ? null : t;
-  }
-  return MINI_CACHE[k];
+  mountMinis(app);
 }
 
 // ---------- раздел ----------
+function typeCard(T, lvl) {
+  const r = tp(T.id);
+  return `<button type="button" class="card" data-a="type" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="cn">${esc(shortName(T))}</div>`
+    + `<div class="cs">${lvl ? `<span class="lv">уровень ${T.lvl}</span>` : ''}${typeState(T.id)}${r.ok && !lvl ? `<small>решено ${r.ok}</small>` : ''}</div></button>`;
+}
 function renderSec(app) {
   const S = SECTIONS.find((s) => s.id === UI.sec);
   const ts = TYPES.filter((t) => t.sec === S.id);
-  let h = bar('home', 'Сечения', S.title) + `<main class="wrap"><p class="sub">${S.sub}</p>`;
-  [1, 2, 3].forEach((lv) => {
-    const tl = ts.filter((t) => t.lvl === lv);
-    if (!tl.length) return;
-    h += `<h2 class="lvl">${LVL_NAME[lv]}</h2><div class="list">`;
-    tl.forEach((t) => {
-      const r = tp(t.id);
-      const st = r.m ? '<span class="mast">✓ освоено</span>'
-        : `<span class="dots" aria-label="серия ${r.st} из ${MASTER_N}">${'●'.repeat(Math.min(r.st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(r.st, MASTER_N))}</span>`;
-      h += `<button type="button" class="row" data-a="type" data-id="${t.id}"><span class="rn">${esc(t.name)}</span><span class="rs">${st}${r.ok ? `<small>решено ${r.ok}</small>` : ''}</span></button>`;
-    });
-    h += '</div>';
+  let h = bar('home', 'Сечения', S.title) + '<main class="wrap">';
+  // в «Других фигурах» — по фигурам, в остальных разделах — по уровням
+  const groups = S.id === 'oth'
+    ? ['pri', 'pyr', 'hex', 'obl'].map((k) => [FIG_DEF[k].title + ' ' + nm(FIG_DEF[k].name), ts.filter((t) => t.fig === k)]).concat([['Все эти фигуры', ts.filter((t) => Array.isArray(t.fig))]])
+    : [1, 2, 3].map((lv) => [LVL_NAME[lv], ts.filter((t) => t.lvl === lv)]);
+  groups.forEach(([title, tl]) => {
+    if (tl.length) h += `<h2 class="lvl">${esc(title)}</h2><div class="cards">${tl.map((t) => typeCard(t, S.id === 'oth')).join('')}</div>`;
   });
-  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки, без «Решения» и без подсказки (значок рядом с «3D»).</p></main>`;
+  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».</p></main>`;
   app.innerHTML = h;
+  mountMinis(app);
+}
+
+// ---------- смешанная тренировка ----------
+// sec:mix — {items: [{type, seed, r}], k, n, lv, fg}: r — итог задания ('ok' | 'hint' | 'bad'), k — номер текущего.
+// Результаты идут в прогресс по типам как обычно.
+const MIX_N = [5, 7, 10];
+const mixOpt = () => {
+  const o = store.get('mixopt', null) || {};
+  const lv = (Array.isArray(o.lv) ? o.lv : []).filter((x) => [1, 2, 3].includes(x));
+  const fg = (Array.isArray(o.fg) ? o.fg : []).filter((x) => SECTIONS.some((s) => s.id === x));
+  return { n: MIX_N.includes(o.n) ? o.n : 5, lv: lv.length ? lv : [1, 2], fg: fg.length ? fg : ['tet', 'box'] };
+};
+function mixGet() {
+  const m = store.get('mix', null);
+  if (!m || !Array.isArray(m.items) || !m.items.length || !m.items.every((x) => x && TYPE[x.type])) return null;
+  m.k = Math.max(0, Math.min(m.items.length, m.k | 0));
+  return m;
+}
+const mixPool = (o) => TYPES.filter((t) => o.lv.includes(t.lvl) && o.fg.includes(t.sec));
+// разные типы: сначала неосвоенные, при равенстве — случайно; по порядку — от простых к сложным
+function mixMake(types) {
+  const items = types.slice().sort((a, b) => TYPE[a].lvl - TYPE[b].lvl).map((type) => ({ type, seed: rndSeed(), r: '' }));
+  return { items, k: 0 };
+}
+function mixPick(o) {
+  const pool = mixPool(o).map((t) => ({ id: t.id, w: Math.random() + (tp(t.id).m ? 0.6 : 0) })).sort((a, b) => a.w - b.w).map((x) => x.id);
+  const out = [];
+  while (out.length < o.n) out.push(...pool.slice(0, o.n - out.length));
+  return out;
+}
+function renderMix(app) {
+  const mx = mixGet();
+  let h = bar('home', 'Сечения', 'Смешанная тренировка') + '<main class="wrap mix">';
+  if (mx && mx.k >= mx.items.length) {
+    const ok = mx.items.filter((x) => x.r === 'ok').length, hint = mx.items.filter((x) => x.r === 'hint').length, bad = mx.items.length - ok - hint;
+    h += `<section class="sum"><p class="big">${ok + hint} из ${mx.items.length}</p><p class="small">${bad ? 'решено верно' : 'всё решено верно'}${hint ? `, из них с подсказкой\u00a0— ${hint}` : ''}</p>${mixDots(mx)}</section>`;
+    h += '<div class="list">' + mx.items.map((x) => {
+      const T = TYPE[x.type];
+      return `<button type="button" class="row" data-a="type" data-id="${T.id}"><span class="rn">${esc(shortName(T))}<small>${esc(secTitle(T))}</small></span><span class="rs ${x.r || 'bad'}">${x.r === 'ok' ? '✓ верно' : x.r === 'hint' ? '✓ с подсказкой' : 'ошибка'}</span></button>`;
+    }).join('') + '</div>';
+    if (bad) h += `<button type="button" class="btn wide" data-a="mixbad">Повторить ошибки: новые задания тех же типов</button><button type="button" class="btn ghost wide" data-a="mixnew">Новая тренировка</button>`;
+    else h += '<button type="button" class="btn wide" data-a="mixnew">Новая тренировка</button>';
+  } else {
+    const o = mixOpt();
+    if (mx) h += `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${mx.items[mx.k].type}"></div><div class="wt"><small>Не закончена</small><b>Продолжить</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+    const opt = (k, v, on, l) => `<button type="button" data-opt="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+    h += '<p class="lead">Задания разных типов вперемешку, от простых к сложным. В конце — итог, ошибки можно повторить.</p>'
+      + `<h2 class="lvl">Сколько заданий</h2><div class="seg three" role="group">${MIX_N.map((n) => opt('n', n, o.n === n, n)).join('')}</div>`
+      + `<h2 class="lvl">Уровни</h2><div class="chips" role="group">${[[1, '1 · соединяем'], [2, '2 · следы, параллельные'], [3, '3 · сложнее']].map(([v, l]) => opt('lv', v, o.lv.includes(v), l)).join('')}</div>`
+      + `<h2 class="lvl">Фигуры</h2><div class="chips" role="group">${SECTIONS.map((s) => opt('fg', s.id, o.fg.includes(s.id), s.title)).join('')}</div>`
+      + `<button type="button" class="btn wide go" data-a="mixstart">${mx ? 'Начать заново' : 'Начать'}</button>`;
+  }
+  app.innerHTML = h + '</main>';
+  mountMinis(app);
+}
+const mixDots = (mx) => `<div class="mxd" aria-hidden="true">${mx.items.map((x, i) => `<i class="${x.r || (i === mx.k ? 'cur' : '')}"></i>`).join('')}</div>`;
+function mixOption(k, v) {
+  const o = mixOpt();
+  if (k === 'n') o.n = +v;
+  else {
+    const x = k === 'lv' ? +v : v, i = o[k].indexOf(x);
+    if (i < 0) o[k].push(x); else if (o[k].length > 1) o[k].splice(i, 1);
+    else { toast('Оставьте хотя бы одно'); return; }
+  }
+  store.set('mixopt', o);
+  show('mix', { keepScroll: true });
+}
+function mixStart(types) { store.set('mix', mixMake(types)); mixGo(); }
+function mixGo() {
+  const mx = mixGet();
+  if (!mx) { show('mix'); return; }
+  while (mx.k < mx.items.length && mx.items[mx.k].r && !curIs(mx.items[mx.k])) mx.k++; // решено, но «Следующее» не нажали
+  store.set('mix', mx);
+  if (mx.k >= mx.items.length) { show('mix'); return; }
+  const it = mx.items[mx.k];
+  UI.mix = true;
+  if (curIs(it) && loadCur()) { show('task', { restore: true }); return; }
+  UI.type = it.type;
+  UI.sec = TYPE[it.type].sec;
+  show('task', { seed: it.seed });
+  if (UI.task.seed !== it.seed) { it.seed = UI.task.seed; store.set('mix', mx); }
+}
+function curIs(it) { const c = store.get('cur', null); return !!c && c.type === it.type && c.seed === it.seed; }
+function mixNext() {
+  const mx = mixGet();
+  if (!mx) { UI.mix = false; show('mix'); return; }
+  mx.k++;
+  store.set('mix', mx);
+  if (mx.k >= mx.items.length) { UI.mix = false; show('mix'); } else mixGo();
+}
+// итог задания: в прогресс по типу и, если это тренировка, в неё
+function finishTask(res) {
+  UI.res = res;
+  progResult(UI.type, res === 'sol' ? 'bad' : res);
+  if (!UI.mix) return;
+  const mx = mixGet();
+  if (mx && mx.items[mx.k] && mx.items[mx.k].type === UI.type) { mx.items[mx.k].r = res === 'sol' ? 'bad' : res; store.set('mix', mx); }
 }
 
 // ---------- задание ----------
@@ -127,89 +273,160 @@ function newTask(typeId, seed) {
   throw new Error('не удалось составить задание');
 }
 const rndSeed = () => (Math.random() * 4294967296) >>> 0;
+const consOf = (t) => new Cons(t.fig, t.given, frameOf(t), t.cond);
+const FRESH_UI = () => ({ mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false, esel: null, res: null, fresh: null });
+
+// незаконченное задание из хранилища → UI. false — нечего восстанавливать или не читается
+function loadCur() {
+  const c = store.get('cur', null);
+  if (!c || !TYPE[c.type] || !Number.isFinite(c.seed)) return false;
+  try {
+    const t = genTask(c.type, c.seed);
+    if (!t) return false;
+    const cons = consOf(t);
+    cons.replay(Array.isArray(c.acts) ? c.acts : []);
+    cons.auto = UI.auto;
+    const np = cons.pts.length;
+    const res = ['ok', 'hint', 'bad', 'sol'].includes(c.res) ? c.res : null;
+    Object.assign(UI, FRESH_UI(), {
+      type: c.type, sec: TYPE[c.type].sec, task: t, cons,
+      hu: !!c.hu || cons.hinted(),
+      mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line',
+      pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
+      state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
+      step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null,
+      esel: t.err && Number.isInteger(c.esel) && c.esel >= 0 && c.esel < t.err.poly.length ? c.esel : null, res,
+    });
+    if (UI.mode === 'par' && !hasPar(t)) UI.mode = 'line';
+    if (t.err && UI.state === 'done' && !res) UI.state = 'work';
+    return true;
+  } catch (e) { return false; } // сохранённое построение не читается — начнём новое задание
+}
+const hasPar = (t) => t.fig.par.length > 0 || !!t.cond;
 
 function renderTask(app, o) {
   const T = TYPE[UI.type];
   const S = SECTIONS.find((s) => s.id === T.sec);
   if (!o.restore) {
     UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
-    UI.cons = new Cons(UI.task.fig, UI.task.given, frameOf(UI.task));
-    Object.assign(UI, { mode: 'line', sel: [], pick: [], state: 'work', step: 0, why: null, msg: null, hlLine: -1, hu: false });
+    UI.cons = consOf(UI.task);
+    Object.assign(UI, FRESH_UI());
   }
   UI.cons.auto = UI.auto;
-  app.innerHTML = bar('sec', S.title, T.name) + `<div class="task"><div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>`;
+  if (!UI.mix) store.set('last', T.id);
+  const mx = UI.mix ? mixGet() : null, t = UI.task;
+  app.innerHTML = (mx ? bar('mix', 'Тренировка', `Задание ${Math.min(mx.k + 1, mx.items.length)} из ${mx.items.length}`) : bar('sec', S.title, shortName(T)))
+    + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct">${markGiven(taskText(t), t).replace(' ' + t.fig.name, ` <span class="fn">${t.fig.name}</span>`)}</p><p class="cg">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
+    + '<div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>';
   stage = new Stage($('#stg'), {
-    autoH: true,
-    onTap: onTap,
-    onCross: onCross,
-    hint: { on: UI.auto, onToggle: setAuto },
-    onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'),
-    on3D: (on) => { if (on) toast(ROT_TIP, 2400); },
+    onTap, onCross, onSeg,
+    canCross: (a, b) => UI.state === 'work' && UI.mode === 'line' && !UI.sel.length && UI.cons.canCross(a, b),
+    hint: t.err ? null : { on: UI.auto, onToggle: setAuto },
+    onDragHint: () => stage.tip(DRAG_TIP),
+    on3D: (on) => { if (on) stage.tip(ROT_TIP); },
   });
-  stage.setFig(UI.task.fig, fitPoints(UI.task));
-  stage.setScene(taskScene);
   renderPanel();
+  stage.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
+  stage.setScene(taskScene);
 }
+// точки условия K, L, M в тексте — цветом, как на рисунке
+const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(`(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
 function taskScene() {
-  if (UI.state === 'sol') return stepScene(UI.task, UI.step);
-  if (UI.state === 'done') return consScene(UI.cons, { done: UI.pick });
+  const t = UI.task;
+  if (UI.state === 'sol') return stepScene(t, UI.step);
+  if (t.err) return errScene(t, UI.esel, UI.state === 'done');
+  if (UI.state === 'done') return consScene(UI.cons, { done: UI.pick, fresh: UI.fresh });
   const nums = {};
   if (UI.mode === 'sec') UI.pick.forEach((i, k) => { nums[i] = String(k + 1); });
-  return consScene(UI.cons, { sel: UI.mode === 'sec' ? [] : UI.sel, path: UI.mode === 'sec' ? UI.pick : null, nums, hlLine: UI.hlLine, hl: UI.mode === 'sec' ? UI.pick : [] });
+  return consScene(UI.cons, { sel: UI.mode === 'sec' ? [] : UI.sel, path: UI.mode === 'sec' ? UI.pick : null, nums, hlLine: UI.hlLine, hl: UI.mode === 'sec' ? UI.pick : [], fresh: UI.fresh });
 }
 const pn = (i) => UI.cons.pts[i].name;
+const errSide = (i) => { const p = UI.task.err.poly; return p[i].name + p[(i + 1) % p.length].name; };
 
+// сообщение под рисунком — короткое: место под него занято заранее, рисунок не прыгает
 function hintText() {
+  if (UI.task.err) return UI.esel === null ? 'Нажмите на сторону сечения, которая нарисована неверно. Помогает «3D».' : `Выбрана сторона ${errSide(UI.esel)}. Если уверены — «Проверить».`;
   if (UI.mode === 'line') {
-    if (!UI.sel.length) {
-      return 'Отметьте две точки — через них пройдёт прямая. Соединять можно только точки, лежащие в плоскости одной грани.'
-        + (UI.auto ? ' Подсказка включена: точки пересечения ставятся сами, но такое решение не идёт в серию.'
-          : ' Подсказка выключена: точки ставятся только на рёбрах. Ребро продлевают прямой через две его точки, пересечение двух прямых отмечают нажатием на него.');
-    }
-    return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую.`;
+    if (UI.sel.length) return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую точку.`;
+    return UI.auto ? 'Отметьте две точки одной грани — через них пройдёт прямая.'
+      : 'Отметьте две точки одной грани — пройдёт прямая. Пересечение прямых отмечайте нажатием на него.';
   }
   if (UI.mode === 'par') {
-    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную ей прямую.';
-    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… — отметьте вторую точку образца.`;
-    return `Образец ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести прямую, параллельную ${pn(UI.sel[0])}${pn(UI.sel[1])}.`;
+    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную.';
+    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… Отметьте вторую точку образца.`;
+    return `Образец — ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести параллельную.`;
   }
-  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода, потом нажмите «Проверить».';
-  return `Сечение: ${UI.pick.map(pn).join('')}… Повторное нажатие на последнюю точку убирает её.`;
+  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода.';
+  return `Сечение ${UI.pick.map(pn).join('')}${UI.pick.length < 3 ? '…' : ''}`;
 }
 
+const act = (a, icon, label, off) => `<button type="button" class="abtn" data-a="${a}" ${off ? 'disabled' : ''}>${icon}<span>${label}</span></button>`;
+const nextLabel = () => {
+  if (!UI.mix) return 'Ещё задание';
+  const mx = mixGet();
+  return mx && mx.k + 1 >= mx.items.length ? 'Итог' : 'Следующее';
+};
 function renderPanel() {
   const p = $('#pnl');
   if (!p) return;
-  const t = UI.task, fig = t.fig;
-  const cond = `<div class="cond"><p class="ct">Постройте сечение ${fig.def.of} ${fig.name} плоскостью ${t.given.map((g) => g.name).join('')}.</p><p class="cg">${esc(givenText(fig, t.given))}</p></div>`;
-  let h = cond;
+  const t = UI.task, m = UI.msg;
+  $('#task').className = 'task st-' + UI.state;
+  let h = '';
   if (UI.state === 'work') {
-    const hasPar = fig.par.length > 0;
-    const mb = (m, label) => `<button type="button" data-mode="${m}" aria-pressed="${UI.mode === m}">${label}</button>`;
-    h += `<div class="seg${hasPar ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${hasPar ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
-    const m = UI.msg;
-    h += `<p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`;
-    h += `<div class="acts"><button type="button" class="btn sec" data-a="undo" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>${ICON.undo}<span>Отменить</span></button>`
-      + `<button type="button" class="btn sec" data-a="clear" ${UI.cons.acts.length || UI.pick.length ? '' : 'disabled'}>Очистить</button></div>`;
-    if (UI.mode === 'sec') h += `<button type="button" class="btn wide" data-a="check" ${UI.pick.length >= 3 ? '' : 'disabled'}>${ICON.check}<span>Проверить</span></button>`;
-    h += `<button type="button" class="btn ghost wide" data-a="sol">Показать решение</button>`;
+    const chk = t.err ? UI.esel !== null : UI.mode === 'sec' && UI.pick.length > 0;
+    const off = !t.err && UI.pick.length < 3;
+    h += `<div class="msgbox"><p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`
+      + (chk ? `<button type="button" class="btn chk" data-a="check" ${off ? 'disabled' : ''}>Проверить</button>` : '') + '</div>';
+    if (t.err) h += `<div class="acts one">${act('sol', ICON.eye, 'Показать ответ')}</div>`;
+    else {
+      const par = hasPar(t), empty = !UI.cons.acts.length && !UI.pick.length;
+      const mb = (md, label) => `<button type="button" data-mode="${md}" aria-pressed="${UI.mode === md}">${label}</button>`;
+      h += `<div class="seg${par ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${par ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
+      h += `<div class="acts four">${act('undo', ICON.undo, 'Отменить', empty)}${act('clear', ICON.clear, 'Очистить', empty)}${act('step1', ICON.step, 'Один шаг')}${act('sol', ICON.eye, 'Решение')}</div>`;
+    }
   } else if (UI.state === 'done') {
-    const r = tp(t.type);
-    const sname = UI.pick.map(pn).join('');
-    h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${sname}.</p><p class="small">${UI.hu ? 'Решено с подсказкой — в серию не идёт. ' : ''}${r.m ? (r.st === MASTER_N ? 'Тип освоен ✓' : 'Тип освоен ✓ · серия ' + r.st) : `Серия: ${r.st} из ${MASTER_N}`}</p></div>`;
-    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button><button type="button" class="btn ghost wide" data-a="showsol">Посмотреть решение</button>`;
+    const r = tp(t.type), ok = UI.res !== 'bad' && UI.res !== 'sol';
+    const ser = r.m ? 'Тип освоен ✓' : `Серия: ${Math.min(r.st, MASTER_N)} из ${MASTER_N}`;
+    if (t.err) {
+      const b = t.err.bad.map(errSide).join(' и ');
+      const head = ok ? '<b>Верно!</b> ' : UI.res === 'bad' ? `<b>Неверно.</b> ${UI.esel === null ? '' : `Сторона ${esc(errSide(UI.esel))} построена правильно. `}` : '';
+      h += `<div class="res ${ok ? 'ok' : 'bad'}"><p>${head}${t.err.bad.length > 1 ? 'Неверны стороны' : 'Неверна сторона'} ${esc(b)}. ${esc(t.err.why)}</p>${ok ? `<p class="small">${ser}</p>` : ''}</div>`;
+    } else {
+      h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${esc(UI.pick.map(pn).join(''))}.</p><p class="small">${UI.hu ? 'С подсказкой — в серию не идёт. ' : ''}${ser}</p></div>`;
+    }
+    h += `<div class="nav two"><button type="button" class="btn sec" data-a="showsol">Решение</button><button type="button" class="btn" data-a="next">${nextLabel()}</button></div>`;
   } else {
-    if (UI.why) h += `<div class="res bad"><p><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение:</p></div>`;
-    h += stepsBox(t, UI.step);
-    h += `<button type="button" class="btn wide" data-a="next">Ещё задание</button>`;
+    const n = t.steps.length - 1;
+    if (UI.why) h += `<p class="why"><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение.</p>`;
+    h += stepsBox(t, UI.step, `<button type="button" class="btn${UI.step < n ? ' sec' : ''}" data-a="next">${nextLabel()}</button>`);
   }
   p.innerHTML = h;
+  p.scrollTop = 0;
+  if (UI.state === 'sol') fixSteps(p, t);
 }
-function stepsBox(t, k) {
+// шаги решения: листалка; extra — кнопка справа
+function stepsBox(t, k, extra) {
   const n = t.steps.length - 1;
-  return `<div class="steps"><p class="sh">${k ? `Шаг ${k} из ${n}` : 'Условие'}</p><p class="stx">${esc(t.steps[k].text)}</p>`
-    + `<div class="nav"><button type="button" class="btn sec" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">‹ Назад</button>`
-    + `<button type="button" class="btn sec" data-a="snext" ${k < n ? '' : 'disabled'}>Дальше ›</button></div></div>`;
+  return `<div class="steps"><div class="sh"><span>${k ? `Шаг ${k} из ${n}` : 'Условие'}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
+    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">${ICON.back}${extra ? '' : '<span>Назад</span>'}</button>`
+    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>Дальше</span></button>${extra || ''}</div></div>`;
+}
+// высота текста — по самому длинному шагу: рисунок и кнопки не прыгают
+function fixSteps(host, t) {
+  const el = $('.stx', host);
+  if (!el) return;
+  const cur = el.textContent;
+  let m = 0;
+  el.style.minHeight = '0';
+  t.steps.forEach((s) => { el.textContent = s.text; m = Math.max(m, el.offsetHeight); });
+  el.textContent = cur;
+  el.style.minHeight = m + 'px';
+}
+function lessonSteps() {
+  const L = LESSONS.find((l) => l.id === UI.lesson);
+  $('#lsteps').innerHTML = stepsBox(LT, UI.step);
+  fixSteps($('#lsteps'), LT);
+  if (UI.step === LT.steps.length - 1) lessonDone(L.id);
 }
 
 function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
@@ -217,8 +434,11 @@ function setAuto(on) {
   UI.auto = on;
   store.set('auto', on);
   if (UI.cons) UI.cons.auto = on;
-  toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
-  setMsg(null);
+  UI.fresh = null;
+  if (UI.state === 'work') {
+    setMsg(on ? 'Подсказка включена: точки пересечения ставятся сами. Такое решение не идёт в серию.'
+      : 'Подсказка выключена: ребро продлевают прямой через две его точки, пересечение отмечают нажатием.', 'info');
+  } else toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
   refresh();
 }
 // имя прямой построения: ребро — по вершинам, проведённая — по двум её точкам
@@ -236,19 +456,29 @@ function onCross(a, b) {
   const r = c.cross(a, b);
   if (r.err === 'have') { onTap(r.pt); return; }
   UI.hlLine = -1;
+  UI.fresh = null;
   const A = lineName(a), B = lineName(b);
   if (r.ok) {
     const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
     setMsg(`Прямые ${A} и ${B} лежат в одной плоскости${f.length ? ' ' + c.fig.F[f[0]].name : ''} и пересекаются — отмечена точка ${pn(r.pt)}.`, 'ok');
+    UI.fresh = { pts: [r.pt] };
+    if (stage) stage.play();
   } else if (r.err === 'skew') {
-    setMsg(`Прямые ${A} и ${B} не лежат в одной плоскости — они скрещиваются. На рисунке они пересекаются, а в пространстве общей точки у них нет.`, 'err');
+    setMsg(`Прямые ${A} и ${B} скрещиваются: они не лежат в одной плоскости, и общей точки в пространстве у них нет.`, 'err');
   } else setMsg(`Прямые ${A} и ${B} параллельны — общей точки нет.`, 'err');
+  refresh();
+}
+// «Найдите ошибку»: нажатие на сторону
+function onSeg(i) {
+  if (UI.view !== 'task' || UI.state !== 'work' || !UI.task.err) return;
+  UI.esel = i === UI.esel ? null : i;
   refresh();
 }
 function onTap(id) {
   if (UI.view !== 'task' || UI.state !== 'work') return;
   const c = UI.cons;
   UI.hlLine = -1;
+  UI.fresh = null;
   setMsg(null);
   if (id === null) { UI.sel = []; refresh(); return; }
   if (UI.mode === 'line') {
@@ -268,16 +498,20 @@ function onTap(id) {
       setMsg(`${pn(UI.sel[0])} и ${pn(UI.sel[1])} не лежат в плоскости одной грани — такой прямой-образца нет. Начните заново.`, 'err');
       UI.sel = [];
     } else if (UI.sel.length === 3) {
-      const [a, b, t] = UI.sel;
+      const [a, b, t] = UI.sel, ab = pn(a) + pn(b);
       UI.sel = [];
       const r = c.par(t, a, b);
       if (r.ok && UI.auto) UI.hu = true;
-      if (r.err === 'nopar') setMsg(`Параллельную можно провести только в грани, параллельной грани с прямой ${pn(a)}${pn(b)}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
-      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${pn(a)}${pn(b)}`);
+      if (r.err === 'nopar') {
+        setMsg(c.cond ? `Точка ${pn(t)} не лежит ни в одной грани, которой параллельна прямая ${ab}, — параллельную здесь не провести.`
+          : `Параллельную проводят в грани, параллельной грани с прямой ${ab}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
+      } else if (r.err === 'edge') setMsg(`Через ${pn(t)} параллельно ${ab} проходит ребро ${c.fig.E[c.lines[r.line].ei].name} — оно уже на рисунке.`, 'info');
+      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${ab}`);
     }
   } else {
     if (UI.pick[UI.pick.length - 1] === id) UI.pick.pop();
-    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже выбрана.`, 'err');
+    else if (UI.pick[0] === id && UI.pick.length > 2) setMsg('Все вершины отмечены? Нажмите «Проверить».', 'info');
+    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже отмечена. Чтобы убрать последнюю, нажмите на неё ещё раз.`, 'err');
     else UI.pick.push(id);
   }
   refresh();
@@ -286,39 +520,77 @@ function lineMsg(r, a, b, parText) {
   const c = UI.cons;
   if (r.ok && r.ext) {
     UI.hlLine = r.line;
-    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено — теперь можно отметить его пересечение с другой прямой этой плоскости.`, 'ok');
+    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено. Теперь отметьте его пересечение с другой прямой этой плоскости.`, 'ok');
   } else if (r.ok) {
     const L = c.lines[r.line];
     UI.hlLine = r.line;
+    UI.fresh = { line: r.line, pts: L.fresh };
+    if (stage) stage.play();
     const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
-    setMsg(nm2 + (L.fresh.length ? ` Новые точки: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
+    setMsg(nm2 + (L.fresh.length ? ` ${L.fresh.length > 1 ? 'Новые точки' : 'Новая точка'}: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
   } else if (r.err === 'noface') {
-    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани — соединять нельзя. Соединяют только точки одной грани: тогда прямая лежит и в грани, и в секущей плоскости.`, 'err');
+    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани: прямая ${pn(r.i)}${pn(r.j)} пойдёт сквозь фигуру, а не по грани.`, 'err');
   } else if (r.err === 'edge') {
-    const L = c.lines[r.line];
-    setMsg(`Это прямая ${c.fig.E[L.ei].name} — она уже на рисунке.`, 'err');
-  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'err');
+    setMsg(`Это прямая ${c.fig.E[c.lines[r.line].ei].name} — она уже на рисунке.`, 'info');
+  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'info');
+}
+// «Один шаг»: приложение само делает следующий шаг на рисунке ученика и объясняет его; в серию задание уже не идёт
+function oneStep() {
+  const st = nextStep(UI.task, UI.cons);
+  UI.sel = [];
+  UI.fresh = null;
+  UI.hlLine = -1;
+  if (!st) { setMsg('Здесь помогут только «Решение» или «Очистить» и новая попытка.', 'err'); refresh(); return; }
+  UI.hu = true;
+  if (st.done) { UI.mode = 'sec'; UI.pick = []; setMsg(st.text, 'step'); refresh(); return; }
+  if (UI.mode === 'sec') { UI.mode = 'line'; UI.pick = []; }
+  const r = UI.cons.step(st);
+  if (r.ok) {
+    UI.hlLine = r.line;
+    UI.fresh = { line: UI.cons.lines[r.line].kind === 'e' ? -1 : r.line, pts: r.fresh };
+    if (stage) stage.play();
+    setMsg(stepSay(UI.task, UI.cons, st, r), 'step');
+  }
+  refresh();
 }
 function refresh() {
-  if (stage) stage.draw();
   renderPanel();
+  if (stage) stage.draw();
   saveUI();
 }
 
 function doCheck() {
-  const r = UI.cons.check(UI.pick, UI.task.sec);
-  if (r.ok) {
-    progResult(UI.type, UI.hu ? 'hint' : 'ok');
+  const t = UI.task;
+  if (t.err) {
+    finishTask(t.err.bad.includes(UI.esel) ? 'ok' : 'bad');
     UI.state = 'done';
   } else {
-    progResult(UI.type, 'bad');
-    UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} не лежит в сечении.`
-      : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
-        : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
-    UI.state = 'sol';
-    UI.step = 1;
+    const r = UI.cons.check(UI.pick, t.sec);
+    if (r.ok) {
+      finishTask(UI.hu ? 'hint' : 'ok');
+      UI.state = 'done';
+      UI.hlLine = -1;
+      UI.fresh = { done: true };
+    } else {
+      finishTask('bad');
+      UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} — не вершина сечения.`
+        : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
+          : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
+      UI.state = 'sol';
+      UI.step = 1;
+    }
   }
   setMsg(null);
+  if (stage) stage.play();
+  refresh();
+}
+function openSolution() {
+  finishTask('sol');
+  UI.why = null;
+  setMsg(null);
+  if (UI.task.err) UI.state = 'done';
+  else { UI.state = 'sol'; UI.step = 1; }
+  if (stage) stage.play();
   refresh();
 }
 let confirmTm = 0;
@@ -333,11 +605,13 @@ function twoTap(btn, label, fn) {
 
 // ---------- учебник ----------
 function renderLearn(app) {
-  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="list">';
+  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="cards lessons">';
   LESSONS.forEach((l, i) => {
-    h += `<button type="button" class="row" data-a="lesson" data-id="${l.id}"><span class="rn">${i + 1}. ${esc(l.title)}</span><span class="rs">${prog().l[l.id] ? '<span class="mast">✓</span>' : ''}</span></button>`;
+    h += `<button type="button" class="card" data-a="lesson" data-id="${l.id}"><div class="tpic" data-mini="l:${l.id}"></div><div class="cn">${i + 1}. ${esc(l.title)}</div>`
+      + `<div class="cs">${prog().l[l.id] ? '<span class="mast">✓ пройден</span>' : '<span>не пройден</span>'}</div></button>`;
   });
   app.innerHTML = h + '</div></main>';
+  mountMinis(app);
 }
 let LT = null; // задание-пример урока
 function renderLesson(app) {
@@ -345,27 +619,21 @@ function renderLesson(app) {
   const i = LESSONS.indexOf(L);
   LT = L.demo ? buildTask(L.demo) : null;
   UI.step = 0;
-  let h = bar('learn', 'Учебник', `Урок ${i + 1}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
-  if (LT) h += `<p class="ldemo-h">Пример: ${esc(LT.fig.name)}, ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
+  let h = bar('learn', 'Учебник', `Урок ${i + 1} из ${LESSONS.length}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
+  if (LT) h += `<p class="ldemo-h"><b>Пример.</b> ${esc(taskText(LT))} ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
   h += '</div>';
   if (LT) h += `<div class="ldemo"><div class="stagebox" id="stg"></div><div id="lsteps"></div></div>`;
   h += '<div class="lend">';
-  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(TYPE[L.practice].name)}</button>`;
+  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(shortName(TYPE[L.practice]))}</button>`;
   if (i + 1 < LESSONS.length) h += `<button type="button" class="btn ghost wide" data-a="lesson" data-id="${LESSONS[i + 1].id}">Следующий урок: ${esc(LESSONS[i + 1].title)}</button>`;
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => toast('Чтобы повернуть фигуру, нажмите «3D». Увеличить — «+» или двумя пальцами'), on3D: (on) => { if (on) toast(ROT_TIP, 2400); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => stage.tip(DRAG_TIP), on3D: (on) => { if (on) stage.tip(ROT_TIP); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();
   } else lessonDone(L.id);
-}
-function lessonSteps() {
-  const box = $('#lsteps');
-  if (!box || !LT) return;
-  box.innerHTML = stepsBox(LT, UI.step);
-  if (UI.step === LT.steps.length - 1) lessonDone(UI.lesson);
 }
 
 // ---------- прогресс (окно) ----------
@@ -382,7 +650,7 @@ function closeSheet() {
   $('#sheet').hidden = true;
   $('#veil').hidden = true;
   document.body.classList.remove('noscroll');
-  if (UI.view === 'home' || UI.view === 'sec' || UI.view === 'learn') show(UI.view, { keepScroll: true });
+  if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 }
 let pendingMerge = null;
 function renderSheet(extra) {
@@ -393,7 +661,7 @@ function renderSheet(extra) {
     const ts = TYPES.filter((t) => t.sec === s.id);
     const ok = ts.reduce((a, t) => a + tp(t.id).ok, 0);
     const st = secStats(s.id);
-    h += `<div class="pline"><span>${s.title}</span><span>освоено ${st.m} из ${st.n} · решено ${ok}</span></div>`;
+    h += `<div class="pline"><span>${s.title}</span><span>освоено\u00a0${st.m}\u00a0из\u00a0${st.n} · решено\u00a0${ok}</span></div>`;
   });
   h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
   if (UI.sheet === 'save') {
@@ -423,16 +691,30 @@ document.addEventListener('click', (e) => {
   if (mb && UI.view === 'task') {
     UI.mode = mb.dataset.mode;
     UI.sel = [];
+    UI.fresh = null;
     setMsg(null);
     refresh();
     return;
   }
+  const ob = e.target.closest('[data-opt]');
+  if (ob) { mixOption(ob.dataset.opt, ob.dataset.v); return; }
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   const a = b.dataset.a;
+  if (['home', 'sec', 'type', 'learn', 'lesson', 'practice', 'cont', 'mix'].includes(a)) UI.mix = false;
   if (a === 'home') show('home');
   else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec'); }
-  else if (a === 'type') { UI.type = b.dataset.id; show('task'); }
+  else if (a === 'type') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
+  else if (a === 'cont') {
+    const id = b.dataset.id;
+    if (curOpen(id) && loadCur()) show('task', { restore: true });
+    else { UI.type = id; UI.sec = TYPE[id].sec; show('task'); }
+  }
+  else if (a === 'mix') show('mix');
+  else if (a === 'mixgo') mixGo();
+  else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
+  else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));
+  else if (a === 'mixnew') { store.del('mix'); show('mix'); }
   else if (a === 'learn') show('learn');
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
@@ -452,20 +734,26 @@ document.addEventListener('click', (e) => {
     if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
     else { UI.cons.undo(); UI.hlLine = -1; }
     UI.sel = [];
+    UI.fresh = null;
     setMsg(null);
     refresh();
   }
   else if (a === 'clear') {
-    const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; setMsg(null); refresh(); };
-    if (UI.cons.acts.length > 1) twoTap(b, 'Точно очистить?', go); else go();
+    const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; UI.fresh = null; setMsg(null); refresh(); };
+    if (UI.cons.acts.length > 1) twoTap(b, 'Точно?', go); else go();
   }
+  else if (a === 'step1') oneStep();
   else if (a === 'check') doCheck();
-  else if (a === 'sol') twoTap(b, 'Показать решение? Задание не засчитается', () => { progResult(UI.type, 'bad'); UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); });
-  else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); }
-  else if (a === 'next') { if (stage) stage.set3D(false, true); show('task'); }
+  else if (a === 'sol') {
+    if (!b.dataset.armed) { setMsg('Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.', 'info'); const p = $('.msg'); if (p) { p.textContent = UI.msg.text; p.className = 'msg info'; } setMsg(null); }
+    twoTap(b, 'Точно?', openSolution);
+  }
+  else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; if (stage) stage.play(); refresh(); }
+  else if (a === 'next') { if (UI.mix) mixNext(); else show('task'); }
   else if (a === 'sprev' || a === 'snext') {
     UI.step += a === 'snext' ? 1 : -1;
-    if (UI.view === 'lesson') { stage.draw(); lessonSteps(); } else refresh();
+    if (a === 'snext') stage.play();
+    if (UI.view === 'lesson') { lessonSteps(); stage.draw(); } else refresh();
   }
 });
 function copyCode() {
