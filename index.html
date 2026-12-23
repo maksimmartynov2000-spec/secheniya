@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·ef4201da">
+<meta name="app-build" content="2026-12-24·b86a71b8">
+<meta name="app-version" content="9">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -20,10 +21,17 @@
 <!--
   «Сечения» — тренажёр: сечения многогранников по трём точкам (10 класс).
   Этот файл собран из исходников в src/ командой python3 tools/build.py — руками его не править.
-  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
-  а приложение сравнивает её со свежим index.html на сайте и обновляется само.
+  Версия для людей (app-version) — целое число: каждый PR, который меняет приложение, поднимает его на 1.
+  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py — ту же, что в sw.js.
+  sw.js хранит копию приложения на устройстве и скачивает новую версию в фоне (src/js/94-update.js).
 -->
-<script>try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>
+// true — страница открылась после обновления в фоне, false — обычный запуск. После обновления заставки нет: человек возвращается
+// туда, где был. Стоит в <head>, чтобы признак был готов до первого экрана.
+window.appUpdated=/[?&]app-v=/.test(location.search);
+if(window.appUpdated)document.documentElement.classList.add('upd');
+try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+</script>
 <style>
 /* «Сечения»: чертёж в тетради — белый лист в клетку, линии графитом, построения синим, сечение красным. */
 :root {
@@ -411,6 +419,16 @@ svg { flex-shrink: 0; }
   font: 16px/1.4 ui-monospace, "SF Mono", Menlo, monospace; word-break: break-all; resize: vertical; outline: none;
 }
 .code:focus { border-color: var(--blue); }
+.pill { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 99px; font-size: 15px; font-weight: 500; vertical-align: 1px; white-space: nowrap; }
+.pill.g { background: var(--ok-bg); color: var(--ok); }
+.pill.b { background: var(--bad-bg); color: var(--bad); }
+.cin { display: flex; gap: 10px; margin-top: 10px; }
+.cin .code { flex: 1; min-width: 0; margin: 0; font-size: 19px; text-transform: uppercase; }
+.cin .code::placeholder { opacity: .55; }
+.cloud .msg { margin-top: 10px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
+.links .lnk { font-size: 16px; min-width: 44px; }
+.links .lnk.armed { color: var(--bad); }
 .diff { margin: 8px 0; padding-left: 20px; font-size: 17px; }
 .ver { margin-top: 22px; font-size: 15px; color: var(--muted); }
 .lnk { border: 0; background: none; color: var(--blue); padding: 0; min-height: 44px; font-size: 15px; text-decoration: underline; }
@@ -420,19 +438,10 @@ svg { flex-shrink: 0; }
   padding: 10px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 17px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s;
 }
 #toast.on { opacity: 1; }
-#updbar {
-  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 32px));
-  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; background: var(--card); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); z-index: 50;
-}
-#updbar span { flex: 1; line-height: 1.3; }
-#updbar small { display: block; color: var(--muted); font-size: 15px; }
-#updbar .btn { min-height: 46px; }
-#updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ===== Заставка =====
-   Видна сразу (она в разметке), держится 10 секунд (длинная сцена — 14) и до конца загрузки, потом плавно исчезает.
+   Видна сразу (она в разметке), держится 10 секунд и до конца загрузки, потом плавно исчезает.
    Построение раскладывает и анимирует splashRun() (95-boot.js). Фон — клетка, как у приложения, до самого низа экрана. */
 #splash {
   --sp-a1: #c9861f; --sp-a2: #2f6db5;
@@ -445,6 +454,7 @@ svg { flex-shrink: 0; }
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #splash { --sp-a1: #e3a94b; --sp-a2: #7fb0f0; } }
 :root[data-theme="dark"] #splash { --sp-a1: #e3a94b; --sp-a2: #7fb0f0; }
+html.upd #splash { display: none; } /* вернулись после обновления в фоне — без заставки */
 #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .sp-in {
   display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px;
@@ -2099,13 +2109,15 @@ function splashGeom(sc) {
 // Ключи sec:… в localStorage (на github.io у всех приложений владельца один адрес).
 // Прогресс по типу: n — попыток, ok — решено верно, st — серия верных подряд (с первой проверки, без «Решения»),
 // m — освоено (серия дошла до MASTER_N), ts — время последнего изменения.
+// sec:prog = { t: {тип: запись}, l: {урок: 1}, cloud: подключение к облаку (36-cloud.js; нет — не подключён),
+//              imp: правда, если загружали код SEC1 или подключались к облаку раньше }
 
 const KEY = 'sec:';
 const MASTER_N = 3;
 let saveFail = false;
 const store = {
   get(k, def) { try { const v = localStorage.getItem(KEY + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { saveFail = true; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch (e) { saveFail = true; return false; } },
   del(k) { try { localStorage.removeItem(KEY + k); } catch (e) { /* нет хранилища */ } },
 };
 
@@ -2126,25 +2138,37 @@ function sanitizeProg(p) {
     }
   }
   if (p.l && typeof p.l === 'object') for (const id of Object.keys(p.l)) if (p.l[id]) out.l[id] = 1;
+  const cloud = sanitizeCloud(p.cloud);
+  if (cloud) out.cloud = cloud;
+  if (p.imp) out.imp = true;
   return out;
 }
 let PROG = null;
 const prog = () => (PROG || (PROG = progLoad()));
-const progSave = () => store.set('prog', PROG);
+const progSave = () => { saveFail = !store.set('prog', prog()); };
+// копия прогресса перед загрузкой кода и подключением облака
+const progBackup = () => store.set('prog-backup', { t: prog().t, l: prog().l });
 const tp = (id) => prog().t[id] || { n: 0, ok: 0, st: 0, m: 0, ts: 0 };
 
 // результат задания: 'ok' — верно с первой проверки без решения; 'bad' — неверно или открыто решение
 function progResult(id, res) {
-  const r = Object.assign({}, tp(id));
+  const r = recordResult(prog(), id, res);
+  progSave();
+  cloudLater();
+  return r;
+}
+function recordResult(p, id, res) {
+  const r = Object.assign({ n: 0, ok: 0, st: 0, m: 0, ts: 0 }, p.t[id]), was = r.m;
   r.n++;
   // 'hint' — решено верно, но с подсказкой: в «решено» идёт, серию не меняет
   if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else if (res === 'hint') r.ok++; else r.st = 0;
   r.ts = Date.now();
-  prog().t[id] = r;
-  progSave();
+  p.t[id] = r;
+  cloudAnswer(p, id, res === 'ok' || res === 'hint', !was && !!r.m);
   return r;
 }
-function lessonDone(id) { if (!prog().l[id]) { prog().l[id] = 1; progSave(); } }
+function recordLesson(p, id) { p.l[id] = 1; cloudLesson(p, id); }
+function lessonDone(id) { if (!prog().l[id]) { recordLesson(prog(), id); progSave(); cloudLater(); } }
 
 // ---- код прогресса: SEC1.<base64url JSON>.<контрольная сумма> ----
 function fnv(s) {
@@ -2209,6 +2233,232 @@ function progDiff(a, b) {
   const nl = Object.keys(m.l).filter((id) => !a.l[id]).length;
   if (nl) out.push(`Учебник: пройдено уроков +${nl}`);
   return { merged: m, lines: out };
+}
+
+// ===== 36-cloud.js =====
+// ===== Прогресс в облаке =====
+// По желанию: ученик вводит личный код в окне «Прогресс» — прогресс сохраняется на сервере и складывается с другими
+// его устройствами. Без кода, без связи и при любой ошибке сервера всё работает на устройстве, как раньше.
+// На сервер уходят только личный код, случайный номер устройства и счётчики. Перенесено из тренажёра Fractions.
+//
+// Прогресс p = { t, l, cloud?, imp? } лежит в sec:prog целиком: ответ и его учёт для облака записываются вместе.
+// p.t и p.l — всегда общий итог, который видит ученик. Рядом — p.cloud:
+//   { code, dev, own, base, paste, at, err, dirty }
+//   own   — всё, что сделано на этом устройстве после подключения (весь счёт, а не прибавка: повторять запрос безопасно)
+//   base  — прогресс до подключения, paste — прогресс из загруженного кода SEC1; уходят, пока сервер не ответит «ok»
+//   at — когда сохранено (мс), err — последняя ошибка, dirty — есть неотправленное
+// p.imp — правда, если загружали код SEC1 или подключались раньше.
+// Ответ сервера { own, rest } только поднимает итог (progMerge — по максимуму), уменьшить его он не может.
+//
+// Срез для сервера: { номер темы: [n, ok, st, m, t] }: m — день освоения (0 — не освоено), t — минуты; счёт от 1 января 2026.
+// Урок — тоже тема: n > 0 — пройден. Дней (d) и миксов (x) в «Сечениях» нет — уходят пустыми.
+const CLOUD_URL = 'https://trainer-sync.math-trainers.workers.dev/v1/sync';
+const CLOUD_APP = 'sec';
+const CLOUD_EPOCH = Date.UTC(2026, 0, 1);
+// Постоянные номера (до 99): по ним сервер узнаёт тип и урок. Не менять и не занимать заново, даже если тип или урок убрали.
+// Новый тип — следующий свободный с 38, новый урок — с 74 (проверяет tests/cloud.js).
+const CLOUD_TYPE = {
+  t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, t7: 7, t8: 8, t9: 9,
+  b1: 10, b2: 11, b3: 12, b4: 13, b5: 14, b6: 15, b7: 16, b8: 17, b9: 18, b10: 19, b11: 20,
+  r1: 21, r2: 22, r3: 23, r4: 24, r5: 25, q1: 26, q2: 27, q3: 28, q4: 29, q5: 30, q6: 31,
+  h1: 32, h2: 33, h3: 34, o1: 35, o2: 36, x1: 37,
+};
+const CLOUD_LESSON = { how: 61, sec: 62, corner: 63, par: 64, trace: 65, ext: 66, face: 67, faces: 68, many: 69, parpl: 70, parln: 71, figs: 72, check: 73 };
+const CLOUD_NUM = Object.create(null); // номер → ['t' | 'l', id]
+for (const id in CLOUD_TYPE) CLOUD_NUM[CLOUD_TYPE[id]] = ['t', id];
+for (const id in CLOUD_LESSON) CLOUD_NUM[CLOUD_LESSON[id]] = ['l', id];
+
+// ---------- время: день — по часам устройства ----------
+const cloudDay = (ms) => { const d = new Date(ms); return Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - CLOUD_EPOCH) / 864e5)); };
+const cloudMin = (ms) => Math.max(0, Math.floor((ms - CLOUD_EPOCH) / 60000));
+
+// ---------- срезы ----------
+function sliceOf(p) {
+  const s = {};
+  for (const id of Object.keys(p.t)) {
+    const r = p.t[id], k = CLOUD_TYPE[id];
+    // когда освоено, на устройстве не хранится — берём день последнего ответа
+    if (k && r.n > 0) s[k] = [r.n, r.ok, r.st, r.m ? cloudDay(r.ts) : 0, cloudMin(r.ts)];
+  }
+  for (const id of Object.keys(p.l)) if (p.l[id] && CLOUD_LESSON[id]) s[CLOUD_LESSON[id]] = [1, 1, 0, 0, 0];
+  return s;
+}
+// срез → прогресс (для progMerge)
+function sliceProg(s) {
+  const p = { t: {}, l: {} };
+  for (const k of Object.keys(s)) {
+    const [n, ok, st, m, t] = s[k], [kind, id] = CLOUD_NUM[k];
+    if (kind === 'l') p.l[id] = 1;
+    else p.t[id] = { n, ok, st, m: m ? 1 : 0, ts: t ? CLOUD_EPOCH + t * 60000 : 0 };
+  }
+  return p;
+}
+// срез из хранилища: оставить только понятное
+function cleanSlice(raw) {
+  const s = {}, int = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  if (!raw || typeof raw !== 'object') return s;
+  for (const k of Object.keys(raw)) {
+    const r = raw[k];
+    if (CLOUD_NUM[k] && Array.isArray(r) && int(r[0])) s[k] = [int(r[0]), Math.min(int(r[1]), int(r[0])), int(r[2]), int(r[3]), int(r[4])];
+  }
+  return s;
+}
+// соединить два среза: num — как соединять счётчики; later(a, b) — правда, если серию брать из b
+function joinSlices(a, b, num, later) {
+  const s = Object.assign({}, a);
+  for (const k of Object.keys(b)) {
+    const p = a[k], q = b[k];
+    s[k] = p ? [num(p[0], q[0]), num(p[1], q[1]), (later(p, q) ? q : p)[2], p[3] && q[3] ? Math.min(p[3], q[3]) : p[3] || q[3], Math.max(p[4], q[4])] : q;
+  }
+  return s;
+}
+const sliceNewer = (p, q) => q[4] > p[4];                                       // при равном времени верим первому — этому устройству
+const sliceMore = (p, q) => q[0] > p[0] || (q[0] === p[0] && q[4] > p[4]);      // счёт устройства только растёт
+const maxSlices = (a, b) => (a && b ? joinSlices(a, b, Math.max, sliceNewer) : a || b);
+const addSlices = (a, b) => joinSlices(a, b, (x, y) => x + y, sliceNewer);
+// поднять итог p до src: сам объект p остаётся тем же
+function progRaise(p, src) { const m = progMerge(p, src); p.t = m.t; p.l = m.l; }
+
+// ---------- личный код: 8 знаков, без похожих 0/O, 1/I/L ----------
+const CLOUD_CYR = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X' };
+function normCloudCode(text) {
+  const s = [...String(text || '').toUpperCase().replace(/[\s\-–—]/g, '')].map((c) => CLOUD_CYR[c] || c).join('');
+  return /^[2-9A-HJKMNP-Z]{8}$/.test(s) ? s : null;
+}
+const showCloudCode = (s) => s.slice(0, 4) + '-' + s.slice(4);
+function newDevice() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return [...crypto.getRandomValues(new Uint8Array(20))].map((x) => abc[x % 36]).join('');
+}
+
+// ---------- подключение ----------
+// Если в прогрессе уже есть чужой код SEC1 или прежнее подключение (p.imp), часть его могла уже попасть на сервер.
+// Тогда он уходит как paste: сервер поднимет итог до него, но не удвоит.
+function newCloud(p, code) {
+  const c = { code, dev: newDevice(), own: {}, base: null, paste: null, at: 0, err: '', dirty: true };
+  c[p.imp || p.cloud ? 'paste' : 'base'] = sliceOf(p);
+  return c;
+}
+function sanitizeCloud(c) {
+  if (!c || typeof c !== 'object' || !normCloudCode(c.code) || !/^[a-z0-9]{8,32}$/.test(c.dev)) return null;
+  return {
+    code: normCloudCode(c.code), dev: c.dev, own: cleanSlice(c.own), base: c.base ? cleanSlice(c.base) : null, paste: c.paste ? cleanSlice(c.paste) : null,
+    at: Number.isFinite(c.at) ? c.at : 0, err: typeof c.err === 'string' ? c.err : '', dirty: !!c.dirty,
+  };
+}
+function cloudDrop(p) { delete p.cloud; p.imp = true; }
+
+// ---------- счёт этого устройства (вызывают recordResult и recordLesson, когда общий итог уже обновлён) ----------
+function cloudAnswer(p, id, correct, mastered) {
+  const c = p.cloud, k = CLOUD_TYPE[id];
+  if (!c || !k) return;
+  const r = p.t[id], o = c.own[k] || (c.own[k] = [0, 0, 0, 0, 0]);
+  o[0]++;
+  if (correct) o[1]++;
+  o[2] = r.st; o[4] = cloudMin(r.ts); // серия — та, что видит ученик
+  if (mastered) o[3] = cloudDay(r.ts);
+  c.dirty = true;
+}
+function cloudLesson(p, id) {
+  const c = p.cloud, k = CLOUD_LESSON[id];
+  if (!c || !k) return;
+  c.own[k] = [1, 1, 0, 0, cloudMin(Date.now())];
+  c.dirty = true;
+}
+function cloudPaste(p, src) { // загрузили код SEC1
+  p.imp = true;
+  if (p.cloud) { p.cloud.paste = maxSlices(p.cloud.paste, sliceOf(src)); p.cloud.dirty = true; }
+}
+
+// ---------- запрос и ответ ----------
+const cloudWrap = (s) => ({ t: s, d: {}, x: [], c: null });
+function cloudBody(c) {
+  const b = { code: c.code, app: CLOUD_APP, device: c.dev, own: cloudWrap(c.own) };
+  if (c.base) b.base = cloudWrap(c.base);
+  if (c.paste) b.paste = cloudWrap(c.paste);
+  return JSON.stringify(b);
+}
+// sent — что было в c, когда запрос уходил: пока он шёл, ученик мог решить ещё или загрузить код
+const cloudMark = (c) => ({ own: JSON.stringify(c.own), base: JSON.stringify(c.base), paste: JSON.stringify(c.paste) });
+function cloudApply(p, c, sent, res) {
+  const same = JSON.stringify(c.own) === sent.own;
+  if (JSON.stringify(c.base) === sent.base) c.base = null;
+  if (JSON.stringify(c.paste) === sent.paste) c.paste = null;
+  c.own = joinSlices(c.own, cleanSlice(res.own.t), Math.max, sliceMore);
+  progRaise(p, sliceProg(addSlices(c.own, cleanSlice(res.rest.t))));
+  c.at = Date.now(); c.err = ''; c.dirty = !same || !!c.base || !!c.paste;
+}
+// → { ok, own, rest } или { ok: 0, error }: ошибка сервера или 'net' — нет связи
+async function cloudPost(text, leaving) {
+  const res = await cloudOnce(text, leaving, 10000);
+  // запрос иногда зависает в пути — пробуем ещё раз, дольше; повтор безопасен: сервер ничего не удваивает
+  return res.error === 'net' && !leaving && navigator.onLine !== false ? cloudOnce(text, false, 20000) : res;
+}
+async function cloudOnce(text, leaving, ms) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = setTimeout(() => ctl && ctl.abort(), ms);
+  try {
+    const r = await fetch(CLOUD_URL, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store', keepalive: !!leaving, signal: ctl ? ctl.signal : undefined });
+    const j = await r.json();
+    if (j && j.ok && j.own && j.rest) return j;
+    return { ok: 0, error: j && typeof j.error === 'string' ? j.error : 'busy' };
+  } catch (e) { return { ok: 0, error: 'net' }; } finally { clearTimeout(tm); }
+}
+
+const CLOUD_ERR = {
+  net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
+  code: 'Такого личного кода нет. Проверьте код или спросите новый у репетитора.',
+  off: 'Этот личный код отключён. Спросите у репетитора.',
+  devices: 'К этому коду подключено слишком много устройств. Напишите репетитору.',
+  often: 'Слишком много попыток подряд. Подождите минуту.',
+};
+const cloudErr = (e) => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
+const CLOUD_STOP = ['code', 'off', 'devices']; // само не пройдёт: пробуем только при запуске и по кнопке
+
+// ---------- когда отправлять ----------
+let cloudGoing = '';           // номер устройства, чей запрос сейчас идёт
+let cloudTm = 0, cloudFails = 0;
+let cloudShown = () => {};     // экран обновит 50-ui.js
+async function cloudSync(how) { // how: 'force' — по кнопке и при запуске; 'leave' — приложение сворачивают
+  const p = prog(), c = p.cloud;
+  if (!c || (how !== 'force' && CLOUD_STOP.includes(c.err)) || (cloudGoing === c.dev && how !== 'leave')) return;
+  cloudGoing = c.dev;
+  const sent = cloudMark(c), before = JSON.stringify([p.t, p.l]);
+  const res = await cloudPost(cloudBody(c), how === 'leave');
+  if (cloudGoing === c.dev) cloudGoing = '';
+  if (p.cloud !== c) return; // пока ждали, код сменили или отключили
+  if (res.ok) { cloudFails = 0; cloudApply(p, c, sent, res); } else { cloudFails++; c.err = res.error; }
+  progSave();
+  cloudShown(before !== JSON.stringify([p.t, p.l]));
+  if (c.dirty) cloudLater();
+}
+// после ответа — через 10 секунд; не вышло — всё реже, до 10 минут
+function cloudLater() {
+  if (cloudTm || !prog().cloud) return;
+  cloudTm = setTimeout(() => { cloudTm = 0; cloudAuto(); }, Math.min(600000, 10000 * 2 ** Math.min(cloudFails, 6)));
+}
+const cloudAuto = (how) => { const c = prog().cloud; if (c && (how === 'force' || how === 'open' || c.dirty)) cloudSync(how); };
+function cloudStart() {
+  cloudAuto('force');
+  document.addEventListener('visibilitychange', () => cloudAuto(document.visibilityState === 'visible' ? 'open' : 'leave'));
+  window.addEventListener('pagehide', () => cloudAuto('leave'));
+  window.addEventListener('online', () => { cloudFails = 0; cloudAuto('open'); });
+}
+// Подключиться к коду. Код сохраняется, только когда сервер его принял. → '' или текст ошибки
+async function cloudLink(text) {
+  const p = prog(), code = normCloudCode(text);
+  if (!code) return 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.';
+  if (p.cloud && p.cloud.code === code) { await cloudSync('force'); return p.cloud && p.cloud.err ? cloudErr(p.cloud.err) : ''; }
+  const c = newCloud(p, code), sent = cloudMark(c), was = JSON.stringify(sliceOf(p));
+  const res = await cloudPost(cloudBody(c));
+  if (!res.ok) return res.error === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуйте, когда будет интернет.' : CLOUD_ERR[res.error] || 'Облако сейчас не отвечает. Попробуйте позже.';
+  progBackup();
+  const now = sliceOf(p);
+  p.cloud = c;
+  cloudApply(p, c, sent, res);
+  if (JSON.stringify(now) !== was) { c.paste = now; c.dirty = true; cloudLater(); } // решено, пока шёл запрос
+  progSave();
+  return '';
 }
 
 // ===== 40-draw.js =====
@@ -2321,6 +2571,15 @@ class Stage {
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
     if (this.o.on3D && !quiet) this.o.on3D(on);
+  }
+  // вернуть поворот и увеличение после обновления (данные могли сохраниться в прежней версии — непонятное пропускаем)
+  setView(v) {
+    const num = (x) => Number.isFinite(x);
+    if (![v.yaw, v.pitch, v.zm].every(num) || !Array.isArray(v.pan) || !v.pan.every(num) || v.pan.length !== 2) return;
+    this.set3D(!!v.on, true);
+    if (v.on) { this.yaw = v.yaw; this.pitch = Math.max(-1.45, Math.min(1.45, v.pitch)); this.view = viewOf(this.yaw, this.pitch); }
+    if (v.W === this.W && v.H === this.H) { this.zm = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zm)); this.pan = v.pan.slice(); }
+    this.draw();
   }
   // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
   anim(y1, p1, z1) {
@@ -2730,6 +2989,8 @@ const UI = {
   esel: null, res: null, fresh: null,
   // mix — задание открыто из смешанной тренировки
   mix: false,
+  // окно: form — что введено в поле личного кода; linking — код проверяется; sharing — открыто «Поделиться»
+  form: { text: '', err: '' }, linking: false, sharing: false,
 };
 let stage = null;
 const minis = [];
@@ -3373,9 +3634,11 @@ function closeSheet() {
   document.body.classList.remove('noscroll');
   if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 }
-let pendingMerge = null;
+let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
 function renderSheet(extra) {
-  const sh = $('#sheet');
+  const sh = $('#sheet'), c = prog().cloud;
+  const typed = $('#incloud');
+  if (typed) UI.form.text = typed.value;
   const th = store.get('theme', 'auto');
   let h = `<div class="shead"><h2>Прогресс</h2><button type="button" class="ib x" data-a="close" aria-label="Закрыть">✕</button></div><div class="sbody">`;
   SECTIONS.forEach((s) => {
@@ -3385,23 +3648,87 @@ function renderSheet(extra) {
     h += `<div class="pline"><span>${s.title}</span><span>освоено\u00a0${st.m}\u00a0из\u00a0${st.n} · решено\u00a0${ok}</span></div>`;
   });
   h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
+  // запасной код: пока облако не подключено — на прежнем месте, у подключённых — внизу
+  let s = '';
   if (UI.sheet === 'save') {
     const code = progCode();
-    h += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
+    s += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
       + `<textarea class="code" readonly rows="4" aria-label="Код прогресса">${esc(code)}</textarea>`
       + `<div class="acts"><button type="button" class="btn" data-a="copy">Скопировать</button>${navigator.share ? '<button type="button" class="btn sec" data-a="share">Поделиться</button>' : ''}</div>`;
   } else if (UI.sheet === 'load') {
-    h += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
+    s += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
       + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="Код прогресса"></textarea>`
       + (extra || '')
       + `<div class="acts"><button type="button" class="btn" data-a="parse">Показать, что изменится</button></div>`;
   } else {
-    h += `<div class="acts"><button type="button" class="btn" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
+    s += `<div class="acts"><button type="button" class="btn${c ? ' sec' : ''}" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
   }
+  h += (c ? '' : s) + cloudBox(c);
   const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
   h += `<h3>Тема</h3><div class="seg three" role="group" aria-label="Тема">${tb('auto', 'Как в системе')}${tb('light', 'Светлая')}${tb('dark', 'Тёмная')}</div>`;
+  if (c) h += `<div id="spare"><h3>Запасной код</h3>${UI.sheet === 'save' || UI.sheet === 'load' ? '' : '<p class="small">Нужен, только если облако недоступно: весь прогресс — в одном коде.</p>'}${s}</div>`;
   h += `<p class="ver">Версия ${VERSION} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
+  const y = sh.scrollTop;
   sh.innerHTML = h;
+  sh.scrollTop = y;
+}
+// перейти к другой части окна и показать её
+function goSheet(kind) {
+  UI.sheet = kind;
+  pendingCode = null;
+  renderSheet();
+  const el = kind === 'cloud' || kind === 'code' ? $('#cloud') : kind !== 'main' && $('#spare');
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+// ---------- облако ----------
+function cloudBox(c) {
+  let h = `<div class="cloud" id="cloud"><h3>Облако${c ? ` <span class="pill ${c.err ? 'b' : 'g'}">${c.err ? 'не сохранено' : 'подключено'}</span>` : ''}</h3>`;
+  if (UI.sheet === 'cloud') {
+    const off = UI.linking ? ' disabled' : '';
+    h += '<p class="small">Введите личный код — его даёт репетитор. У каждого ученика свой код.</p>'
+      + `<div class="cin"><input class="code" id="incloud" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="Личный код" value="${esc(UI.form.text)}"${off}>`
+      + `<button type="button" class="btn" data-a="cloudok"${off}>${UI.linking ? 'Проверяю…' : 'Подключить'}</button></div>`
+      + (UI.form.err ? `<p class="msg err">${esc(UI.form.err)}</p>` : '');
+  } else if (c) {
+    h += `<p class="small">${c.at ? `Сохранено ${new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Ещё не сохранено.'}${c.dirty && !c.err ? ' Новое отправится само.' : ''} Чтобы продолжить на другом устройстве, введите там тот же код.</p>`
+      + (c.err ? `<p class="msg err">${esc(cloudErr(c.err))}</p>` : '')
+      + (UI.sheet === 'code' ? `<p class="small">Личный код: <b id="mycode">${showCloudCode(c.code)}</b></p>` : '')
+      + '<button type="button" class="btn wide" data-a="cloudnow">Сохранить сейчас</button>'
+      + `<div class="links">${UI.sheet === 'code' ? '' : '<button type="button" class="lnk" data-a="cloudcode">Показать код</button>'}<button type="button" class="lnk" data-a="cloudin">Другой код</button><button type="button" class="lnk" data-a="cloudoff">Отключить</button></div>`;
+  } else {
+    h += '<p class="small">По желанию. С личным кодом от репетитора прогресс сохраняется сам и складывается со всех ваших устройств.</p>'
+      + '<button type="button" class="btn sec wide" data-a="cloudin">Ввести личный код</button>';
+  }
+  return h + '</div>';
+}
+// в окне ничего не вводят и не копируют: его можно перерисовать, а после обновления — открыть снова
+const sheetIdle = () => UI.sheet === 'main' || UI.sheet === 'code';
+// пришёл ответ облака: обновить то, что на экране, но задание и урок под пальцами не трогать
+cloudShown = (changed) => {
+  if (sheetIdle() && !$('#sheet .armed')) renderSheet();
+  if (changed && !UI.sheet && ['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
+};
+async function cloudConnect() {
+  if (UI.linking) return;
+  const f = UI.form;
+  f.text = $('#incloud').value;
+  f.err = '';
+  UI.linking = true;
+  renderSheet();
+  let err = '';
+  try { err = await cloudLink(f.text); } finally { UI.linking = false; }
+  const here = UI.sheet === 'cloud' && UI.form === f; // окно могли закрыть, пока шёл запрос
+  if (err) { if (here) { f.err = err; renderSheet(); } else toast(err, 5000); return; }
+  if (here) goSheet('main');
+  cloudShown(true);
+  toast('Подключено: прогресс сохраняется в облаке', 3500);
+}
+function cloudNow() {
+  cloudSync('force').then(() => {
+    const c = prog().cloud;
+    if (c) toast(c.err ? cloudErr(c.err) : c.dirty ? 'Отправляю…' : 'Сохранено в облаке', c.err ? 5000 : 2600);
+  });
 }
 
 // ---------- нажатия ----------
@@ -3441,16 +3768,20 @@ document.addEventListener('click', (e) => {
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'prog') openSheet('main');
   else if (a === 'close') closeSheet();
-  else if (a === 'save') { UI.sheet = 'save'; renderSheet(); }
-  else if (a === 'load') { UI.sheet = 'load'; renderSheet(); }
+  else if (a === 'save' || a === 'load') goSheet(a);
+  else if (a === 'cloudin') { UI.form = { text: '', err: '' }; goSheet('cloud'); $('#incloud').focus(); }
+  else if (a === 'cloudok') cloudConnect();
+  else if (a === 'cloudcode') goSheet('code');
+  else if (a === 'cloudnow') cloudNow();
+  else if (a === 'cloudoff') {
+    if (!b.dataset.armed) toast('Прогресс останется и здесь, и в облаке. Отключить — нажмите ещё раз.', 3500);
+    twoTap(b, 'Точно отключить?', () => { cloudDrop(prog()); progSave(); goSheet('main'); });
+  }
   else if (a === 'copy') copyCode();
-  else if (a === 'share') navigator.share({ text: progCode() }).catch(() => {});
+  else if (a === 'share') { UI.sharing = true; navigator.share({ text: progCode() }).catch(() => {}).then(() => { UI.sharing = false; }); } // пока открыто «Поделиться», обновление ждёт
   else if (a === 'parse') parseCode();
   else if (a === 'merge') doMerge();
-  else if (a === 'upd') {
-    if (!UPD_ON) toast('Проверка работает только на сайте');
-    else { toast('Проверяю…', 1200); updCheck(true).then((f) => { if (!f) toast('Это последняя версия'); }); }
-  }
+  else if (a === 'upd') updManual();
   else if (a === 'undo') {
     if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
     else { UI.cons.undo(); UI.hlLine = -1; }
@@ -3489,22 +3820,24 @@ function parseCode() {
   const r = progParse(v);
   if (r.err) { renderSheet(`<p class="msg err">${esc(r.err)}</p>`); $('#codein').value = v; return; }
   const d = progDiff(prog(), r);
-  pendingMerge = d.merged;
+  pendingCode = r;
   const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="msg">Ничего нового: этот прогресс уже есть.</p>';
   renderSheet(`<div class="res">${d.lines.length ? '<p><b>Что изменится:</b></p>' : ''}${list}${d.lines.length ? '<button type="button" class="btn wide" data-a="merge">Объединить</button>' : ''}</div>`);
   $('#codein').value = v;
 }
 function doMerge() {
-  if (!pendingMerge) return;
-  store.set('prog-backup', prog());
-  PROG = pendingMerge;
+  if (!pendingCode) return;
+  progBackup();
+  progRaise(prog(), pendingCode); // объединяем с тем, что есть сейчас: пока окно открыто, мог прийти ответ облака
+  cloudPaste(prog(), pendingCode);
   progSave();
-  pendingMerge = null;
+  cloudAuto();
+  pendingCode = null;
   UI.sheet = 'main';
   renderSheet();
   toast('Прогресс загружен');
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); else if (e.key === 'Enter' && e.target.id === 'incloud') { e.preventDefault(); cloudConnect(); } });
 
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
@@ -3629,91 +3962,133 @@ const LESSONS = [
   },
 ];
 
-// ===== 95-boot.js =====
-// ===== Самообновление и запуск =====
-// В начале index.html лежит метка сборки <meta name="app-build">, её ставит tools/stamp.py.
-// При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html и сравниваем метки.
-// Новая сборка: ученик ничем не занят — перезагружаемся сразу; строит сечение или открыто окно — плашка «Обновить».
-// Построение сохраняется после каждого действия, поэтому обновление ничего не теряет.
-// номер версии для людей (окно «Прогресс»): целое число, +1 в каждом PR, который меняет сайт
-const VERSION = 8;
-const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
-const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-const UPD_KEY = KEY + 'upd';
-let updNew = null, updAt = 0, updBusy = false, updGoing = false;
+// ===== 94-update.js =====
+// ===================== Обновление в фоне =====================
+// Перенесено из шаблона pages-template. Новую версию скачивает sw.js, пока приложением пользуются: ничего не показываем
+// и не перезагружаем под пальцами. Скачалась — включается, когда приложение свернули; не успела — когда в него вернулись
+// и ещё не тронули; или сама, при следующем запуске. Экран и прокрутка возвращаются на место, заставки при этом нет.
+const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';     // метка сборки — только для обновления
+const VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '—'; // целое число — для человека
+const UPD_ON = !!BUILD && BUILD !== 'dev' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+const BASE = new URL('./', location.href).pathname; // адрес приложения: у каждого на github.io свои ключи
+const sess = {
+  get(k) { try { return JSON.parse(sessionStorage.getItem('app:' + BASE + ':' + k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem('app:' + BASE + ':' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { sessionStorage.removeItem('app:' + BASE + ':' + k); } catch (e) { /* нет хранилища */ } },
+};
+let updNew = '';    // метка скачанной версии, которая ждёт включения
+let updReg = null;
 
-window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0 || UI.esel !== null));
 function isBusy() {
   const a = document.activeElement;
   if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
-  try { return !!window.appBusy(); } catch (e) { return false; }
+  try { return !!window.appBusy(); } catch (e) { return true; } // не поняли, занято ли, — не мешаем
 }
-const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
-const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
 
-async function updCheck(force) {
-  if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
-  updBusy = true;
-  updAt = Date.now();
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const tm = setTimeout(() => ctl && ctl.abort(), 9000);
-  let found = null;
+// какая версия лежит на устройстве — отвечает sw.js
+function updAsk() {
+  const c = navigator.serviceWorker.controller;
+  if (!c) return;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = (e) => {
+    updNew = typeof e.data === 'string' && e.data !== BUILD ? e.data : '';
+    if (document.visibilityState !== 'visible') updGo();
+  };
+  c.postMessage('build', [ch.port2]);
+}
+
+// Есть ли на сайте версия новее: браузер сверяет короткий sw.js, остальное скачивается, только если она есть.
+// Ответ: true — есть, false — нет, null — проверить не вышло.
+async function updCheck() {
+  if (!UPD_ON || navigator.onLine === false) return null;
   try {
-    // ?upd=время — мимо кэша браузера, GitHub Pages и service worker
-    const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
-    let txt = '';
-    if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
-      const rd = r.body.getReader(), dec = new TextDecoder();
-      while (txt.length < 16384) {
-        const x = await rd.read();
-        if (x.done) break;
-        txt += dec.decode(x.value, { stream: true });
-        if (/name="app-build" content="[^"]*"/.test(txt)) break;
-      }
-      try { rd.cancel(); } catch (e) { /* уже закрыт */ }
-    } else txt = (await r.text()).slice(0, 16384);
-    const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-    if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
-  } catch (e) { /* нет связи — проверим в следующий раз */ }
-  clearTimeout(tm);
-  updBusy = false;
-  return found;
-}
-function updTick() {
-  if (!updNew || updGoing) return;
-  const tried = updGet();
-  // защита от петли: если уже дважды за 10 минут пытались обновиться до этой сборки — только плашка
-  const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-  if (isBusy() || looping) updBar(true); else updGo();
-}
-function updGo() {
-  if (!updNew || updGoing) return;
-  updGoing = true;
-  saveUI();
-  const tried = updGet();
-  updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
-  toast('Обновляю приложение…', 2000);
-  setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
-}
-function updBar(on) {
-  let el = document.getElementById('updbar');
-  if (!on) { if (el) el.remove(); return; }
-  if (el) return;
-  el = document.createElement('div');
-  el.id = 'updbar';
-  el.setAttribute('role', 'status');
-  el.innerHTML = '<span><b>Вышла новая версия</b><small>Построение сохранится</small></span>'
-    + '<button type="button" class="btn" data-upd="go">Обновить</button>'
-    + '<button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-upd]');
-    if (!b) return;
-    e.stopPropagation();
-    if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
-  });
-  document.body.appendChild(el);
+    if (updReg) await updReg.update();
+    else { updReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); updAsk(); }
+    return !!(updNew || (updReg.active && (updReg.installing || updReg.waiting)));
+  } catch (e) { return null; }
 }
 
+// адрес без служебной метки (v=… ставила версия 1); остальные параметры (?scene=3) остаются
+const updQuery = () => location.search.slice(1).split('&').filter((p) => p && !/^(app-v=|v=\d{4}-\d\d-\d\d(·|%C2%B7))/i.test(p));
+
+function updGo() {
+  if (!updNew || isBusy()) return false;
+  const was = sess.get('upd');
+  if (was && was.to === updNew && Date.now() - was.at < 600000) return false; // только что пробовали, а версия прежняя: по кругу не ходим
+  let screen;
+  try { screen = window.appScreen.save(); } catch (e) { return false; } // экран не запомнить — включится при следующем запуске
+  if (!sess.set('back', { screen, y: Math.round(window.scrollY), at: Date.now() }) || !sess.set('upd', { to: updNew, at: Date.now() })) return false;
+  location.replace(location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash);
+  return true;
+}
+
+// открылись после обновления — возвращаем экран и прокрутку
+async function updBack() {
+  const back = sess.get('back');
+  sess.del('back');
+  const q = updQuery().join('&');
+  if (location.search.slice(1) !== q) { try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
+  if (!window.appUpdated || !back || Date.now() - back.at > 86400000) return;
+  try {
+    const wait = back.screen == null ? null : window.appScreen.restore(back.screen);
+    if (wait && wait.then) await wait;
+  } catch (e) { /* не вышло — откроется первый экран */ }
+  window.scrollTo({ top: back.y || 0, behavior: 'instant' });
+}
+
+// вызывать после того, как нарисован первый экран и заданы appBusy и appScreen
+function updStart() {
+  updBack();
+  if (!UPD_ON) return;
+  navigator.serviceWorker.addEventListener('controllerchange', updAsk);
+  updCheck();
+  // со значка приложение часто не открывается заново, а продолжается с прошлого раза — само за новой версией не сходит
+  document.addEventListener('visibilitychange', () => { if (!updGo() && document.visibilityState === 'visible') updCheck(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && !updGo()) updCheck(); });
+  window.addEventListener('online', updCheck);
+  setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
+}
+
+async function updManual() {
+  if (!UPD_ON) { toast('Проверка работает только на сайте'); return; }
+  const r = await updCheck();
+  toast(r === null ? 'Не получилось проверить. Есть ли интернет?' : r ? 'Есть новая версия — включится, когда свернёте приложение' : 'Это последняя версия', 3500);
+}
+
+// ---------- что приложение сообщает обновлению ----------
+// Обновляться нельзя: идёт заставка; в окне что-то вводят или копируют; открыто «Поделиться»; проверяется личный код;
+// прогресс не записывается на устройство (после перезагрузки он бы пропал).
+// Построение не мешает: оно сохраняется после каждого действия и возвращается на место.
+window.appBusy = () => !splashGone || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
+// Свой экран: какой экран, задание, построение и ответ — в sec:ui и sec:cur, их возвращает restore() (95-boot.js) при любом запуске.
+// Здесь — остальное: выбранные точки, сообщение, поворот и увеличение, шаг урока, окно «Прогресс».
+// restore получает то, что сохранила прежняя версия: незнакомое пропускаем.
+window.appScreen = {
+  save: () => {
+    saveUI();
+    if (saveFail) throw new Error('экран не записывается');
+    const st = stage && stage.fig ? { on: stage.free, yaw: stage.yaw, pitch: stage.pitch, zm: stage.zm, pan: stage.pan, W: stage.W, H: stage.H } : null;
+    return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
+  },
+  restore: (s) => {
+    if (!s || typeof s !== 'object' || s.view !== UI.view) return;
+    if (s.view === 'task' && UI.task && s.seed === UI.task.seed) {
+      const n = UI.cons.pts.length;
+      if (Array.isArray(s.sel) && s.sel.every((i) => Number.isInteger(i) && i >= 0 && i < n)) UI.sel = s.sel;
+      if (s.msg && typeof s.msg.text === 'string') setMsg(s.msg.text, String(s.msg.cls || ''));
+      if (Number.isInteger(s.hl) && s.hl >= -1 && s.hl < UI.cons.lines.length) UI.hlLine = s.hl;
+      renderPanel();
+    } else if (s.view === 'lesson' && s.lesson === UI.lesson && LT && Number.isInteger(s.step) && s.step >= 0 && s.step < LT.steps.length) {
+      UI.step = s.step;
+      lessonSteps();
+    } else if (s.view === 'task' || s.view === 'lesson') return;
+    if (stage && s.st) stage.setView(s.st);
+    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet);
+  },
+};
+
+// ===== 95-boot.js =====
+// ===== Запуск и заставка =====
 function restore() {
   const u = store.get('ui', null);
   if (!u) { show('home'); return; }
@@ -3736,7 +4111,7 @@ function restore() {
 }
 
 // ---------- заставка ----------
-// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
+// Показывается при каждом запуске (она есть в разметке, ещё до скрипта), кроме возврата после обновления в фоне (appUpdated). Держится 10 секунд от начала загрузки страницы
 // и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
 // внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
 // Построив сечение, фигура плавно поворачивается: в середине поворота сечение видно «с ребра» — одной линией (splashTurn).
@@ -3931,7 +4306,7 @@ const afterSplash = (fn) => { if (splashGone) fn(); else splashWaiters.push(fn);
 function splashStart() {
   const el = document.getElementById('splash');
   if (!el) { splashGone = true; return; }
-  if (SP_Q.get('splash') === '0' || window.__noSplash) { el.remove(); splashGone = true; return; }
+  if (SP_Q.get('splash') === '0' || window.__noSplash || window.appUpdated) { el.remove(); splashGone = true; return; }
   let sc = SPLASH[0];
   try { sc = SPLASH[splashPick()]; } catch (e) { /* нет хранилища — первая сцена */ }
   splashT = sc.T;
@@ -3965,27 +4340,17 @@ function boot() {
   splashStart();
   $('#veil').addEventListener('click', closeSheet);
   restore();
-  if (UPD_ON) {
-    const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); afterSplash(() => setTimeout(() => toast('Приложение обновлено'), 300)); }
-    if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
-    setTimeout(() => updCheck(true), 1500);
-    setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); else saveUI(); });
-    window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
-    window.addEventListener('online', () => updCheck(true));
-  }
-  if ('serviceWorker' in navigator && /^https:$/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* без офлайна */ }); });
-  }
+  cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
+  updStart();
   if (saveFail) toast('Не получается сохранять прогресс: возможно, включён частный режим браузера', 6000);
 }
 
 // для проверок (tools/check.js)
 window.__app = {
-  get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
+  get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
 };
+window.__upd = window.__app;
 boot();
 
 </script>

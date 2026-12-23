@@ -108,6 +108,15 @@ class Stage {
     else this.anim(d.yaw, d.pitch, 0);
     if (this.o.on3D && !quiet) this.o.on3D(on);
   }
+  // вернуть поворот и увеличение после обновления (данные могли сохраниться в прежней версии — непонятное пропускаем)
+  setView(v) {
+    const num = (x) => Number.isFinite(x);
+    if (![v.yaw, v.pitch, v.zm].every(num) || !Array.isArray(v.pan) || !v.pan.every(num) || v.pan.length !== 2) return;
+    this.set3D(!!v.on, true);
+    if (v.on) { this.yaw = v.yaw; this.pitch = Math.max(-1.45, Math.min(1.45, v.pitch)); this.view = viewOf(this.yaw, this.pitch); }
+    if (v.W === this.W && v.H === this.H) { this.zm = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zm)); this.pan = v.pan.slice(); }
+    this.draw();
+  }
   // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
   anim(y1, p1, z1) {
     const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;

@@ -2,13 +2,15 @@
 // Ключи sec:… в localStorage (на github.io у всех приложений владельца один адрес).
 // Прогресс по типу: n — попыток, ok — решено верно, st — серия верных подряд (с первой проверки, без «Решения»),
 // m — освоено (серия дошла до MASTER_N), ts — время последнего изменения.
+// sec:prog = { t: {тип: запись}, l: {урок: 1}, cloud: подключение к облаку (36-cloud.js; нет — не подключён),
+//              imp: правда, если загружали код SEC1 или подключались к облаку раньше }
 
 const KEY = 'sec:';
 const MASTER_N = 3;
 let saveFail = false;
 const store = {
   get(k, def) { try { const v = localStorage.getItem(KEY + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { saveFail = true; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch (e) { saveFail = true; return false; } },
   del(k) { try { localStorage.removeItem(KEY + k); } catch (e) { /* нет хранилища */ } },
 };
 
@@ -29,25 +31,37 @@ function sanitizeProg(p) {
     }
   }
   if (p.l && typeof p.l === 'object') for (const id of Object.keys(p.l)) if (p.l[id]) out.l[id] = 1;
+  const cloud = sanitizeCloud(p.cloud);
+  if (cloud) out.cloud = cloud;
+  if (p.imp) out.imp = true;
   return out;
 }
 let PROG = null;
 const prog = () => (PROG || (PROG = progLoad()));
-const progSave = () => store.set('prog', PROG);
+const progSave = () => { saveFail = !store.set('prog', prog()); };
+// копия прогресса перед загрузкой кода и подключением облака
+const progBackup = () => store.set('prog-backup', { t: prog().t, l: prog().l });
 const tp = (id) => prog().t[id] || { n: 0, ok: 0, st: 0, m: 0, ts: 0 };
 
 // результат задания: 'ok' — верно с первой проверки без решения; 'bad' — неверно или открыто решение
 function progResult(id, res) {
-  const r = Object.assign({}, tp(id));
+  const r = recordResult(prog(), id, res);
+  progSave();
+  cloudLater();
+  return r;
+}
+function recordResult(p, id, res) {
+  const r = Object.assign({ n: 0, ok: 0, st: 0, m: 0, ts: 0 }, p.t[id]), was = r.m;
   r.n++;
   // 'hint' — решено верно, но с подсказкой: в «решено» идёт, серию не меняет
   if (res === 'ok') { r.ok++; r.st++; if (r.st >= MASTER_N) r.m = 1; } else if (res === 'hint') r.ok++; else r.st = 0;
   r.ts = Date.now();
-  prog().t[id] = r;
-  progSave();
+  p.t[id] = r;
+  cloudAnswer(p, id, res === 'ok' || res === 'hint', !was && !!r.m);
   return r;
 }
-function lessonDone(id) { if (!prog().l[id]) { prog().l[id] = 1; progSave(); } }
+function recordLesson(p, id) { p.l[id] = 1; cloudLesson(p, id); }
+function lessonDone(id) { if (!prog().l[id]) { recordLesson(prog(), id); progSave(); cloudLater(); } }
 
 // ---- код прогресса: SEC1.<base64url JSON>.<контрольная сумма> ----
 function fnv(s) {

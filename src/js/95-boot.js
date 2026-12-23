@@ -1,87 +1,4 @@
-// ===== Самообновление и запуск =====
-// В начале index.html лежит метка сборки <meta name="app-build">, её ставит tools/stamp.py.
-// При открытии, при возврате в приложение и раз в 10 минут скачиваем начало свежего index.html и сравниваем метки.
-// Новая сборка: ученик ничем не занят — перезагружаемся сразу; строит сечение или открыто окно — плашка «Обновить».
-// Построение сохраняется после каждого действия, поэтому обновление ничего не теряет.
-// номер версии для людей (окно «Прогресс»): целое число, +1 в каждом PR, который меняет сайт
-const VERSION = 8;
-const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
-const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-const UPD_KEY = KEY + 'upd';
-let updNew = null, updAt = 0, updBusy = false, updGoing = false;
-
-window.appBusy = () => !!UI.sheet || (UI.view === 'task' && UI.state === 'work' && !!UI.cons && (UI.cons.acts.length > 0 || UI.pick.length > 0 || UI.esel !== null));
-function isBusy() {
-  const a = document.activeElement;
-  if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
-  try { return !!window.appBusy(); } catch (e) { return false; }
-}
-const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
-const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
-
-async function updCheck(force) {
-  if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
-  updBusy = true;
-  updAt = Date.now();
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const tm = setTimeout(() => ctl && ctl.abort(), 9000);
-  let found = null;
-  try {
-    // ?upd=время — мимо кэша браузера, GitHub Pages и service worker
-    const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
-    let txt = '';
-    if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
-      const rd = r.body.getReader(), dec = new TextDecoder();
-      while (txt.length < 16384) {
-        const x = await rd.read();
-        if (x.done) break;
-        txt += dec.decode(x.value, { stream: true });
-        if (/name="app-build" content="[^"]*"/.test(txt)) break;
-      }
-      try { rd.cancel(); } catch (e) { /* уже закрыт */ }
-    } else txt = (await r.text()).slice(0, 16384);
-    const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-    if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
-  } catch (e) { /* нет связи — проверим в следующий раз */ }
-  clearTimeout(tm);
-  updBusy = false;
-  return found;
-}
-function updTick() {
-  if (!updNew || updGoing) return;
-  const tried = updGet();
-  // защита от петли: если уже дважды за 10 минут пытались обновиться до этой сборки — только плашка
-  const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-  if (isBusy() || looping) updBar(true); else updGo();
-}
-function updGo() {
-  if (!updNew || updGoing) return;
-  updGoing = true;
-  saveUI();
-  const tried = updGet();
-  updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
-  toast('Обновляю приложение…', 2000);
-  setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
-}
-function updBar(on) {
-  let el = document.getElementById('updbar');
-  if (!on) { if (el) el.remove(); return; }
-  if (el) return;
-  el = document.createElement('div');
-  el.id = 'updbar';
-  el.setAttribute('role', 'status');
-  el.innerHTML = '<span><b>Вышла новая версия</b><small>Построение сохранится</small></span>'
-    + '<button type="button" class="btn" data-upd="go">Обновить</button>'
-    + '<button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-upd]');
-    if (!b) return;
-    e.stopPropagation();
-    if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
-  });
-  document.body.appendChild(el);
-}
-
+// ===== Запуск и заставка =====
 function restore() {
   const u = store.get('ui', null);
   if (!u) { show('home'); return; }
@@ -104,7 +21,7 @@ function restore() {
 }
 
 // ---------- заставка ----------
-// Показывается при каждом запуске (она есть в разметке, ещё до скрипта). Держится 10 секунд от начала загрузки страницы
+// Показывается при каждом запуске (она есть в разметке, ещё до скрипта), кроме возврата после обновления в фоне (appUpdated). Держится 10 секунд от начала загрузки страницы
 // и до тех пор, пока не загрузилось всё: значки, первый экран. Потом плавно исчезает. После загрузки и не раньше 5-й секунды
 // внизу появляется «Коснитесь, чтобы начать»: касание сразу открывает приложение (раньше касание ничего не делает).
 // Построив сечение, фигура плавно поворачивается: в середине поворота сечение видно «с ребра» — одной линией (splashTurn).
@@ -299,7 +216,7 @@ const afterSplash = (fn) => { if (splashGone) fn(); else splashWaiters.push(fn);
 function splashStart() {
   const el = document.getElementById('splash');
   if (!el) { splashGone = true; return; }
-  if (SP_Q.get('splash') === '0' || window.__noSplash) { el.remove(); splashGone = true; return; }
+  if (SP_Q.get('splash') === '0' || window.__noSplash || window.appUpdated) { el.remove(); splashGone = true; return; }
   let sc = SPLASH[0];
   try { sc = SPLASH[splashPick()]; } catch (e) { /* нет хранилища — первая сцена */ }
   splashT = sc.T;
@@ -333,25 +250,15 @@ function boot() {
   splashStart();
   $('#veil').addEventListener('click', closeSheet);
   restore();
-  if (UPD_ON) {
-    const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); afterSplash(() => setTimeout(() => toast('Приложение обновлено'), 300)); }
-    if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
-    setTimeout(() => updCheck(true), 1500);
-    setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); else saveUI(); });
-    window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
-    window.addEventListener('online', () => updCheck(true));
-  }
-  if ('serviceWorker' in navigator && /^https:$/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* без офлайна */ }); });
-  }
+  cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
+  updStart();
   if (saveFail) toast('Не получается сохранять прогресс: возможно, включён частный режим браузера', 6000);
 }
 
 // для проверок (tools/check.js)
 window.__app = {
-  get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
+  get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
 };
+window.__upd = window.__app;
 boot();
