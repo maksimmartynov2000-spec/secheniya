@@ -2,7 +2,9 @@
 // каждый тип задания решается настоящими нажатиями по рисунку (как ученик: прямые, параллельные, вершины сечения, «Проверить»);
 // «Один шаг», «Найдите ошибку», смешанная тренировка, «Продолжить»; неверный ответ → решение по шагам; отказ соединять точки
 // разных граней; 3D-поворот и построение в повёрнутом виде; сохранение построения при перезапуске, прогресс прежней версии;
-// учебник целиком; код прогресса; заставка (все сцены, поворот в конце); самообновление и работа без интернета.
+// учебник целиком; код прогресса; заставка (все сцены, поворот в конце); список файлов в sw.js и номер версии,
+// старые сохранения (tools/saves.json), обновление в фоне, переход с версии 8, работа без интернета; облако (к настоящему серверу
+// проверки не обращаются: он — упрощённый, tests/fake-sync.js; свой локальный — SYNC=адрес CODES=код1,код2,неверный).
 // Проверки не зависят друг от друга и идут по нескольку сразу (каждая — в своём окне и со своей копией сайта).
 // Скриншоты — в .work/check/ (посмотреть их глазами).
 // Запуск: node tools/check.js          — всё (около двух минут; нужен Playwright)
@@ -16,6 +18,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { AsyncLocalStorage } = require('async_hooks');
+const { execFileSync } = require('child_process');
+const { fakeSync } = require('../tests/fake-sync');
 
 const ROOT = path.resolve(__dirname, '..');
 const WORK = path.join(ROOT, '.work', 'check');
@@ -27,27 +31,78 @@ const VERBOSE = process.argv.includes('-v');
 const ONLY = ARG('only') ? ARG('only').split(',') : null;
 const JOBS = +ARG('jobs') || Math.max(1, Math.min(4, os.cpus().length));
 
-// копия сайта в памяти: у каждой проверки своя, в ней меняем метку, чтобы изобразить «вышла новая версия»
-const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const FILES = {};
-for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) FILES['/' + f] = fs.readFileSync(path.join(ROOT, f));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// Что лежит в репозитории, но самому приложению не нужно. Всё остальное должно быть в списке FILES в sw.js.
+const NOT_SITE = [/^sw\.js$/, /^tools\//, /^tests\//, /^src\//, /(^|\/)\./, /\.md$/i, /^LICENSE/i, /^CNAME$/];
+const V8 = '745d4ae'; // коммит с версией 8 — с неё ученики переходят на обновление в фоне
+const PAGE = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const SW = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const SAVES = JSON.parse(fs.readFileSync(path.join(__dirname, 'saves.json'), 'utf8'));
+const RX_META = /(<meta name="app-build" content=")([^"]*)/, RX_BUILD = /^(const BUILD = ')([^']*)/m, RX_FILES = /^const FILES = \[([\s\S]*?)\];$/m;
+const RX_VER = /<meta name="app-version" content="([^"]*)">/;
+const FILES = [...((SW.match(RX_FILES) || [])[1] || '').matchAll(/(['"])(.+?)\1/g)].map((m) => m[2]);
+const VER = Number((PAGE.match(RX_VER) || [])[1]) || 0;
+const git = (...a) => { try { return execFileSync('git', ['-c', 'core.quotePath=false', ...a], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }).trimEnd(); } catch (e) { return null; } };
+const SYNC = process.env.SYNC, CODES = (process.env.CODES || 'ABCD2345,EFGH6789,WXYZ2345').split(','); // коды вымышленные
+const SYNC_URL = (PAGE.match(/const CLOUD_URL = '([^']+)'/) || [])[1];
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const V = (n) => `2026-01-0${n}·${String(n).repeat(8)}`;
+const MIME = { js: 'text/javascript', png: 'image/png', webmanifest: 'application/manifest+json', txt: 'text/plain; charset=utf-8' };
+
+// Сайт — в памяти, у каждой проверки свой: адрес → содержимое. Приложения лежат в папках, как на github.io.
+// put(папка, n) — «выложить» версию с меткой V(n)
 const servers = [];
 async function mkSite() {
-  let html = '';
-  const put = (build) => { html = SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build); };
-  put('2026-01-01·aaaaaaaa');
+  const files = new Map();
+  const T = { files, down: false };
+  T.putPage = (app, n) => files.set(app, PAGE.replace(RX_META, (_, a) => a + V(n)));
+  T.putSw = (app, n, more = []) => files.set(app + 'sw.js', SW.replace(RX_BUILD, (_, a) => a + V(n)).replace(RX_FILES, () => 'const FILES = ' + JSON.stringify([...FILES, ...more]) + ';'));
+  T.put = (app, n, more) => {
+    for (const f of FILES) if (f !== './' && fs.existsSync(path.join(ROOT, f))) files.set(app + f, fs.readFileSync(path.join(ROOT, f)));
+    T.putPage(app, n); T.putSw(app, n, more);
+  };
   const server = http.createServer((req, res) => {
-    const p = decodeURIComponent(req.url.split('?')[0]);
-    const body = p === '/' || p === '/index.html' ? html : FILES[p];
-    if (body === undefined) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'Content-Type': p === '/' ? MIME['.html'] : MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(body);
+    if (T.down) { req.socket.destroy(); return; }
+    const p = decodeURIComponent(req.url.split('?')[0]).replace(/\/index\.html$/, '/');
+    if (!files.has(p)) { res.writeHead(404); res.end(); return; }
+    // как GitHub Pages: браузеру разрешено держать файл 10 минут
+    res.writeHead(200, { 'Content-Type': MIME[p.split('.').pop()] || 'text/html; charset=utf-8', 'Cache-Control': 'max-age=600' });
+    res.end(files.get(p));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   servers.push(server);
-  return { url: `http://127.0.0.1:${server.address().port}/`, put };
+  T.origin = `http://127.0.0.1:${server.address().port}`;
+  T.url = T.origin + '/';
+  T.put('/', 1);
+  return T;
 }
+
+// ---------- общее для проверок обновления ----------
+const build = (page) => page.evaluate(() => window.__upd.build);
+const found = (page) => page.evaluate(() => window.__upd.found);
+const same = (page) => page.evaluate(() => window.__same === true);
+const caches_ = (page) => page.evaluate(async () => (await caches.keys()).sort());
+const check = (page) => page.evaluate(() => window.__upd.check());
+const till = (page, key, v) => page.waitForFunction(([k, x]) => window.__upd && window.__upd[k] === x, [key, v], { timeout: 8000 }).then(() => true, () => false);
+const setVis = (page, state) => page.evaluate((s) => {
+  Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, state).catch(() => {}); // страница могла уже уйти на новую версию
+const vis = async (page, state) => { await setVis(page, state); await page.waitForTimeout(1000); };
+const controlled = async (page) => {
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { window.__same = true; }); // пропадёт, если страница перезагрузится
+};
+// новая версия выложена, скачалась, приложение свернули — ждём, что включилась
+const update = async (T, page, app, n) => {
+  T.put(app, n);
+  await check(page);
+  if (!await till(page, 'found', V(n))) return false;
+  await setVis(page, 'hidden');
+  const r = await till(page, 'build', V(n));
+  await page.waitForTimeout(300);
+  return r;
+};
 
 let fails = 0, passed = 0;
 const JOB = new AsyncLocalStorage(); // какая проверка сейчас идёт
@@ -197,12 +252,14 @@ async function solveErr(page, touch, label, right, o) {
   const allErrs = [];
   const watch = (page, label) => {
     page.on('pageerror', (e) => allErrs.push(label + ': ' + e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404|ERR_INTERNET_DISCONNECTED/.test(m.text())) allErrs.push(label + ': ' + m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404|ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_EMPTY_RESPONSE|Service Worker/.test(m.text())) allErrs.push(label + ': ' + m.text()); });
   };
   // заставка держится 10 секунд: в обычных проверках её нет (window.__noSplash), её проверяют отдельно (splash: true)
   async function open(label, w, h, o) {
-    const { splash, mobile, ...rest } = o || {};
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!mobile, isMobile: !!mobile && w < 600, ...rest });
+    const { splash, mobile, sw, ...rest } = o || {};
+    // sw: true — со служебным файлом (обновление, без интернета); остальным проверкам он не нужен
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!mobile, isMobile: !!mobile && w < 600, serviceWorkers: sw ? 'allow' : 'block', ...rest });
+    await ctx.route(SYNC_URL, (r) => r.abort()); // к настоящему серверу проверки не обращаются: по умолчанию «нет связи»
     if (!splash) await ctx.addInitScript(() => { window.__noSplash = true; });
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
@@ -691,7 +748,8 @@ async function solveErr(page, touch, label, right, o) {
     await solveByTaps(p1, false, 'код h3');
     await p1.click('[data-a="prog"]');
     await p1.click('[data-a="save"]');
-    ok(/^Версия \d+ ·/.test(await p1.$eval('#sheet .ver', (e) => e.textContent)), 'версия показана числом');
+    ok((await p1.$eval('#sheet .ver', (e) => e.textContent)).startsWith(`Версия ${VER} ·`), `человек видит «Версия ${VER}»`);
+    ok(!(await p1.textContent('#sheet')).includes('Запасной код') && await p1.isVisible('[data-a="cloudin"]'), 'без облака «Сохранить прогресс» — на прежнем месте, личный код — по желанию');
     const code = await p1.$eval('#sheet .code', (e) => e.value);
     ok(/^SEC1\./.test(code), 'код прогресса показан');
     await p1.screenshot({ path: path.join(WORK, 'code-save.png') });
@@ -714,53 +772,451 @@ async function solveErr(page, touch, label, right, o) {
     await b.ctx.close();
   });
 
-  // ---------- самообновление ----------
-  job('самообновление', async ({ url, put }) => {
-    const { ctx, page } = await open('обновление', 393, 852);
-    await page.goto(url);
-    await page.waitForTimeout(1800);
-    ok(await page.evaluate(() => window.__app.on && window.__app.found === null), 'та же сборка — ничего не происходит');
-    put('2026-01-02·bbbbbbbb');
-    await page.evaluate(() => window.__app.check());
-    await page.waitForFunction(() => window.__app && window.__app.build === '2026-01-02·bbbbbbbb', null, { timeout: 8000 }).catch(() => {});
-    ok(await page.evaluate(() => window.__app.build) === '2026-01-02·bbbbbbbb', 'новая сборка, на главной — обновилось само');
-    ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
-    await openTask(page, 't2', 9);
-    const a = await page.evaluate(() => { const c = window.__app.ui.cons; const g = c.pts.map((p, i) => i).filter((i) => c.pts[i].kind === 'g'); for (const x of g) for (const y of g) if (x < y && c.common(x, y).length) return [x, y]; return null; });
-    await tapPt(page, a[0], false);
-    await tapPt(page, a[1], false);
-    const seed = await page.evaluate(() => window.__app.ui.task.seed);
-    put('2026-01-03·cccccccc');
-    await page.evaluate(() => window.__app.check());
-    await page.waitForTimeout(900);
-    ok(await page.evaluate(() => window.__app.build) === '2026-01-02·bbbbbbbb', 'идёт построение — не перезагрузилось');
-    ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
-    await page.screenshot({ path: path.join(WORK, 'updbar.png') });
-    await page.click('#updbar [data-upd="go"]');
-    await page.waitForFunction(() => window.__app && window.__app.build === '2026-01-03·cccccccc', null, { timeout: 8000 }).catch(() => {});
-    ok(await page.evaluate(() => window.__app.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
-    await stageReady(page);
-    ok(await page.evaluate((s) => window.__app.ui.task.seed === s && window.__app.ui.cons.acts.length === 1, seed), 'после обновления — то же задание и построение');
-    await ctx.close();
+  // ---------- список файлов и номер версии ----------
+  job('файлы и версия', async () => {
+    const repo = (git('ls-files', '-co', '--exclude-standard', '-z') || '').split('\0').filter((f) => f && fs.existsSync(path.join(ROOT, f)) && !NOT_SITE.some((rx) => rx.test(f)));
+    const lost = repo.filter((f) => !FILES.includes(f === 'index.html' ? './' : f)), extra = FILES.filter((f) => f !== './' && !repo.includes(f));
+    ok(lost.length === 0, 'все файлы сайта есть в списке FILES в sw.js' + (lost.length ? ' — нет: ' + lost.join(', ') : ''));
+    ok(extra.length === 0, 'в списке FILES нет лишнего' + (extra.length ? ' — лишние: ' + extra.join(', ') : ''));
+    const mark = (PAGE.match(RX_META) || [])[2];
+    ok(mark && mark === (SW.match(RX_BUILD) || [])[2], `метка в index.html и sw.js одна и та же (${mark})`);
+    // номер версии: целое число, +1 в каждом PR, который меняет приложение
+    ok(/^[1-9]\d*$/.test((PAGE.match(RX_VER) || [])[1] || ''), `номер версии — целое число (${VER})`);
+    const base = git('merge-base', 'origin/main', 'HEAD');
+    if (!base) { console.log('  – версия: сравнить с main не с чем (нет origin/main)'); return; }
+    // до версии 9 номер лежал в скрипте
+    const verOf = (html) => Number(((html || '').match(RX_VER) || (html || '').match(/^const VERSION = (\d+);$/m) || [])[1]) || 0;
+    const bare = (t) => (t || '').replace(RX_META, '$1').replace(RX_BUILD, '$1').replace(/<meta name="app-version"[^>]*>\n?/, '').trimEnd();
+    const names = (git('diff', '--name-only', base) || '').split('\n').concat(repo.filter((f) => git('cat-file', '-e', base + ':' + f) === null));
+    const changed = names.some((f) => (f === 'index.html' || f === 'sw.js'
+      ? bare(git('show', base + ':' + f)) !== bare(fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '')
+      : f && !NOT_SITE.some((rx) => rx.test(f))));
+    const was = verOf(git('show', base + ':index.html')), main = verOf(git('show', 'origin/main:index.html'));
+    if (!changed) ok(VER === was, `приложение не менялось — номер прежний (${was})`);
+    else ok(VER === main + 1, `приложение изменилось — номер на 1 больше, чем в main (${main} → ${main + 1})`);
   });
 
-  // ---------- без интернета (service worker работает только на https или localhost) ----------
-  job('без интернета', async ({ url }) => {
-    const { ctx, page } = await open('офлайн', 393, 852);
-    await page.goto(url.replace('127.0.0.1', 'localhost'));
-    await page.evaluate(() => navigator.serviceWorker.register('sw.js'));
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload();
+  // ---------- старые сохранения: каждый образец из tools/saves.json открывается, ничего не теряется ----------
+  job('старые сохранения', async ({ url }) => {
+    await Promise.all(SAVES.map(async (s) => {
+      const { ctx, page } = await open('старые сохранения', 393, 852, { mobile: true });
+      // ключи — sec:…; поменяли их в приложении — прогресс у людей пропадёт, и проверка это покажет
+      await ctx.addInitScript((d) => { if (!localStorage.length) for (const k in d) localStorage.setItem('sec:' + k, JSON.stringify(d[k])); }, s['данные']);
+      await page.goto(url);
+      for (const sel of s['нажать'] || []) await page.click(sel);
+      const bad = [];
+      for (const [sel, want] of Object.entries(s['видно'])) {
+        const got = await page.evaluate((q) => { const el = document.querySelector(q); return el && el.textContent.trim(); }, sel);
+        if (got !== want) bad.push(`${sel}: «${got}» вместо «${want}»`);
+      }
+      const d = s['данные'];
+      // приложение записывает прогресс заново — ни один счётчик не изменился
+      const r = await page.evaluate(() => { const u = window.__app.ui; progSave(); const g = (k) => JSON.parse(localStorage.getItem('sec:' + k)); return { prog: g('prog'), mix: g('mix'), cur: g('cur'), acts: u.cons && u.cons.acts, theme: g('theme'), auto: u.auto }; });
+      const sort = (o) => JSON.stringify(o, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+      const strip = (p) => { const q = JSON.parse(JSON.stringify(p)); if (q.cloud) { delete q.cloud.err; delete q.cloud.at; } return q; };
+      if (sort(strip(r.prog)) !== sort(strip(d.prog))) bad.push('прогресс изменился: ' + sort(r.prog));
+      if (d.mix && sort(r.mix) !== sort(d.mix)) bad.push('тренировка изменилась');
+      if (d.cur && (r.cur.seed !== d.cur.seed || r.cur.state !== d.cur.state || !eq(r.acts, d.cur.acts))) bad.push('задание или построение не то: ' + sort(r.cur));
+      if (d.theme && r.theme !== d.theme) bad.push('тема не та');
+      if (d.auto === false && r.auto) bad.push('выбор «Подсказки» потерян');
+      ok(bad.length === 0, s['что'] + (bad.length ? ' — ' + bad.join('; ') : ''));
+      await ctx.close();
+    }));
+  });
+
+  // ---------- обновление само по себе: busy и экран подменяем, страницу удлиняем, чтобы было что прокручивать ----------
+  job('обновление в фоне', async (T) => {
+    const { ctx, page: page0 } = await open('обновление', 393, 852, { sw: true });
+    await ctx.addInitScript(() => {
+      window.__busy = false; window.__screen = { tab: 'первая' }; window.__restored = null;
+      const fix = (k, v) => Object.defineProperty(window, k, { get: () => v, set() {} });
+      fix('appBusy', () => window.__busy);
+      fix('appScreen', { save: () => window.__screen, restore: (s) => { window.__restored = s; } });
+      new MutationObserver((_, o) => {
+        if (!document.body) return;
+        window.__early = window.appUpdated; // каким был признак, пока на экране ещё ничего нет
+        document.body.style.minHeight = '4000px'; o.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page0.close();
+    const go = async (addr) => { const page = await ctx.newPage(); watch(page, 'обновление'); await page.goto(T.origin + addr); await controlled(page); return page; };
+    const updated = async (page, v) => eq(await page.evaluate(() => [window.__early, window.appUpdated]), [v, v]); // и до первого экрана, и потом
+    const saved = (page) => page.evaluate(() => Object.keys(localStorage).sort());
+
+    T.put('/one/', 1);
+    let page = await go('/one/?class=7#part');
+    ok(eq([await page.evaluate(() => window.__upd.on), await found(page), await caches_(page)], [true, '', ['app:/one/:' + V(1)]]), 'первый запуск — копия на устройстве, имя из адреса приложения');
+    ok(await updated(page, false), 'обычный запуск — appUpdated: false');
+    await vis(page, 'hidden'); await vis(page, 'visible');
+    ok(await same(page), 'та же версия — свернули и вернулись, ничего не происходит');
+    await page.evaluate(() => { window.scrollTo(0, 777); window.__screen = { tab: 'третья' }; });
+    await page.waitForTimeout(300);
+    const keys = await saved(page), before = await page.screenshot();
+    T.put('/one/', 2);
+    await check(page);
+    ok(await till(page, 'found', V(2)), 'новая версия скачалась');
     await page.waitForTimeout(500);
-    await ctx.setOffline(true);
+    ok(await same(page) && await build(page) === V(1) && before.equals(await page.screenshot()), 'на экране ничего не изменилось, перезагрузки нет');
+    await vis(page, 'hidden');
+    ok(await till(page, 'build', V(2)), 'свернули — включилась новая версия');
+    ok(await page.evaluate(() => Math.round(window.scrollY)) === 777, 'прокрутка на месте');
+    ok(eq(await page.evaluate(() => window.__restored), { tab: 'третья' }), 'свой экран вернулся (appScreen)');
+    ok(await updated(page, true), 'appUpdated: true, и готов до первого экрана');
+    const kept = await saved(page);
+    ok(keys.every((k) => kept.includes(k)), 'сохранения на месте');
+    ok(page.url() === T.origin + '/one/?class=7#part', 'адрес прежний, без служебной метки');
+    ok(eq(await caches_(page), ['app:/one/:' + V(2)]), 'прежняя копия удалена');
     await page.reload();
-    ok(await page.isVisible('.tiles'), 'без интернета приложение открывается');
-    await page.click('[data-a="sec"][data-id="tet"]');
-    await page.click('[data-id="t1"]');
-    ok(await page.isVisible('.task .cond'), 'без интернета задания составляются');
+    ok(await updated(page, false), 'страницу перезагрузили — appUpdated снова false');
+
+    await page.evaluate(() => {
+      window.__same = true;
+      const t = document.createElement('textarea'); t.id = '__field'; document.body.prepend(t); t.focus();
+    });
+    T.put('/one/', 3);
+    await check(page); await till(page, 'found', V(3));
+    await vis(page, 'hidden');
+    ok(await same(page), 'курсор в поле ввода — не обновляется, даже если свернули');
+    await vis(page, 'visible');
+    await page.evaluate(() => { document.activeElement.blur(); window.__busy = true; });
+    await vis(page, 'hidden');
+    ok(await same(page), 'appBusy вернула true — не обновляется');
+    await vis(page, 'visible');
+    await page.evaluate(() => { window.__busy = false; });
+    await page.waitForTimeout(300);
+    ok(await same(page), 'освободился, но приложение на экране — не перезагружается');
+    await vis(page, 'hidden');
+    ok(await till(page, 'build', V(3)), 'свернули свободным — обновилось');
+
+    T.put('/one/', 4);
+    await check(page); await till(page, 'found', V(4));
+    await page.close(); page = await go('/one/');
+    ok(await till(page, 'build', V(4)), 'закрыли и открыли заново — сразу новая версия');
+    ok(await updated(page, false), 'и это обычный запуск — appUpdated: false');
+
+    // только целиком и одной версии
+    T.putSw('/one/', 5); // sw.js уже новый, а страницу сервер отдаёт прежнюю
+    await check(page); await page.waitForTimeout(1000);
+    ok(eq([await found(page), await caches_(page)], ['', ['app:/one/:' + V(4)]]), 'метки не совпали — работает прежняя версия');
+    T.put('/one/', 5, ['img/проба 1.txt']); // файл из списка не скачивается
+    await check(page); await page.waitForTimeout(1000);
+    ok(eq([await found(page), await caches_(page)], ['', ['app:/one/:' + V(4)]]), 'один файл не скачался — работает прежняя версия');
+    T.files.set('/one/img/проба 1.txt', 'картинка');
+    await check(page);
+    ok(await till(page, 'found', V(5)), 'всё на месте — новая версия принята');
+    await vis(page, 'hidden');
+    ok(await till(page, 'build', V(5)), 'и включилась');
+
+    // два приложения на одном адресе
+    T.put('/one-2/', 1); // похожее имя
+    const two = await go('/one-2/'), root = await go('/');
+    await page.evaluate(() => Promise.all([caches.open('чужая копия'), caches.open('frc-v1')]));
+    T.put('/one/', 6);
+    await check(page); await till(page, 'found', V(6)); await vis(page, 'hidden');
+    ok(await till(page, 'build', V(6)), 'первое обновилось');
+    ok(eq(await caches_(page), ['app:/:' + V(1), 'app:/one-2/:' + V(1), 'app:/one/:' + V(6), 'frc-v1', 'чужая копия'].sort()), 'чужие копии целы');
+    T.put('/', 2);
+    await check(root); await till(root, 'found', V(2)); await vis(root, 'hidden'); await till(root, 'build', V(2));
+    ok(eq(await caches_(page), ['app:/:' + V(2), 'app:/one-2/:' + V(1), 'app:/one/:' + V(6), 'frc-v1', 'чужая копия'].sort()), 'приложение в корне тоже чужого не трогает');
+    ok(await same(two) && await build(two) === V(1), 'второе не заметило');
+
+    // без интернета
+    for (const p of [page, two, root]) await p.close();
+    T.down = true; await ctx.setOffline(true);
+    for (const [addr, n] of [['/one/', 6], ['/one/index.html', 6], ['/one-2/?class=7', 1], ['/', 2]]) {
+      const p = await ctx.newPage();
+      watch(p, 'без интернета');
+      const opened = await p.goto(T.origin + addr).then(() => true, () => false);
+      ok(opened && await till(p, 'build', V(n)), `без интернета: ${addr} открывается`);
+      if (addr === '/' && opened) {
+        await p.click('[data-a="sec"][data-id="tet"]');
+        await p.click('[data-id="t1"]');
+        ok(await p.isVisible('.task .cond'), 'без интернета задания составляются');
+        ok(await p.evaluate(() => fetch('icon-512.png').then((r) => r.ok, () => false)), 'значки — тоже с устройства');
+      }
+      if (opened) await check(p);
+      await p.close();
+    }
     await ctx.close();
   });
 
+  // ---------- обновление в самом приложении: каждый экран возвращается, заставки нет ----------
+  const ownScreen = (name, splash, run) => job('обновление: ' + name, async (T) => {
+    const { ctx, page } = await open('обновление: ' + name, 393, 852, { sw: true, splash, mobile: true });
+    await page.addInitScript(() => { // мелькала ли заставка
+      window.__splashSeen = false;
+      const look = () => { const el = document.getElementById('splash'); if (el && getComputedStyle(el).display !== 'none') window.__splashSeen = true; if (performance.now() < 3000) requestAnimationFrame(look); };
+      look();
+    });
+    // всё, что видит ученик: надписи, рисунок (точки, отрезки, поворот, увеличение), окно
+    const look = () => page.evaluate(() => {
+      const h = (s) => { const e = document.querySelector(s); return e ? e.innerHTML : null; }, st = window.__app.stage, r = (x) => Math.round(x * 10) / 10;
+      if (st) st.draw();
+      const text = window.__app.ui.view === 'task' || window.__app.ui.view === 'lesson' ? [h('#app header'), h('.cond'), h('#pnl'), h('#lsteps')] : [h('#app')];
+      return { text, sheet: document.getElementById('sheet').hidden ? null : h('#sheet'), y: Math.round(window.scrollY),
+        st: st && { free: st.free, hits: st.hits.map((x) => [x.id, r(x.s[0]), r(x.s[1])]), cls: [...st.svg.querySelectorAll('line, path, circle, polygon')].map((e) => e.getAttribute('class')).join() } };
+    });
+    let n = 1;
+    const release = () => { T.put('/', ++n); return V(n); };
+    const next = async (what, more) => { // экран до и после обновления одинаковый
+      const before = await look();
+      ok(await update(T, page, '/', ++n), `${what}: обновилось`);
+      const after = await look();
+      for (const k of Object.keys(before)) ok(eq(before[k], after[k]), `${what}: ${{ text: 'экран тот же', sheet: 'окно то же', y: 'прокрутка та же', st: 'рисунок тот же' }[k]}${eq(before[k], after[k]) ? '' : `\n     ${JSON.stringify(before[k]).slice(0, 600)}\n     ${JSON.stringify(after[k]).slice(0, 600)}`}`);
+      ok(await page.evaluate(() => !window.__splashSeen && window.__app.splashGone() && !document.getElementById('splash')), `${what}: без заставки`);
+      ok(await page.evaluate(() => !document.getElementById('toast').classList.contains('on') && !document.getElementById('updbar')), `${what}: без сообщений`);
+      if (more) await more();
+      await page.evaluate(() => { window.__same = true; });
+    };
+    await page.goto(T.url);
+    await controlled(page);
+    await run(page, next, release);
+    await ctx.close();
+  });
+  ownScreen('свой экран, построение', true, async (page, next, release) => {
+    const v = release();
+    await check(page); await till(page, 'found', v); await vis(page, 'hidden');
+    ok(await same(page) && await page.evaluate(() => window.__app.busy()), 'идёт заставка — не обновляется');
+    await vis(page, 'visible');
+    await page.waitForFunction(() => document.getElementById('splash').classList.contains('cantap'), null, { timeout: 9000 });
+    await page.touchscreen.tap(196, 426);
+    await page.waitForFunction(() => window.__app.splashGone() && !document.getElementById('splash'));
+    await setVis(page, 'hidden');
+    ok(await till(page, 'build', v), 'заставка кончилась, свернули — обновилось');
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await next('главная');
+    await page.click('[data-a="sec"][data-id="box"]');
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await next('раздел');
+    // построение: прямая проведена, выбрана точка, рисунок повёрнут и увеличен
+    await openTask(page, 'b3', 31);
+    const m0 = await page.evaluate(() => { const c = window.__app.ui.cons, g = c.pts.map((p, i) => i).filter((i) => c.pts[i].kind === 'g'); for (const x of g) for (const y of g) if (x < y && c.common(x, y).length) return [x, y]; return null; });
+    await tapPt(page, m0[0], true); await tapPt(page, m0[1], true);
+    await page.waitForTimeout(1200);
+    await next('построение с сообщением', async () => ok(await page.evaluate(() => window.__app.ui.cons.acts.length) === 1, 'прямая на месте'));
+    await tapPt(page, m0[0], true);
+    await page.click('.b3d'); await page.waitForTimeout(600);
+    await page.click('.bzoom [data-z="1"]'); await page.waitForTimeout(4000); // подсказка про поворот погасла
+    await next('выбрана точка, 3D, увеличено');
+    await page.click('.b3d'); await page.waitForTimeout(600);
+    await page.evaluate(() => { window.__app.ui.sel = []; });
+    ok(await solveByTaps(page, true, 'после обновлений'), 'начатое задание решается дальше');
+    await page.waitForTimeout(1200);
+    const pr = await page.evaluate(() => JSON.stringify(window.__app.prog().t));
+    await next('ответ дан', async () => ok(await page.evaluate(() => JSON.stringify(window.__app.prog().t)) === pr, 'ответ не засчитан дважды'));
+    await page.click('[data-a="showsol"]'); await page.click('[data-a="snext"]'); await page.waitForTimeout(1200);
+    await next('решение, шаг 2');
+  });
+  ownScreen('свой экран, остальное', false, async (page, next, release) => {
+    await openTask(page, 'b11', 7);
+    await page.evaluate(() => { window.__app.ui.esel = 1; refresh(); });
+    await next('«Найдите ошибку», сторона выбрана');
+    await page.evaluate(() => { window.__app.ui.lesson = 'trace'; window.__app.show('lesson'); });
+    for (let i = 0; i < 2; i++) await page.click('[data-a="snext"]');
+    await page.waitForTimeout(1200);
+    await next('урок, шаг 2');
+    await page.evaluate(() => window.__app.show('mix'));
+    await page.click('[data-opt="lv"][data-v="3"]');
+    await next('настройка тренировки');
+    await page.click('[data-a="mixstart"]'); await stageReady(page);
+    await next('задание тренировки');
+    await page.click('[data-a="sol"]'); await page.click('[data-a="sol"]'); await page.waitForTimeout(300);
+    await page.click('[data-a="next"]'); await stageReady(page);
+    await next('середина тренировки');
+    await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('sec:mix')); m.items.forEach((x, i) => { x.r = ['ok', 'hint', 'bad'][i % 3]; }); m.k = m.items.length; localStorage.setItem('sec:mix', JSON.stringify(m)); window.__app.ui.mix = false; window.__app.show('mix'); });
+    await next('итог тренировки');
+    // окно
+    await page.click('[data-a="prog"]');
+    await page.click('[data-a="upd"]');
+    await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'));
+    ok(await page.textContent('#toast') === 'Это последняя версия', '«проверить обновление»: последняя версия');
+    await page.waitForFunction(() => !document.getElementById('toast').classList.contains('on'), null, { timeout: 6000 });
+    await next('окно «Прогресс»');
+    for (const [a, field, v] of [['load', '#codein', 'SEC1.начал'], ['cloudin', '#incloud', 'ABCD']]) {
+      await page.click(`[data-a="${a}"]`);
+      await page.fill(field, v);
+      await page.evaluate(() => document.activeElement.blur());
+      const to = release();
+      await check(page); await till(page, 'found', to); await vis(page, 'hidden');
+      ok(await same(page) && await page.inputValue(field) === v, `открыто поле ${field} — не обновляется, введённое на месте`);
+      await vis(page, 'visible');
+      await page.click('[data-a="close"]');
+      await setVis(page, 'hidden'); ok(await till(page, 'build', to), 'окно закрыли, свернули — обновилось');
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { window.__same = true; });
+      await page.click('[data-a="prog"]');
+    }
+    await page.click('[data-a="close"]');
+    // экран, которого новая версия не знает
+    const r = await page.evaluate(() => {
+      const out = [], v = window.__app.ui.view;
+      for (const s of [null, 5, {}, { view: 'нет' }, { view: v, sheet: 'нет', st: {} }, { view: v, sheet: 'code' }, { view: 'task', seed: 1 }, { view: 'lesson', step: 99 }]) { try { window.appScreen.restore(s); out.push(window.__app.ui.view + window.__app.ui.sheet); } catch (e) { out.push(String(e)); } }
+      window.__app.ui.type = 'b3'; window.__app.show('task', { seed: 31 });
+      const seed = window.__app.ui.task.seed;
+      for (const s of [{ view: 'task', seed, sel: [999], msg: 5, hl: 99, st: { yaw: 'x' } }, { view: 'task', seed, sel: 'x', st: { on: 1, yaw: 0, pitch: 0, zm: 99, pan: [1] } }]) { try { window.appScreen.restore(s); out.push(window.__app.ui.sel.length ? 'точка' : 'mixnull'); } catch (e) { out.push(String(e)); } }
+      return out;
+    });
+    ok(r.every((x) => x === 'mixnull'), 'незнакомый экран пропускается ' + r.join(', '));
+  });
+
+  // ---------- у учеников стоит версия 8 с прежним самообновлением: она переходит на новую и ничего не теряет ----------
+  job('обновление с версии 8', async (T) => {
+    const oldPage = git('show', V8 + ':index.html'), oldSw = git('show', V8 + ':sw.js');
+    if (!ok(oldPage && oldSw, `в истории есть коммит с версией 8 (${V8}); если нет — git fetch --unshallow`)) return;
+    T.files.set('/', oldPage); T.files.set('/sw.js', oldSw);
+    const d = SAVES[1]['данные'];
+    const { ctx, page: p0 } = await open('обновление с версии 8', 393, 852, { sw: true, mobile: true });
+    await ctx.addInitScript((x) => { if (!localStorage.getItem('sec:prog')) for (const k in x) localStorage.setItem('sec:' + k, JSON.stringify(x[k])); }, d);
+    let page = p0;
+    await page.goto(T.url);
+    await page.evaluate(() => navigator.serviceWorker.register('sw.js')); // версия 8 включала его сама только на https
+    await controlled(page);
+    await page.waitForFunction(() => caches.has('sec-v1'));
+    await page.reload(); await stageReady(page);
+    ok(await page.evaluate(() => window.__app.VERSION) === 8, 'сначала — версия 8');
+    T.put('/', 2);
+    await page.evaluate(() => window.__app.check()).catch(() => {});
+    await page.waitForSelector('#updbar'); // идёт построение: версия 8 спрашивает
+    await page.click('#updbar [data-upd="go"]');
+    ok(await till(page, 'build', V(2)), 'версия 8 перешла на новую по своей кнопке «Обновить»');
+    await controlled(page);
+    for (let i = 0; i < 40 && (await caches_(page)).includes('sec-v1'); i++) await page.waitForTimeout(500); // браузер даёт прежнему sw.js доработать
+    ok(eq(await caches_(page), ['app:/:' + V(2)]), 'копия версии 8 убрана, новая на месте: ' + (await caches_(page)).join(', '));
+    ok(!/[?&]v=/.test(page.url()), 'адрес чистый');
+    await stageReady(page);
+    const same8 = () => page.evaluate((x) => { const p = window.__app.prog(), u = window.__app.ui; return JSON.stringify(p.t) === JSON.stringify(x.prog.t) && JSON.stringify(p.l) === JSON.stringify(x.prog.l) && u.task.seed === x.cur.seed && JSON.stringify(u.cons.acts) === JSON.stringify(x.cur.acts) && u.auto === false; }, d);
+    ok(await same8(), 'прогресс, задание, построение и выбор «Подсказки» на месте');
+    ok(await update(T, page, '/', 3) && await same8(), 'дальше обновляется уже в фоне, всё на месте');
+    await page.close();
+    T.down = true; await ctx.setOffline(true);
+    page = await ctx.newPage(); watch(page, 'версия 8, без интернета');
+    await page.goto(T.url);
+    ok(await build(page) === V(3) && await same8(), 'без интернета открывается, всё на месте');
+    await ctx.close();
+  });
+
+  // ---------- облако: два устройства одного ученика ----------
+  job('облако', async ({ url }) => {
+    const [CODE, CODE2, WRONG] = CODES, sync = SYNC ? null : fakeSync([CODE, CODE2]);
+    let net = true, hang = false;
+    const sent = [];
+    const device = async (label, w, h, o) => {
+      const { ctx, page } = await open(label, w, h, o);
+      await ctx.unroute(SYNC_URL);
+      await ctx.route(SYNC_URL, async (route) => {
+        if (!net) { await route.abort(); return; }
+        if (hang) { hang = false; return; } // запрос завис: ответа не будет
+        const text = route.request().postData(); sent.push(text);
+        let r;
+        if (SYNC) { const x = await fetch(SYNC, { method: 'POST', body: text, headers: { Origin: 'https://example.test', 'Content-Type': 'text/plain' } }); r = { status: x.status, json: await x.json() }; } else r = sync.handle(text);
+        await route.fulfill({ status: r.status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(r.json) }).catch(() => {}); // страница могла закрыться
+      });
+      await page.goto(url);
+      return page;
+    };
+    const home = (page) => page.evaluate(() => { window.__app.ui.mix = false; window.__app.show('home'); });
+    const solve = async (page, type, k) => { // без подсказки, нажатиями
+      await page.evaluate(() => { window.__app.ui.auto = false; });
+      for (let i = 0; i < k; i++) { await openTask(page, type, 11 + i); await solveByTaps(page, false, `облако ${type}`); }
+      await home(page);
+    };
+    const n = (page) => page.evaluate(() => Object.values(window.__app.prog().t).reduce((a, r) => a + r.n, 0));
+    const connect = async (page, code) => {
+      if (!await page.isVisible('#sheet')) await page.click('[data-a="prog"]');
+      if (!await page.isVisible('#incloud')) await page.click('[data-a="cloudin"]');
+      await page.fill('#incloud', code); await page.press('#incloud', 'Enter');
+      await page.waitForFunction(() => !window.__app.ui.linking, null, { timeout: 25000 });
+    };
+    const err = (page) => page.textContent('#cloud .msg.err', { timeout: 1000 }).catch(() => '');
+    const close = (page) => page.click('[data-a="close"]');
+    const saved = (page) => page.waitForFunction(() => { const c = window.__app.prog().cloud; return c && !c.dirty && !c.err; }, null, { timeout: 15000 }).then(() => true, () => false);
+    const [a, b] = await Promise.all([device('облако 1', 393, 852, { mobile: true }), device('облако 2', 834, 1194, { colorScheme: 'dark' })]);
+    const shot = async (page, name) => {
+      await page.evaluate(() => document.getElementById('cloud').scrollIntoView({ block: 'center' }));
+      await layoutOk(page, 'облако ' + name, page.viewportSize().width);
+      await page.screenshot({ path: path.join(WORK, `cloud-${name}.png`) });
+    };
+    await solve(a, 't1', 2); await a.evaluate(() => lessonDone('trace'));
+    await setVis(a, 'hidden'); await setVis(a, 'visible');
+    ok(sent.length === 0, 'без личного кода на сервер ничего не уходит');
+    await a.click('[data-a="prog"]'); await shot(a, 'нет');
+    ok(!await a.$('#spare') && await a.evaluate(() => document.querySelector('[data-a="save"]').getBoundingClientRect().top < document.getElementById('cloud').getBoundingClientRect().top), 'не подключён — «Сохранить» и «Загрузить» на прежнем месте');
+    await connect(a, 'ABC'); ok(/8 букв и цифр/.test(await err(a)), 'короткий код — понятная ошибка');
+    ok(await a.evaluate(() => window.__app.busy()), 'открыто поле кода — обновление ждёт');
+    await connect(a, WRONG); ok(/Такого личного кода нет/.test(await err(a)), 'неизвестный код — понятная ошибка');
+    ok(await a.inputValue('#incloud') === WRONG, 'введённое на месте'); await shot(a, 'ошибка');
+    net = false; await connect(a, CODE); ok(/Нет связи/.test(await err(a)) && await a.evaluate(() => !window.__app.prog().cloud), 'нет связи — код не сохранён'); net = true;
+    hang = true;
+    await connect(a, ' ' + CODE.toLowerCase().replace(/(.{4})/, '$1-') + ' ');
+    ok(await a.evaluate((c) => window.__app.prog().cloud && window.__app.prog().cloud.code === c, CODE) && await n(a) === 2, 'код принят со второй попытки (первый запрос завис), прогресс на месте');
+    await shot(a, 'подключено');
+    const low = () => a.evaluate(() => { const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top : NaN; }; return document.querySelector('#spare h3').textContent === 'Запасной код' && y('#spare') > y('#cloud') && y('#spare') > y('[data-theme-set]') && y('#spare') < y('.ver') && !!document.querySelector('#spare [data-a="save"], #spare .code') && document.querySelectorAll('[data-a="save"]').length < 2; });
+    ok(await low(), 'подключён — «Сохранить» и «Загрузить» внизу, под «Запасной код»');
+    await a.click('[data-a="cloudcode"]'); await shot(a, 'код');
+    ok((await a.textContent('#mycode')).replace('-', '') === CODE, 'код можно посмотреть');
+    await a.click('[data-a="save"]'); await a.waitForTimeout(100);
+    ok(await low() && await a.evaluate(() => { const r = document.querySelector('#spare .code').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }), 'запасной код открывается там же, внизу, и виден');
+    await layoutOk(a, 'облако запасной код', 393); await a.screenshot({ path: path.join(WORK, 'cloud-запасной.png') });
+    const spare = await a.inputValue('#spare .code'); ok(/^SEC1\./.test(spare) && !Buffer.from(spare.split('.')[1], 'base64url').toString().includes(CODE), 'в нём нет личного кода');
+    await close(a);
+
+    await solve(b, 't2', 1); await connect(b, CODE); await shot(b, 'ipad'); await close(b);
+    ok(await b.evaluate(() => window.__app.prog().t.t1.n === 2 && window.__app.prog().l.trace === 1), 'на втором устройстве видны задания и урок с первого');
+    await solve(b, 't1', 1);
+    ok(await b.evaluate(() => window.__app.prog().t.t1.m === 1), 'серия продолжилась: 2 + 1 = тип освоен');
+    await setVis(b, 'hidden'); ok(await saved(b), 'свернули — прогресс отправлен'); await setVis(b, 'visible');
+    await setVis(a, 'hidden'); await setVis(a, 'visible');
+    await a.waitForFunction(() => /освоено 1 из/.test(document.querySelector('.tile[data-id="tet"]').textContent), null, { timeout: 8000 }).catch(() => {});
+    ok(/освоено 1 из/.test(await a.textContent('.tile[data-id="tet"]')), 'вернулись на первое — главная показывает освоенный тип');
+    // без связи
+    net = false;
+    await solve(a, 't3', 2); const was = await n(a);
+    await a.click('[data-a="prog"]'); await a.click('[data-a="cloudnow"]');
+    await a.waitForFunction(() => !!window.__app.prog().cloud.err, null, { timeout: 25000 });
+    ok(await n(a) === was && /отправится сам/.test(await err(a)), 'без связи прогресс на устройстве, об этом сказано'); await shot(a, 'без-связи');
+    await a.reload(); ok(await n(a) === was, 'перезагрузка без связи — прогресс на месте');
+    net = true; await a.evaluate(() => window.dispatchEvent(new Event('online')));
+    ok(await saved(a), 'связь появилась — отправилось само');
+    await b.click('[data-a="prog"]'); await b.click('[data-a="cloudnow"]');
+    await b.waitForFunction((k) => Object.values(window.__app.prog().t).reduce((s, r) => s + r.n, 0) === k, was, { timeout: 8000 }).catch(() => {});
+    ok(await n(b) === was, `итог на устройствах один: ${was} (${await n(b)})`);
+    // задание под пальцами не меняется, когда приходит ответ
+    await openTask(a, 't4', 11);
+    const pic = () => a.evaluate(() => document.getElementById('app').innerHTML), q = await pic();
+    const k0 = sent.length; await a.evaluate(() => window.dispatchEvent(new Event('online'))); await a.waitForTimeout(700);
+    ok(sent.length > k0 && await pic() === q, 'ответ сервера не трогает открытое задание'); await home(a);
+    // запасной код в подключённое приложение
+    await a.click('[data-a="prog"]'); await a.click('[data-a="save"]'); const code = await a.inputValue('#spare .code'); await close(a);
+    await b.click('[data-a="load"]'); await b.fill('#codein', code); await b.click('[data-a="parse"]');
+    ok(/Ничего нового/.test(await b.textContent('#spare')), 'код с тем же прогрессом — ничего нового');
+    await b.fill('#codein', await b.evaluate(() => progCode({ t: { t1: { n: 3, ok: 3, st: 3, m: 1, ts: Date.now() }, q1: { n: 2, ok: 2, st: 2, m: 0, ts: Date.now() } }, l: {} }))); await b.click('[data-a="parse"]'); await b.click('[data-a="merge"]');
+    ok(await saved(b) && await n(b) === was + 2, `загрузили код при подключённом облаке — прибавилось только новое (${await n(b)})`); await close(b);
+    await setVis(a, 'hidden'); await setVis(a, 'visible'); await a.waitForTimeout(700);
+    ok(await n(a) === was + 2, 'и дошло до первого устройства');
+    // отключение — двойным нажатием
+    await a.click('[data-a="prog"]'); await a.click('[data-a="cloudoff"]');
+    ok(await a.evaluate(() => !!window.__app.prog().cloud), 'одно нажатие на «Отключить» — только вопрос'); await a.click('[data-a="cloudoff"]');
+    ok(await a.evaluate(() => !window.__app.prog().cloud) && await n(a) === was + 2 && !await a.$('#spare'), 'отключили — прогресс остался, окно прежнее'); await close(a);
+    const k = sent.length; await solve(a, 't5', 1); await setVis(a, 'hidden'); await a.waitForTimeout(300); await setVis(a, 'visible');
+    ok(sent.length === k, 'после отключения ничего не уходит');
+    await connect(a, CODE); ok(await n(a) === was + 3, `подключили снова — не удвоилось (${await n(a)})`);
+    await connect(a, CODE2).catch(() => {}); ok(await a.evaluate((c) => window.__app.prog().cloud.code === c, CODE2) && await n(a) === was + 3, 'другой код — прогресс этого устройства остаётся');
+    await a.context().close(); await b.context().close();
+  });
+  for (const [w, h] of [[360, 640], [852, 393]]) {
+    job(`облако вид ${w}×${h}`, async ({ url }) => {
+      const { ctx, page } = await open('облако вид', w, h, { mobile: true });
+      await ctx.addInitScript((d) => localStorage.setItem('sec:prog', JSON.stringify(d)), SAVES[SAVES.length - 1]['данные'].prog);
+      await page.goto(url);
+      await page.click('[data-a="prog"]'); await page.waitForTimeout(300);
+      for (const s of ['cloudcode', 'cloudin', 'load']) {
+        await page.click(`[data-a="${s}"]`); await page.waitForTimeout(100);
+        await layoutOk(page, `облако ${w}×${h} ${s}`, w);
+        await page.screenshot({ path: path.join(WORK, `cloud-${w}-${s}.png`) });
+      }
+      await ctx.close();
+    });
+  }
   // ---------- заставка: каждая сцена помещается, стоит по центру, подписи читаются ----------
   const spFit = async (page, L, w, h) => {
     const r = await page.evaluate(() => {
@@ -941,7 +1397,7 @@ async function solveErr(page, touch, label, right, o) {
 
   ok(allErrs.length === 0, 'без ошибок JS ' + [...new Set(allErrs)].slice(0, 5).join('; '));
   await browser.close();
-  servers.forEach((s) => s.close());
+  servers.forEach((s) => { s.closeAllConnections(); s.close(); });
   console.log((fails ? `\nНе прошло: ${fails} (прошло ${passed})` : `\nВсё прошло (${passed} проверок)`) + `, ${Math.round((Date.now() - t0) / 1000)} с. Скриншоты — в .work/check/`);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

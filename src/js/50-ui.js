@@ -9,6 +9,8 @@ const UI = {
   esel: null, res: null, fresh: null,
   // mix — задание открыто из смешанной тренировки
   mix: false,
+  // окно: form — что введено в поле личного кода; linking — код проверяется; sharing — открыто «Поделиться»
+  form: { text: '', err: '' }, linking: false, sharing: false,
 };
 let stage = null;
 const minis = [];
@@ -652,9 +654,11 @@ function closeSheet() {
   document.body.classList.remove('noscroll');
   if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 }
-let pendingMerge = null;
+let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
 function renderSheet(extra) {
-  const sh = $('#sheet');
+  const sh = $('#sheet'), c = prog().cloud;
+  const typed = $('#incloud');
+  if (typed) UI.form.text = typed.value;
   const th = store.get('theme', 'auto');
   let h = `<div class="shead"><h2>Прогресс</h2><button type="button" class="ib x" data-a="close" aria-label="Закрыть">✕</button></div><div class="sbody">`;
   SECTIONS.forEach((s) => {
@@ -664,23 +668,87 @@ function renderSheet(extra) {
     h += `<div class="pline"><span>${s.title}</span><span>освоено\u00a0${st.m}\u00a0из\u00a0${st.n} · решено\u00a0${ok}</span></div>`;
   });
   h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
+  // запасной код: пока облако не подключено — на прежнем месте, у подключённых — внизу
+  let s = '';
   if (UI.sheet === 'save') {
     const code = progCode();
-    h += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
+    s += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
       + `<textarea class="code" readonly rows="4" aria-label="Код прогресса">${esc(code)}</textarea>`
       + `<div class="acts"><button type="button" class="btn" data-a="copy">Скопировать</button>${navigator.share ? '<button type="button" class="btn sec" data-a="share">Поделиться</button>' : ''}</div>`;
   } else if (UI.sheet === 'load') {
-    h += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
+    s += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
       + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="Код прогресса"></textarea>`
       + (extra || '')
       + `<div class="acts"><button type="button" class="btn" data-a="parse">Показать, что изменится</button></div>`;
   } else {
-    h += `<div class="acts"><button type="button" class="btn" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
+    s += `<div class="acts"><button type="button" class="btn${c ? ' sec' : ''}" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
   }
+  h += (c ? '' : s) + cloudBox(c);
   const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
   h += `<h3>Тема</h3><div class="seg three" role="group" aria-label="Тема">${tb('auto', 'Как в системе')}${tb('light', 'Светлая')}${tb('dark', 'Тёмная')}</div>`;
+  if (c) h += `<div id="spare"><h3>Запасной код</h3>${UI.sheet === 'save' || UI.sheet === 'load' ? '' : '<p class="small">Нужен, только если облако недоступно: весь прогресс — в одном коде.</p>'}${s}</div>`;
   h += `<p class="ver">Версия ${VERSION} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
+  const y = sh.scrollTop;
   sh.innerHTML = h;
+  sh.scrollTop = y;
+}
+// перейти к другой части окна и показать её
+function goSheet(kind) {
+  UI.sheet = kind;
+  pendingCode = null;
+  renderSheet();
+  const el = kind === 'cloud' || kind === 'code' ? $('#cloud') : kind !== 'main' && $('#spare');
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+// ---------- облако ----------
+function cloudBox(c) {
+  let h = `<div class="cloud" id="cloud"><h3>Облако${c ? ` <span class="pill ${c.err ? 'b' : 'g'}">${c.err ? 'не сохранено' : 'подключено'}</span>` : ''}</h3>`;
+  if (UI.sheet === 'cloud') {
+    const off = UI.linking ? ' disabled' : '';
+    h += '<p class="small">Введите личный код — его даёт репетитор. У каждого ученика свой код.</p>'
+      + `<div class="cin"><input class="code" id="incloud" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="Личный код" value="${esc(UI.form.text)}"${off}>`
+      + `<button type="button" class="btn" data-a="cloudok"${off}>${UI.linking ? 'Проверяю…' : 'Подключить'}</button></div>`
+      + (UI.form.err ? `<p class="msg err">${esc(UI.form.err)}</p>` : '');
+  } else if (c) {
+    h += `<p class="small">${c.at ? `Сохранено ${new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Ещё не сохранено.'}${c.dirty && !c.err ? ' Новое отправится само.' : ''} Чтобы продолжить на другом устройстве, введите там тот же код.</p>`
+      + (c.err ? `<p class="msg err">${esc(cloudErr(c.err))}</p>` : '')
+      + (UI.sheet === 'code' ? `<p class="small">Личный код: <b id="mycode">${showCloudCode(c.code)}</b></p>` : '')
+      + '<button type="button" class="btn wide" data-a="cloudnow">Сохранить сейчас</button>'
+      + `<div class="links">${UI.sheet === 'code' ? '' : '<button type="button" class="lnk" data-a="cloudcode">Показать код</button>'}<button type="button" class="lnk" data-a="cloudin">Другой код</button><button type="button" class="lnk" data-a="cloudoff">Отключить</button></div>`;
+  } else {
+    h += '<p class="small">По желанию. С личным кодом от репетитора прогресс сохраняется сам и складывается со всех ваших устройств.</p>'
+      + '<button type="button" class="btn sec wide" data-a="cloudin">Ввести личный код</button>';
+  }
+  return h + '</div>';
+}
+// в окне ничего не вводят и не копируют: его можно перерисовать, а после обновления — открыть снова
+const sheetIdle = () => UI.sheet === 'main' || UI.sheet === 'code';
+// пришёл ответ облака: обновить то, что на экране, но задание и урок под пальцами не трогать
+cloudShown = (changed) => {
+  if (sheetIdle() && !$('#sheet .armed')) renderSheet();
+  if (changed && !UI.sheet && ['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
+};
+async function cloudConnect() {
+  if (UI.linking) return;
+  const f = UI.form;
+  f.text = $('#incloud').value;
+  f.err = '';
+  UI.linking = true;
+  renderSheet();
+  let err = '';
+  try { err = await cloudLink(f.text); } finally { UI.linking = false; }
+  const here = UI.sheet === 'cloud' && UI.form === f; // окно могли закрыть, пока шёл запрос
+  if (err) { if (here) { f.err = err; renderSheet(); } else toast(err, 5000); return; }
+  if (here) goSheet('main');
+  cloudShown(true);
+  toast('Подключено: прогресс сохраняется в облаке', 3500);
+}
+function cloudNow() {
+  cloudSync('force').then(() => {
+    const c = prog().cloud;
+    if (c) toast(c.err ? cloudErr(c.err) : c.dirty ? 'Отправляю…' : 'Сохранено в облаке', c.err ? 5000 : 2600);
+  });
 }
 
 // ---------- нажатия ----------
@@ -720,16 +788,20 @@ document.addEventListener('click', (e) => {
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'prog') openSheet('main');
   else if (a === 'close') closeSheet();
-  else if (a === 'save') { UI.sheet = 'save'; renderSheet(); }
-  else if (a === 'load') { UI.sheet = 'load'; renderSheet(); }
+  else if (a === 'save' || a === 'load') goSheet(a);
+  else if (a === 'cloudin') { UI.form = { text: '', err: '' }; goSheet('cloud'); $('#incloud').focus(); }
+  else if (a === 'cloudok') cloudConnect();
+  else if (a === 'cloudcode') goSheet('code');
+  else if (a === 'cloudnow') cloudNow();
+  else if (a === 'cloudoff') {
+    if (!b.dataset.armed) toast('Прогресс останется и здесь, и в облаке. Отключить — нажмите ещё раз.', 3500);
+    twoTap(b, 'Точно отключить?', () => { cloudDrop(prog()); progSave(); goSheet('main'); });
+  }
   else if (a === 'copy') copyCode();
-  else if (a === 'share') navigator.share({ text: progCode() }).catch(() => {});
+  else if (a === 'share') { UI.sharing = true; navigator.share({ text: progCode() }).catch(() => {}).then(() => { UI.sharing = false; }); } // пока открыто «Поделиться», обновление ждёт
   else if (a === 'parse') parseCode();
   else if (a === 'merge') doMerge();
-  else if (a === 'upd') {
-    if (!UPD_ON) toast('Проверка работает только на сайте');
-    else { toast('Проверяю…', 1200); updCheck(true).then((f) => { if (!f) toast('Это последняя версия'); }); }
-  }
+  else if (a === 'upd') updManual();
   else if (a === 'undo') {
     if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
     else { UI.cons.undo(); UI.hlLine = -1; }
@@ -768,22 +840,24 @@ function parseCode() {
   const r = progParse(v);
   if (r.err) { renderSheet(`<p class="msg err">${esc(r.err)}</p>`); $('#codein').value = v; return; }
   const d = progDiff(prog(), r);
-  pendingMerge = d.merged;
+  pendingCode = r;
   const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="msg">Ничего нового: этот прогресс уже есть.</p>';
   renderSheet(`<div class="res">${d.lines.length ? '<p><b>Что изменится:</b></p>' : ''}${list}${d.lines.length ? '<button type="button" class="btn wide" data-a="merge">Объединить</button>' : ''}</div>`);
   $('#codein').value = v;
 }
 function doMerge() {
-  if (!pendingMerge) return;
-  store.set('prog-backup', prog());
-  PROG = pendingMerge;
+  if (!pendingCode) return;
+  progBackup();
+  progRaise(prog(), pendingCode); // объединяем с тем, что есть сейчас: пока окно открыто, мог прийти ответ облака
+  cloudPaste(prog(), pendingCode);
   progSave();
-  pendingMerge = null;
+  cloudAuto();
+  pendingCode = null;
   UI.sheet = 'main';
   renderSheet();
   toast('Прогресс загружен');
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); else if (e.key === 'Enter' && e.target.id === 'incloud') { e.preventDefault(); cloudConnect(); } });
 
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
