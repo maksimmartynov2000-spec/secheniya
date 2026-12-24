@@ -613,6 +613,108 @@ async function solveErr(page, touch, label, right, o) {
     ok(depth === 0 && low === 0, `в стилях скобки парные (${depth}, ${low})`);
   });
 
+  // ---------- кнопка «Назад» браузера ----------
+  job('назад браузера', async ({ url }) => {
+    const { ctx, page } = await open('назад', 393, 852, { mobile: true });
+    await page.goto(url + '?site=other'); // «чужая» страница, с которой пришли
+    const first = page.url();
+    await page.goto(url);
+    const at = () => page.evaluate(() => { const u = window.__app.ui; return [u.view, u.view === 'sec' ? u.sec : u.view === 'task' ? u.type : u.view === 'lesson' ? u.lesson : '', u.sheet ? 'окно' : ''].filter(Boolean).join(' '); });
+    const go = async (d) => { await page.evaluate((x) => { history.go(x); }, d); await page.waitForTimeout(250); return at(); };
+    const tap = async (q) => { await page.click(q); await page.waitForTimeout(150); return at(); };
+    const is = (a, b, what) => ok(a === b, `${what}: ${a}` + (a === b ? '' : ` вместо «${b}»`));
+    // раздел → задание с начатым построением → назад, назад, вперёд, вперёд
+    await tap('[data-id="oth"]');
+    await page.locator('.card[data-id="h2"]').scrollIntoViewIfNeeded();
+    const y0 = await page.evaluate(() => Math.round(scrollY));
+    await tap('.card[data-id="h2"]');
+    await page.click('[data-a="step1"]');
+    const work = () => page.evaluate(() => JSON.stringify([window.__app.ui.task.seed, window.__app.ui.cons.acts])), w0 = await work();
+    is(await go(-1), 'sec oth', '«Назад» из задания — раздел');
+    ok(Math.abs(await page.evaluate(() => scrollY) - y0) <= 2 && y0 > 100, 'и на том же месте списка');
+    is(await go(-1), 'home', '«Назад» из раздела — главная');
+    is(await go(1), 'sec oth', '«Вперёд» — раздел');
+    is(await go(1), 'task h2', '«Вперёд» — задание');
+    ok(await work() === w0, 'построение на месте');
+    // кнопка возврата в приложении не оставляет лишних записей: дальше «Назад» — главная
+    is(await tap('.back'), 'sec oth', 'кнопка приложения — раздел');
+    is(await go(-1), 'home', 'потом «Назад» браузера — главная');
+    // окно «Прогресс»
+    await tap('[data-id="tet"]');
+    is(await tap('[data-a="prog"]'), 'sec tet окно', 'окно открыто');
+    is(await go(-1), 'sec tet', '«Назад» закрывает окно');
+    await tap('[data-a="prog"]'); await tap('[data-a="close"]');
+    is(await go(-1), 'home', 'окно закрыли крестиком — «Назад» ведёт дальше, а не «в пустоту»');
+    await tap('[data-id="tet"]');
+    await page.evaluate(() => { const q = (s) => document.querySelector(s).click(); q('[data-a="prog"]'); q('[data-a="close"]'); q('[data-a="prog"]'); q('[data-a="close"]'); q('[data-a="prog"]'); });
+    await page.waitForTimeout(400);
+    is(await at(), 'sec tet окно', 'быстро открывали и закрывали');
+    is(await go(-1), 'sec tet', '«Назад» закрывает'); is(await go(-1), 'home', 'и дальше — главная');
+    // решение поверх «Верно!»; «Ещё задание» не копит записи
+    await tap('[data-id="tet"]'); await tap('.card[data-id="t1"]');
+    for (let i = 0; i < 2; i++) { await solveByTaps(page, true, 'назад t1'); if (!i) await tap('[data-a="next"]'); }
+    await tap('[data-a="showsol"]');
+    ok(await uiState(page) === 'sol', 'решение открыто');
+    is(await go(-1), 'task t1', '«Назад» из решения — то же задание');
+    ok(await uiState(page) === 'done' && await page.isVisible('.res.ok'), 'решение закрылось, «Верно!» на месте');
+    ok(await page.evaluate(() => { const r = window.__app.prog().t.t1; return r.ok === 2 && r.n === 2; }), 'прогресс не изменился');
+    is(await go(-1), 'sec tet', 'ещё раз — раздел'); is(await go(-1), 'home', 'ещё раз — главная');
+    // решение вместо ответа: возвращаться под него некуда — раздел, серия не «чинится»
+    await tap('[data-id="tet"]'); await tap('.card[data-id="t2"]'); await page.click('[data-a="sol"]'); await page.click('[data-a="sol"]'); await page.waitForTimeout(150);
+    is(await go(-1), 'sec tet', '«Назад» из решения вместо ответа — раздел'); await go(-1);
+    // учебник → урок → тренировка: прошлый экран — урок
+    await tap('[data-a="learn"]'); await tap('.card[data-id="trace"]'); await tap('[data-a="practice"]');
+    is(await go(-1), 'lesson trace', 'из «Потренироваться» — урок'); is(await go(-1), 'learn', 'из урока — учебник'); is(await go(-1), 'home', 'из учебника — главная');
+    // «Продолжить» с главной
+    await tap('[data-a="cont"]');
+    is(await go(-1), 'home', 'из «Продолжить» — главная');
+    await tap('[data-a="cont"]'); await tap('.back');
+    ok(/^sec/.test(await at()), 'кнопка приложения — раздел');
+    is(await go(-1), 'home', 'и «Назад» — главная');
+    // тренировка
+    await tap('[data-a="mix"]'); await tap('[data-a="mixstart"]');
+    is(await go(-1), 'mix', 'из задания тренировки — тренировка');
+    ok(/^task/.test(await go(1)) && await page.evaluate(() => window.__app.ui.mix), '«Вперёд» — то же задание тренировки'); await go(-2);
+    is(await at(), 'home', 'через два экрана сразу — главная');
+    // перезагрузка страницы на задании: путь назад сохраняется
+    await tap('[data-id="box"]'); await tap('.card[data-id="b2"]');
+    await page.reload(); await stageReady(page);
+    is(await go(-1), 'sec box', 'после перезагрузки «Назад» — раздел'); is(await go(-1), 'home', 'и главная');
+    // с главной — из приложения, ловушек нет
+    await page.goBack(); await page.waitForLoadState();
+    ok(page.url() === first, `с главной «Назад» уводит из приложения (${page.url()})`);
+    await ctx.close();
+    // со значка на iPhone и iPad история не трогается
+    const s = await open('со значка', 393, 852, { mobile: true });
+    await s.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    await s.page.goto(url);
+    const n = await s.page.evaluate(() => history.length);
+    await s.page.click('[data-id="oth"]'); await s.page.click('.card'); await s.page.click('[data-a="prog"]'); await s.page.click('[data-a="close"]'); await s.page.click('.back');
+    ok(await s.page.evaluate(() => history.length) === n && await s.page.evaluate(() => history.state) === null, 'со значка на iPhone и iPad — как раньше, без записей в истории');
+    await s.ctx.close();
+  });
+
+  job('назад после обновления', async (T) => {
+    const { ctx, page } = await open('назад после обновления', 393, 852, { sw: true, mobile: true });
+    await page.goto(T.url); await controlled(page);
+    const at = () => page.evaluate(() => { const u = window.__app.ui; return `${u.view} ${u.view === 'task' ? u.type : u.sec} ${u.sheet || ''}`.trim(); });
+    const go = async (d) => { await page.evaluate((x) => { history.go(x); }, d); await page.waitForTimeout(400); return at(); };
+    await page.click('[data-id="oth"]'); await page.click('.card[data-id="h2"]'); await page.click('[data-a="step1"]'); await page.click('[data-a="prog"]');
+    await page.waitForTimeout(400);
+    const seen = () => page.evaluate(() => JSON.stringify([window.__app.ui.task.seed, window.__app.ui.cons.acts])), w0 = await seen(), len = await page.evaluate(() => history.length);
+    for (const n of [2, 3]) {
+      ok(await update(T, page, '/', n), `обновление ${n - 1} включилось`);
+      ok(await at() === 'task h2 main' && await seen() === w0 && await page.evaluate(() => window.appUpdated), 'экран, построение и окно — на месте');
+      await setVis(page, 'visible');
+    }
+    ok(await page.evaluate(() => history.length) === len && page.url() === T.url, 'лишних записей нет, адрес прежний');
+    await page.evaluate(() => { window.__same = true; });
+    const steps = [await go(-1), await go(-1), await go(-1)];
+    ok(eq(steps, ['task h2', 'sec oth', 'home oth']), `«Назад» после обновления: окно, задание, раздел (${steps.join(' → ')})`);
+    ok(await same(page) && await build(page) === V(3), 'без перезагрузки и на новой версии');
+    await ctx.close();
+  });
+
   // ---------- копию на устройстве стёрли — докачивается сама (repair из pages-template) ----------
   job('стёртая копия', async (T) => {
     const { ctx, page } = await open('стёртая копия', 900, 700, { sw: true });

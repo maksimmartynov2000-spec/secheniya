@@ -74,6 +74,7 @@ function show(view, o) {
   saveUI();
   shownKey = scrollKey();
   if (!o.keepScroll) window.scrollTo(0, (o.back && SCROLL[shownKey]) || 0);
+  navTo(!!o.back);
 }
 
 // ---------- картинки: готовые чертежи к типам заданий и урокам ----------
@@ -569,6 +570,7 @@ function refresh() {
   renderPanel();
   if (stage) stage.draw();
   saveUI();
+  navSync();
 }
 
 function doCheck() {
@@ -660,12 +662,14 @@ function openSheet(kind, quiet) {
   $('#veil').hidden = false;
   document.body.classList.add('noscroll');
   renderSheet();
+  navSync();
 }
 function closeSheet() {
   if (!UI.sheet) return;
   UI.sheet = null;
   document.body.classList.remove('noscroll');
   if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
+  navSync();
   const els = [$('#sheet'), $('#veil')], hide = () => els.forEach((e) => { e.hidden = true; e.classList.remove('out'); });
   clearTimeout(sheetTm);
   if (lessMotion()) { hide(); return; }
@@ -797,7 +801,7 @@ document.addEventListener('click', (e) => {
     if (curOpen(id) && loadCur()) show('task', { restore: true });
     else { UI.type = id; UI.sec = TYPE[id].sec; show('task'); }
   }
-  else if (a === 'mix') show('mix');
+  else if (a === 'mix') show('mix', { back });
   else if (a === 'mixgo') mixGo();
   else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
   else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));

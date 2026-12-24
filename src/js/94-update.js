@@ -53,7 +53,10 @@ function updGo() {
   let screen;
   try { screen = window.appScreen.save(); } catch (e) { return false; } // экран не запомнить — включится при следующем запуске
   if (!sess.set('back', { screen, y: Math.round(window.scrollY), at: Date.now() }) || !sess.set('upd', { to: updNew, at: Date.now() })) return false;
-  location.replace(location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash);
+  const to = location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash;
+  // пройденные экраны — в истории браузера (55-nav.js): перезагрузка на месте их сохраняет, а переход по адресу оборвал бы
+  if (NAV.ready) { try { history.replaceState(history.state, '', to); location.reload(); return true; } catch (e) { /* по адресу */ } }
+  location.replace(to);
   return true;
 }
 
@@ -62,7 +65,7 @@ async function updBack() {
   const back = sess.get('back');
   sess.del('back');
   const q = updQuery().join('&');
-  if (location.search.slice(1) !== q) { try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
+  if (location.search.slice(1) !== q) { try { history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
   if (!window.appUpdated || !back || Date.now() - back.at > 86400000) return;
   try {
     const wait = back.screen == null ? null : window.appScreen.restore(back.screen);
@@ -94,7 +97,7 @@ async function updManual() {
 // Обновляться нельзя: идёт заставка; в окне что-то вводят или копируют; открыто «Поделиться»; проверяется личный код;
 // прогресс не записывается на устройство (после перезагрузки он бы пропал).
 // Построение не мешает: оно сохраняется после каждого действия и возвращается на место.
-window.appBusy = () => !splashGone || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
+window.appBusy = () => !splashGone || !!NAV.wait || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
 // Свой экран: какой экран, задание, построение и ответ — в sec:ui и sec:cur, их возвращает restore() (95-boot.js) при любом запуске.
 // Здесь — остальное: выбранные точки, сообщение, поворот и увеличение, шаг урока, окно «Прогресс».
 // restore получает то, что сохранила прежняя версия: незнакомое пропускаем.
