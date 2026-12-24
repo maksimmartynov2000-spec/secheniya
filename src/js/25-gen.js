@@ -458,7 +458,9 @@ function condOk(t) {
 }
 // какие ошибки для какой фигуры составляются быстро («move» — только где есть параллельные грани)
 const ERR_FOR = { tet: ['cut', 'twice'], box: ['cut', 'move', 'twice'], pri: ['cut', 'twice'], pyr: ['cut', 'twice'], hex: ['cut'], obl: ['cut', 'move', 'twice'] };
-function genTask(typeId, seed) {
+// Составление идёт попытками; genSteps после каждой делает паузу — так следующее задание готовят заранее по частям (45-prep.js).
+// Порядок случайных чисел один и тот же, поэтому по одному зерну задание всегда одно и то же.
+function* genSteps(typeId, seed) {
   const T = TYPE[typeId];
   const r = rngOf(seed);
   // sizes, errs — чтобы разные виды сечений и ошибок встречались одинаково часто
@@ -468,6 +470,7 @@ function genTask(typeId, seed) {
     W.errs = [r.pick(T.errs.filter((e) => ERR_FOR[W.fig].includes(e)))];
   }
   for (let at = 0; at < 6000; at++) {
+    if (at) yield;
     const spec = randomSpec(W, r);
     const t = buildTask(spec, W);
     if (t.bad) continue;
@@ -483,6 +486,10 @@ function genTask(typeId, seed) {
     return t;
   }
   return null;
+}
+function genTask(typeId, seed) {
+  const g = genSteps(typeId, seed);
+  for (;;) { const x = g.next(); if (x.done) return x.value; }
 }
 
 // рамка рисунка: точка помещается в «учебный» вид (с небольшим запасом) — только такие точки пересечения ставим

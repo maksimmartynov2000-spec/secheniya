@@ -249,6 +249,7 @@ function boot() {
   applyTheme(store.get('theme', 'auto'));
   splashStart();
   $('#veil').addEventListener('click', closeSheet);
+  prepStart();
   restore();
   cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
   updStart();
@@ -258,7 +259,7 @@ function boot() {
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
 };
 window.__upd = window.__app;
 boot();

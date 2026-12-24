@@ -102,7 +102,7 @@ window.appScreen = {
   save: () => {
     saveUI();
     if (saveFail) throw new Error('экран не записывается');
-    const st = stage && stage.fig ? { on: stage.free, yaw: stage.yaw, pitch: stage.pitch, zm: stage.zm, pan: stage.pan, W: stage.W, H: stage.H } : null;
+    const st = stage && stage.fig ? stage.viewState() : null;
     return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
   },
   restore: (s) => {
@@ -118,6 +118,6 @@ window.appScreen = {
       lessonSteps();
     } else if (s.view === 'task' || s.view === 'lesson') return;
     if (stage && s.st) stage.setView(s.st);
-    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet);
+    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet, true);
   },
 };

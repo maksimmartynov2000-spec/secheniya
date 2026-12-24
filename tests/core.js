@@ -231,6 +231,19 @@ G.TYPES.forEach((T, ti) => {
   stat[T.id] = `${made}/${N}, ходов в среднем ${(moves / Math.max(1, made)).toFixed(1)}, дольше всего составлялось ${slow} мс`;
   ok(bad === 0, `${T.id}: все задания составились`);
 });
+// задания не меняются от версии к версии: отпечатки сняты с версии 9 (условие, число попыток, тексты решения).
+// Составление по частям (заготовка следующего задания) даёт то же самое. Меняете задания намеренно — обновите tests/seeds.json
+const SEEDS = require('./seeds.json');
+G.TYPES.forEach((T, ti) => {
+  if (!mine(ti) || !SEEDS[T.id]) return;
+  const bad = SEEDS[T.id].split(' ').filter((h, i) => {
+    const g = G.genSteps(T.id, ((i + 1) * 2654435761) >>> 0);
+    let x;
+    do x = g.next(); while (!x.done);
+    return require('crypto').createHash('sha256').update(JSON.stringify([x.value.spec, x.value.tries, x.value.steps.map((s) => s.text)])).digest('hex').slice(0, 8) !== h;
+  });
+  ok(!bad.length, `${T.id}: задания по зёрнам те же, что в версии 9 (не совпало ${bad.length})`);
+});
 // одно и то же зерно — одно и то же задание
 if (mine(2)) {
   const a = G.genTask('b3', 12345), b = G.genTask('b3', 12345);
