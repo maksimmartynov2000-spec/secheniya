@@ -3,7 +3,8 @@
 // «Один шаг», «Найдите ошибку», смешанная тренировка, «Продолжить»; неверный ответ → решение по шагам; отказ соединять точки
 // разных граней; 3D-поворот и построение в повёрнутом виде; сохранение построения при перезапуске, прогресс прежней версии;
 // учебник целиком; код прогресса; заставка (все сцены, поворот в конце); список файлов в sw.js и номер версии,
-// старые сохранения (tools/saves.json), обновление в фоне, переход с версии 8, работа без интернета; облако (к настоящему серверу
+// старые сохранения (tools/saves.json), обновление в фоне, стёртая копия, вид и плавность (версия 10: чистое сечение, номера, возврат в список,
+// заготовка следующего задания, плавный размер рисунка, окно, 3D), переход с версии 8, работа без интернета; облако (к настоящему серверу
 // проверки не обращаются: он — упрощённый, tests/fake-sync.js; свой локальный — SYNC=адрес CODES=код1,код2,неверный).
 // Проверки не зависят друг от друга и идут по нескольку сразу (каждая — в своём окне и со своей копией сайта).
 // Скриншоты — в .work/check/ (посмотреть их глазами).
@@ -114,6 +115,7 @@ const DEVICES = [
 ];
 
 async function layoutOk(page, label, w) {
+  await page.waitForFunction(() => { const s = window.__app.stage; return !s || !s.gl; }); // размер рисунка меняется плавно — ждём конца
   const r = await page.evaluate(() => {
     const vis = (el) => !!(el.offsetParent || el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none';
     const sw = document.documentElement.scrollWidth;
@@ -382,6 +384,370 @@ async function solveErr(page, touch, label, right, o) {
       await ctx.close();
     });
   }
+
+  // ---------- версия 10: вид и плавность ----------
+  const NOTERR = TYPES.filter((t) => !['t9', 'b11', 'x1'].includes(t));
+  // построить решение без нажатий и отметить вершины (для проверок рисунка на всех типах)
+  const autoBuild = (page, type, seed) => page.evaluate(([t, s]) => {
+    const a = window.__app;
+    a.ui.mix = false; a.ui.type = t; a.ui.sec = a.TYPES.find((x) => x.id === t).sec; a.show('task', { seed: s });
+    for (let k = 0; k < 20; k++) { const st = a.nextStep(a.ui.task, a.ui.cons); if (!st) return false; if (st.done) { a.ui.mode = 'sec'; a.ui.pick = st.ids; a.stage.draw(); return true; } a.ui.cons.step(st); }
+    return false;
+  }, [type, seed]);
+  // под сторонами сечения не просвечивают другие линии
+  const dirty = (page) => page.evaluate(() => {
+    const L = (q) => [...document.querySelectorAll('#stg svg ' + q)].map((e) => ['x1', 'y1', 'x2', 'y2'].map((k) => +e.getAttribute(k)));
+    const other = [...L('line.ln'), ...L('line.ext'), ...L('line.edge')];
+    return L('line.side').filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > 8 && other.some(([x, y, z, w]) => {
+      const n = Math.hypot(z - x, w - y); if (n < 4) return false;
+      const far = (X, Y) => Math.abs((z - x) * (Y - y) - (w - y) * (X - x)) / n;
+      if (far(a, b) > 0.5 || far(c, d) > 0.5) return false;
+      const t = (X, Y) => ((X - x) * (z - x) + (Y - y) * (w - y)) / n;
+      return Math.min(n, Math.max(t(a, b), t(c, d))) - Math.max(0, Math.min(t(a, b), t(c, d))) > 3;
+    })).length;
+  });
+  for (const part of [0, 1]) job(`рисунок: чистое сечение и номера ${part + 1}`, async ({ url }) => {
+    const [w, h] = part ? [360, 640] : [393, 852];
+    const { ctx, page } = await open('рисунок', w, h, { mobile: true, reducedMotion: 'reduce' });
+    await page.goto(url);
+    const bad = { over: [], early: [], done: [], step: [] };
+    for (const t of NOTERR) for (const seed of [11, 222]) {
+      if (!ok(await autoBuild(page, t, seed), `${t}:${seed}: построено`)) continue;
+      const r = await page.evaluate(() => {
+        const bx = (e) => { const q = e.getBBox(), k = q.height * 0.7; return [q.x, q.y + (q.height - k) / 2, q.x + q.width, q.y + (q.height + k) / 2]; };
+        const hit = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+        const q = (c) => [...window.__app.stage.svg.querySelectorAll(c)].map(bx), num = q('.num'), lb = q('.lb');
+        return { n: num.length, pick: window.__app.ui.pick.length, over: num.some((a, i) => lb.some((b) => hit(a, b)) || num.some((b, j) => j > i && hit(a, b))), sides: document.querySelectorAll('#stg .side').length };
+      });
+      if (r.n !== r.pick || r.over) bad.over.push(`${t}:${seed}`);
+      if (r.sides) bad.early.push(`${t}:${seed}`);
+      await page.evaluate(() => doCheck());
+      if (await uiState(page) !== 'done' || await dirty(page)) bad.done.push(`${t}:${seed}`);
+      await page.evaluate(() => { const u = window.__app.ui; u.state = 'sol'; u.step = u.task.steps.length - 2; refresh(); });
+      if (await dirty(page)) bad.step.push(`${t}:${seed}`);
+    }
+    ok(!bad.over.length, `${w}: номера вершин не лежат на буквах и друг на друге ${bad.over.length} ${bad.over.slice(0, 5)}`);
+    ok(!bad.early.length, `${w}: до «Проверить» красных сторон нет ${bad.early.slice(0, 5)}`);
+    ok(!bad.done.length, `${w}: у готового сечения стороны чисто красные ${bad.done.length} ${bad.done.slice(0, 5)}`);
+    ok(!bad.step.length, `${w}: в решении — тоже ${bad.step.length} ${bad.step.slice(0, 5)}`);
+    await ctx.close();
+  });
+
+  job('возврат в список', async ({ url }) => {
+    const { ctx, page } = await open('возврат', 393, 852, { mobile: true });
+    await page.goto(url);
+    const y = () => page.evaluate(() => Math.round(window.scrollY));
+    for (const [list, item, name] of [['[data-a="sec"][data-id="oth"]', '.card[data-id="h2"]', 'раздел'], ['[data-a="learn"]', '.card[data-id="figs"]', 'учебник']]) {
+      await page.click(list);
+      ok(await y() === 0, `${name}: открывается с начала`);
+      await page.locator(item).scrollIntoViewIfNeeded();
+      const y0 = await y();
+      await page.click(item);
+      ok(await y() === 0, `${name}: следующий экран — с начала`);
+      await page.click('.back');
+      ok(y0 > 100 && Math.abs(await y() - y0) <= 2, `${name}: «Назад» — на то же место (${y0} → ${await y()})`);
+      await page.click('.back');
+    }
+    await ctx.close();
+  });
+
+  job('заготовка следующего', async ({ url }) => {
+    const { ctx, page } = await open('заготовка', 393, 852, { mobile: true });
+    await page.goto(url);
+    const ready = (t) => page.waitForFunction((x) => { const p = window.__app.PREP && window.__app.PREP.get(x); return p && p.t; }, t, { timeout: 9000 }).then(() => true, () => false);
+    await openTask(page, 'h2', 7);
+    if (!ok(await ready('h2'), 'пока решают, следующее задание составлено')) { await ctx.close(); return; }
+    ok(await page.evaluate(() => { const p = window.__app.PREP.get('h2').t, g = window.__app.genTask('h2', p.seed); return JSON.stringify([p.spec, p.steps]) === JSON.stringify([g.spec, g.steps]); }), 'заготовка — то же задание, что по её зерну');
+    const seed = await page.evaluate(() => window.__app.PREP.get('h2').t.seed);
+    await page.evaluate(() => { const u = window.__app.ui; u.state = 'done'; u.res = 'ok'; u.pick = [0, 1, 2]; refresh(); });
+    await page.click('[data-a="next"]');
+    ok(await page.evaluate(() => window.__app.ui.task.seed) === seed, '«Ещё задание» открывает заготовленное');
+    // палец на экране — ничего не составляем
+    const b = await page.$eval('#stg', (e) => { const r = e.getBoundingClientRect(); return [r.left + 20, r.bottom - 20]; });
+    await page.evaluate(() => { window.__app.PREP.clear(); prepWant([{ type: 'h1', seed: 40503 }]); });
+    await page.mouse.move(...b); await page.mouse.down();
+    await page.waitForTimeout(900);
+    ok(await page.evaluate(() => { const p = window.__app.PREP.get('h1'); return !p.it && !p.t; }), 'палец на экране — заготовка ждёт');
+    await page.mouse.up();
+    ok(await ready('h1'), 'отпустили — составилась');
+    // недоделанная заготовка доделывается и совпадает
+    ok(await page.evaluate(() => { prepWant([{ type: 'h2', seed: 99 }]); const p = window.__app.PREP.get('h2'); prepStep(p); const t = prepTake('h2', 99); return JSON.stringify(t.spec) === JSON.stringify(newTask('h2', 99).spec); }), 'нажали раньше, чем готово, — задание то же');
+    await page.click('.back');
+    ok(await page.evaluate(() => window.__app.PREP.size === window.__app.TYPES.filter((t) => t.sec === 'oth').length), 'в списке раздела — заготовки его типов');
+    await page.click('.back');
+    ok(await page.evaluate(() => window.__app.PREP.size) === 0, 'ушли из раздела — заготовки выброшены');
+    // тренировка: готовится следующее по порядку, с тем же зерном
+    await page.click('[data-a="mix"]'); await page.click('[data-a="mixstart"]'); await stageReady(page);
+    ok(await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('sec:mix')), x = m.items[1], p = window.__app.PREP.get(x.type); return !!p && p.base === x.seed && window.__app.PREP.size === 1; }), 'в тренировке готовится её следующее задание');
+    await ctx.close();
+  });
+
+  for (const [name, w, h, mob] of [['узкий телефон', 360, 640, true], ['iPad', 834, 1194, false]]) job('плавный размер ' + name, async ({ url }) => {
+    const { ctx, page } = await open('размер', w, h, { mobile: true, isMobile: mob });
+    await page.goto(url);
+    await autoBuild(page, 't2', 12);
+    await page.evaluate(() => refresh());
+    await page.waitForTimeout(400);
+    // положение фигуры на экране по кадрам, пока меняется высота панели
+    const run = (what) => page.evaluate((k) => new Promise((done) => {
+      const st = window.__app.stage, out = [], t0 = performance.now(), names = () => { const r = st.svg.getBoundingClientRect(), c = [...st.svg.querySelectorAll('circle.pt.v')].map((e) => [r.left + +e.getAttribute('cx'), r.top + +e.getAttribute('cy')]); return c.slice(0, 1).concat(c.slice(-1)); };
+      let miss = 0;
+      out.push([st.H, names()]);
+      if (k === 'check') doCheck(); else { const b = document.querySelector('[data-a="showsol"]'); b.click(); }
+      // замер — после того, как кадр показан (к этому времени ResizeObserver уже отработал)
+      const f = () => setTimeout(() => {
+        const r = st.svg.getBoundingClientRect(); // нажатия — туда же, где нарисовано
+        if (st.hits.some((x) => ![...st.svg.querySelectorAll('circle.pt')].some((e) => Math.hypot(+e.getAttribute('cx') - x.s[0], +e.getAttribute('cy') - x.s[1]) < 0.2))) miss++;
+        out.push([r.height, names()]);
+        if (performance.now() - t0 < 600) requestAnimationFrame(f); else done({ out, miss });
+      }, 0);
+      requestAnimationFrame(f);
+    }), what);
+    let moved = 0;
+    for (const k of ['check', 'sol']) {
+      const { out, miss } = await run(k), d = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
+      const all = d(out[0][1], out[out.length - 1][1]), first = Math.max(d(out[0][1], out[1][1]), d(out[0][1], out[2][1]) / 2);
+      moved = Math.max(moved, all);
+      ok(all < 4 || first < Math.max(4, all * 0.45), `${name}, ${k === 'check' ? '«Проверить»' : 'решение'}: рисунок не прыгает (всего ${all.toFixed(0)} px, в первом кадре ${first.toFixed(0)})`);
+      ok(miss === 0, `${name}: точки касания там же, где нарисованы, и в движении`);
+      ok(await page.evaluate(() => { const s = window.__app.stage, a = [s.k0, ...s.off0]; s.resize(true); return a.every((x, i) => Math.abs(x - [s.k0, ...s.off0][i]) < 1e-6); }), `${name}: в конце рисунок ровно на своём месте`);
+    }
+    ok(moved > 8, `${name}: размер в этой проверке правда меняется (${moved.toFixed(0)} px)`);
+    await ctx.close();
+  });
+
+  job('окно плавно', async ({ url }) => {
+    for (const less of [false, true]) {
+      const { ctx, page } = await open('окно', 393, 852, { mobile: true, reducedMotion: less ? 'reduce' : 'no-preference' });
+      await page.goto(url);
+      const anims = () => page.evaluate(() => document.getElementById('sheet').getAnimations().length);
+      await page.evaluate(() => document.querySelector('[data-a="prog"]').click());
+      const a = await anims();
+      ok(less ? a === 0 : a > 0, `окно «Прогресс» ${less ? 'при «уменьшении движения» — сразу' : 'появляется плавно'}`);
+      await page.waitForTimeout(350);
+      await page.evaluate(() => document.querySelector('[data-a="close"]').click());
+      const [hid, b, pe] = [await page.isHidden('#sheet'), await anims(), await page.$eval('#sheet', (e) => getComputedStyle(e).pointerEvents)];
+      ok(less ? hid : !hid && b > 0 && pe === 'none', `${less ? 'и исчезает сразу' : 'исчезает плавно и нажатий уже не ловит'}`);
+      await page.waitForTimeout(350);
+      ok(await page.isHidden('#sheet') && await page.isHidden('#veil'), 'закрылось');
+      // закрыли и сразу открыли — остаётся открытым
+      await page.evaluate(() => { const q = (s) => document.querySelector(s).click(); q('[data-a="prog"]'); q('[data-a="close"]'); q('[data-a="prog"]'); });
+      await page.waitForTimeout(400);
+      ok(await page.isVisible('#sheet') && await page.isVisible('.shead'), 'закрыли и сразу открыли — окно на месте');
+      await ctx.close();
+    }
+  });
+
+  job('подпись 3D и телефон боком', async ({ url }) => {
+    for (const [w, h] of [[360, 640], [393, 852], [852, 393], [834, 1194]]) {
+      const { ctx, page } = await open('подпись', w, h, { mobile: true });
+      await page.goto(url);
+      await openTask(page, 'h2', 7);
+      await page.click('.b3d');
+      await page.waitForTimeout(800);
+      let over = 0;
+      for (let i = 0; i < 12; i++) over += await page.evaluate(() => {
+        const st = window.__app.stage; st.yaw += 0.55; st.view = viewOf(st.yaw, st.pitch); st.draw();
+        const seen = [...document.querySelectorAll('.stip.on, #toast.on')].filter((e) => e.textContent).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+        return [...st.svg.querySelectorAll('.lb, .pt')].some((e) => { const q = e.getBoundingClientRect(); return seen.some((r) => q.left < r.right && r.left < q.right && q.top + 4 < r.bottom && r.top < q.bottom - 4); }) ? 1 : 0;
+      });
+      ok(over === 0, `${w}×${h}: подпись «Поворачивайте…» не закрывает буквы (${over} из 12 поворотов)`);
+      ok(await page.evaluate(() => [...document.querySelectorAll('.stip.on, #toast.on')].some((e) => /Поворачивайте/.test(e.textContent))), `${w}×${h}: и видна`);
+      if (w > h) {
+        const gap = await page.evaluate(() => { const r = [...document.querySelectorAll('.abtn span')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }); return Math.min(...r.slice(1).map((q, i) => q.left - r[i].right)); });
+        ok(gap >= 7, `боком: подписи кнопок не слипаются (${gap.toFixed(1)} px)`);
+        await page.evaluate(() => { localStorage.clear(); window.__app.show('home'); });
+        const low = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.tile .ts')].map((e) => e.getBoundingClientRect().bottom)));
+        ok(low <= h, `боком: все плитки главной видны с названиями (${Math.round(low)} ≤ ${h})`);
+      }
+      await ctx.close();
+    }
+  });
+
+  job('ошибки версии 9', async ({ url }) => {
+    const { ctx, page } = await open('ошибки', 393, 852, { mobile: true });
+    await page.goto(url);
+    const st = () => page.evaluate(() => { const s = window.__app.stage; return { z: s.z || 0, dy: s.yaw - s.v0.yaw, dp: s.pitch - s.v0.pitch, zm: s.zm }; });
+    const tap = (q) => page.evaluate((x) => document.querySelector(x).click(), q);
+    // 3D: увеличили посреди поворота
+    await openTask(page, 'b4', 4242);
+    await tap('.b3d'); await page.waitForTimeout(600); await tap('.b3d'); await page.waitForTimeout(120); await tap('.bzoom [data-z="1"]'); await page.waitForTimeout(700);
+    let q = await st();
+    ok(q.z === 0 && Math.abs(q.dy) + Math.abs(q.dp) < 1e-9 && q.zm > 1, `вышли из 3D и сразу «+» — вид учебный, рисунок увеличен (${JSON.stringify(q)})`);
+    await openTask(page, 'b4', 4242);
+    await tap('.b3d'); await page.waitForTimeout(100); await tap('.bzoom [data-z="1"]'); await page.waitForTimeout(700);
+    q = await st();
+    ok(q.z === 1 && Math.abs(q.dy - 0.55) < 1e-9 && q.zm > 1, `вошли в 3D и сразу «+» — поворот дошёл до конца (${JSON.stringify(q)})`);
+    await openTask(page, 'b4', 4242);
+    await tap('.b3d'); await page.waitForTimeout(80);
+    const b = await page.$eval('#stg', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(...b); await page.mouse.down(); await page.mouse.move(b[0] + 60, b[1], { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(700);
+    q = await st();
+    ok(q.z === 1 && q.dy < 0.5, `повернули пальцем, пока 3D открывается, — масштаб дошёл до конца (${JSON.stringify(q)})`);
+    // «Решение» нажали один раз и передумали
+    for (const t of ['t2', 't9']) {
+      await openTask(page, t, 12);
+      const m0 = await msgOf(page);
+      await tap('[data-a="sol"]');
+      ok(/Показать решение/.test(await msgOf(page)), `${t}: одно нажатие — вопрос`);
+      await page.waitForTimeout(3200);
+      ok(await msgOf(page) === m0 && !await page.$('.armed'), `${t}: передумал — вернулось прежнее сообщение`);
+    }
+    await ctx.close();
+    // тема приложения и верхняя полоса телефона
+    for (const sys of ['light', 'dark']) {
+      const o = await open('тема', 393, 852, { mobile: true, colorScheme: sys });
+      await o.page.goto(url);
+      const bar = () => o.page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].filter((m) => matchMedia(m.media).matches).map((m) => m.content.toLowerCase()).join());
+      for (const [t, c] of [['dark', '#14161a'], ['light', '#fafaf7'], ['auto', sys === 'dark' ? '#14161a' : '#fafaf7']]) {
+        await o.page.click('[data-a="prog"]'); await o.page.click(`[data-theme-set="${t}"]`);
+        const now = await bar();
+        await o.page.reload(); await o.page.waitForSelector('.tiles');
+        ok(now === c && await bar() === c, `система ${sys}, тема ${t}: верхняя полоса ${c} (${now}), и после перезапуска`);
+      }
+      await o.ctx.close();
+    }
+    const css = PAGE.slice(PAGE.indexOf('<style>') + 7, PAGE.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0, low = 0;
+    for (const ch of css) { if (ch === '{') depth++; else if (ch === '}') { depth--; low = Math.min(low, depth); } }
+    ok(depth === 0 && low === 0, `в стилях скобки парные (${depth}, ${low})`);
+  });
+
+  // ---------- кнопка «Назад» браузера ----------
+  job('назад браузера', async ({ url }) => {
+    const { ctx, page } = await open('назад', 393, 852, { mobile: true });
+    await page.goto(url + '?site=other'); // «чужая» страница, с которой пришли
+    const first = page.url();
+    await page.goto(url);
+    const at = () => page.evaluate(() => { const u = window.__app.ui; return [u.view, u.view === 'sec' ? u.sec : u.view === 'task' ? u.type : u.view === 'lesson' ? u.lesson : '', u.sheet ? 'окно' : ''].filter(Boolean).join(' '); });
+    const go = async (d) => { await page.evaluate((x) => { history.go(x); }, d); await page.waitForTimeout(250); return at(); };
+    const tap = async (q) => { await page.click(q); await page.waitForTimeout(150); return at(); };
+    const is = (a, b, what) => ok(a === b, `${what}: ${a}` + (a === b ? '' : ` вместо «${b}»`));
+    // раздел → задание с начатым построением → назад, назад, вперёд, вперёд
+    await tap('[data-id="oth"]');
+    await page.locator('.card[data-id="h2"]').scrollIntoViewIfNeeded();
+    const y0 = await page.evaluate(() => Math.round(scrollY));
+    await tap('.card[data-id="h2"]');
+    await page.click('[data-a="step1"]');
+    const work = () => page.evaluate(() => JSON.stringify([window.__app.ui.task.seed, window.__app.ui.cons.acts])), w0 = await work();
+    is(await go(-1), 'sec oth', '«Назад» из задания — раздел');
+    ok(Math.abs(await page.evaluate(() => scrollY) - y0) <= 2 && y0 > 100, 'и на том же месте списка');
+    is(await go(-1), 'home', '«Назад» из раздела — главная');
+    is(await go(1), 'sec oth', '«Вперёд» — раздел');
+    is(await go(1), 'task h2', '«Вперёд» — задание');
+    ok(await work() === w0, 'построение на месте');
+    // кнопка возврата в приложении не оставляет лишних записей: дальше «Назад» — главная
+    is(await tap('.back'), 'sec oth', 'кнопка приложения — раздел');
+    is(await go(-1), 'home', 'потом «Назад» браузера — главная');
+    // окно «Прогресс»
+    await tap('[data-id="tet"]');
+    is(await tap('[data-a="prog"]'), 'sec tet окно', 'окно открыто');
+    is(await go(-1), 'sec tet', '«Назад» закрывает окно');
+    await tap('[data-a="prog"]'); await tap('[data-a="close"]');
+    is(await go(-1), 'home', 'окно закрыли крестиком — «Назад» ведёт дальше, а не «в пустоту»');
+    await tap('[data-id="tet"]');
+    await page.evaluate(() => { const q = (s) => document.querySelector(s).click(); q('[data-a="prog"]'); q('[data-a="close"]'); q('[data-a="prog"]'); q('[data-a="close"]'); q('[data-a="prog"]'); });
+    await page.waitForTimeout(400);
+    is(await at(), 'sec tet окно', 'быстро открывали и закрывали');
+    is(await go(-1), 'sec tet', '«Назад» закрывает'); is(await go(-1), 'home', 'и дальше — главная');
+    // решение поверх «Верно!»; «Ещё задание» не копит записи
+    await tap('[data-id="tet"]'); await tap('.card[data-id="t1"]');
+    for (let i = 0; i < 2; i++) { await solveByTaps(page, true, 'назад t1'); if (!i) await tap('[data-a="next"]'); }
+    await tap('[data-a="showsol"]');
+    ok(await uiState(page) === 'sol', 'решение открыто');
+    is(await go(-1), 'task t1', '«Назад» из решения — то же задание');
+    ok(await uiState(page) === 'done' && await page.isVisible('.res.ok'), 'решение закрылось, «Верно!» на месте');
+    ok(await page.evaluate(() => { const r = window.__app.prog().t.t1; return r.ok === 2 && r.n === 2; }), 'прогресс не изменился');
+    is(await go(-1), 'sec tet', 'ещё раз — раздел'); is(await go(-1), 'home', 'ещё раз — главная');
+    // решение вместо ответа: возвращаться под него некуда — раздел, серия не «чинится»
+    await tap('[data-id="tet"]'); await tap('.card[data-id="t2"]'); await page.click('[data-a="sol"]'); await page.click('[data-a="sol"]'); await page.waitForTimeout(150);
+    is(await go(-1), 'sec tet', '«Назад» из решения вместо ответа — раздел'); await go(-1);
+    // учебник → урок → тренировка: прошлый экран — урок
+    await tap('[data-a="learn"]'); await tap('.card[data-id="trace"]'); await tap('[data-a="practice"]');
+    is(await go(-1), 'lesson trace', 'из «Потренироваться» — урок'); is(await go(-1), 'learn', 'из урока — учебник'); is(await go(-1), 'home', 'из учебника — главная');
+    // «Продолжить» с главной
+    await tap('[data-a="cont"]');
+    is(await go(-1), 'home', 'из «Продолжить» — главная');
+    await tap('[data-a="cont"]'); await tap('.back');
+    ok(/^sec/.test(await at()), 'кнопка приложения — раздел');
+    is(await go(-1), 'home', 'и «Назад» — главная');
+    // тренировка
+    await tap('[data-a="mix"]'); await tap('[data-a="mixstart"]');
+    is(await go(-1), 'mix', 'из задания тренировки — тренировка');
+    ok(/^task/.test(await go(1)) && await page.evaluate(() => window.__app.ui.mix), '«Вперёд» — то же задание тренировки'); await go(-2);
+    is(await at(), 'home', 'через два экрана сразу — главная');
+    // перезагрузка страницы на задании: путь назад сохраняется
+    await tap('[data-id="box"]'); await tap('.card[data-id="b2"]');
+    await page.reload(); await stageReady(page);
+    is(await go(-1), 'sec box', 'после перезагрузки «Назад» — раздел'); is(await go(-1), 'home', 'и главная');
+    // с главной — из приложения, ловушек нет
+    await page.goBack(); await page.waitForLoadState();
+    ok(page.url() === first, `с главной «Назад» уводит из приложения (${page.url()})`);
+    await ctx.close();
+    // со значка на iPhone и iPad история не трогается
+    const s = await open('со значка', 393, 852, { mobile: true });
+    await s.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    await s.page.goto(url);
+    const n = await s.page.evaluate(() => history.length);
+    await s.page.click('[data-id="oth"]'); await s.page.click('.card'); await s.page.click('[data-a="prog"]'); await s.page.click('[data-a="close"]'); await s.page.click('.back');
+    ok(await s.page.evaluate(() => history.length) === n && await s.page.evaluate(() => history.state) === null, 'со значка на iPhone и iPad — как раньше, без записей в истории');
+    await s.ctx.close();
+  });
+
+  job('назад после обновления', async (T) => {
+    const { ctx, page } = await open('назад после обновления', 393, 852, { sw: true, mobile: true });
+    await page.goto(T.url); await controlled(page);
+    const at = () => page.evaluate(() => { const u = window.__app.ui; return `${u.view} ${u.view === 'task' ? u.type : u.sec} ${u.sheet || ''}`.trim(); });
+    const go = async (d) => { await page.evaluate((x) => { history.go(x); }, d); await page.waitForTimeout(400); return at(); };
+    await page.click('[data-id="oth"]'); await page.click('.card[data-id="h2"]'); await page.click('[data-a="step1"]'); await page.click('[data-a="prog"]');
+    await page.waitForTimeout(400);
+    const seen = () => page.evaluate(() => JSON.stringify([window.__app.ui.task.seed, window.__app.ui.cons.acts])), w0 = await seen(), len = await page.evaluate(() => history.length);
+    for (const n of [2, 3]) {
+      ok(await update(T, page, '/', n), `обновление ${n - 1} включилось`);
+      ok(await at() === 'task h2 main' && await seen() === w0 && await page.evaluate(() => window.appUpdated), 'экран, построение и окно — на месте');
+      await setVis(page, 'visible');
+    }
+    ok(await page.evaluate(() => history.length) === len && page.url() === T.url, 'лишних записей нет, адрес прежний');
+    await page.evaluate(() => { window.__same = true; });
+    const steps = [await go(-1), await go(-1), await go(-1)];
+    ok(eq(steps, ['task h2', 'sec oth', 'home oth']), `«Назад» после обновления: окно, задание, раздел (${steps.join(' → ')})`);
+    ok(await same(page) && await build(page) === V(3), 'без перезагрузки и на новой версии');
+    await ctx.close();
+  });
+
+  // ---------- копию на устройстве стёрли — докачивается сама (repair из pages-template) ----------
+  job('стёртая копия', async (T) => {
+    const { ctx, page } = await open('стёртая копия', 900, 700, { sw: true });
+    const more = ['img/a.txt'], NAME = 'app:/fix/:' + V(1), all = [...FILES.map((f) => (f === './' ? '/fix/' : '/fix/' + f)), '/fix/img/a.txt'].sort();
+    T.files.set('/fix/img/a.txt', 'картинка');
+    T.put('/fix/', 1, more);
+    await page.goto(T.origin + '/fix/'); await controlled(page);
+    let p = page;
+    const inCopy = () => p.evaluate(async (n) => (await (await caches.open(n)).keys()).map((r) => decodeURIComponent(new URL(r.url).pathname)).sort(), NAME);
+    const filled = async () => { for (let i = 0; i < 30; i++) { if (eq(await inCopy(), all)) return true; await p.waitForTimeout(200); } return false; };
+    const reopen = async () => { await p.close(); p = await ctx.newPage(); watch(p, 'стёртая копия'); const r = await p.goto(T.origin + '/fix/').then(() => true, () => false); if (r) await p.evaluate(() => { window.__same = true; }); return r; };
+    ok(eq(await inCopy(), all), 'копия на устройстве целая');
+    await p.evaluate((n) => Promise.all([caches.open('чужая копия'), caches.delete(n)]), NAME);
+    await reopen();
+    ok(await build(p) === V(1), 'копию стёрли — с интернетом приложение открывается');
+    ok(await filled() && await same(p), 'копия докачалась сама, без перезагрузки');
+    ok((await caches_(p)).includes('чужая копия'), 'чужие копии целы');
+    T.down = true; await ctx.setOffline(true);
+    ok(await reopen() && await build(p) === V(1), 'и без интернета приложение снова открывается');
+    await p.evaluate(async (n) => (await caches.open(n)).delete(new URL('img/a.txt', location.href).href), NAME);
+    ok(await reopen(), 'пропал один файл, связи нет — приложение всё равно открывается');
+    T.down = false; await ctx.setOffline(false);
+    await reopen();
+    ok(await filled(), 'связь появилась — файл вернулся');
+    await p.evaluate(async (n) => (await caches.open(n)).delete(new URL('img/a.txt', location.href).href), NAME);
+    T.putPage('/fix/', 2); T.files.set('/fix/img/a.txt', 'картинка новой версии');
+    await reopen(); await p.waitForTimeout(1000);
+    ok(await build(p) === V(1) && !(await inCopy()).includes('/fix/img/a.txt'), 'на сайте уже другая версия — её файлы в прежнюю копию не попадают');
+    T.put('/fix/', 2, more);
+    await check(p); await till(p, 'found', V(2)); await vis(p, 'hidden');
+    ok(await till(p, 'build', V(2)), 'выкладка закончилась — обновилось как обычно');
+    await ctx.close();
+  });
 
   // ---------- подсказка: включена и выключена, скрещивающиеся ----------
   job('подсказка', async ({ url }) => {

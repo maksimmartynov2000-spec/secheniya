@@ -8,7 +8,7 @@ module.exports = function load(globals) {
   const code = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n');
   const names = ['Q', 'qp', 'qf', 'qs', 'qeq', 'qsub', 'qadd', 'qmul', 'qdiv', 'qcmp', 'Q1', 'V3', 'vadd', 'vsub', 'vmul', 'vdot', 'vcross', 'vzero', 'veq', 'vf', 'vkey', 'vlerp',
     'lineX', 'onLine', 'planeOf', 'inPlane', 'lineT', 'rngOf', 'makeFig', 'planesOf', 'insideFig', 'parOf', 'viewOf', 'sectionOf', 'Cons', 'solveSection', 'buildSteps',
-    'TYPES', 'TYPE', 'SECTIONS', 'genTask', 'buildTask', 'visualCheck', 'randomSpec', 'FIG_DEF', 'POLY_NAME', 'RANGE_UI', 'RANGE_GEN', 'fsub', 'flen', 'fdot', 'nm', 'ids',
+    'TYPES', 'TYPE', 'SECTIONS', 'genTask', 'genSteps', 'buildTask', 'visualCheck', 'randomSpec', 'FIG_DEF', 'POLY_NAME', 'RANGE_UI', 'RANGE_GEN', 'fsub', 'flen', 'fdot', 'nm', 'ids',
     'LESSONS', 'progCode', 'progParse', 'progMerge', 'progDiff', 'sanitizeProg', 'MASTER_N', 'givenText', 'specGiven', 'frameOf', 'fitPoints', 'SPLASH', 'splashGeom', 'splashTurn', 'MINI_SPEC', 'sectionPl', 'specPlane', 'taskMoves', 'freeMove', 'condRef', 'condName', 'condText', 'taskText', 'nextStep', 'stepSay', 'errVisual', 'makeErr', 'V_NAMES', 'planeName', 'diagPlanes', 'isLen',
     'recordResult', 'recordLesson', 'progRaise', 'CLOUD_TYPE', 'CLOUD_LESSON', 'newCloud', 'cloudBody', 'cloudMark', 'cloudApply', 'cloudPaste', 'cloudDrop', 'sliceOf', 'normCloudCode', 'showCloudCode'];
   const mem = {};

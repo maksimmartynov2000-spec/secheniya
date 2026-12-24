@@ -53,9 +53,15 @@ function saveUI() {
   }
 }
 
+// где ученик остановился в списке: из задания или урока он возвращается на то же место (пока приложение открыто)
+const SCROLL = {};
+const scrollKey = () => (UI.view === 'sec' ? 'sec:' + UI.sec : ['home', 'learn'].includes(UI.view) ? UI.view : null);
+let shownKey = null;
 function show(view, o) {
   o = o || {};
+  if (shownKey) SCROLL[shownKey] = window.scrollY;
   killStages();
+  if (view !== 'task' && view !== 'sec') prepWant([]);
   UI.view = view;
   const app = $('#app');
   app.className = 'v-' + view + (o.keepScroll ? ' still' : '');
@@ -66,7 +72,9 @@ function show(view, o) {
   else if (view === 'lesson') renderLesson(app);
   else if (view === 'mix') renderMix(app);
   saveUI();
-  if (!o.keepScroll) window.scrollTo(0, 0);
+  shownKey = scrollKey();
+  if (!o.keepScroll) window.scrollTo(0, (o.back && SCROLL[shownKey]) || 0);
+  navTo(!!o.back);
 }
 
 // ---------- картинки: готовые чертежи к типам заданий и урокам ----------
@@ -167,6 +175,7 @@ function renderSec(app) {
   h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».</p></main>`;
   app.innerHTML = h;
   mountMinis(app);
+  prepWant(ts.map((t) => ({ type: t.id })));
 }
 
 // ---------- смешанная тренировка ----------
@@ -310,7 +319,7 @@ function renderTask(app, o) {
   const T = TYPE[UI.type];
   const S = SECTIONS.find((s) => s.id === T.sec);
   if (!o.restore) {
-    UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
+    UI.task = prepTake(T.id, o.seed) || newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
     UI.cons = consOf(UI.task);
     Object.assign(UI, FRESH_UI());
   }
@@ -321,7 +330,7 @@ function renderTask(app, o) {
     + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct">${markGiven(taskText(t), t).replace(' ' + t.fig.name, ` <span class="fn">${t.fig.name}</span>`)}</p><p class="cg">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
     + '<div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>';
   stage = new Stage($('#stg'), {
-    onTap, onCross, onSeg,
+    onTap, onCross, onSeg, glide: true,
     canCross: (a, b) => UI.state === 'work' && UI.mode === 'line' && !UI.sel.length && UI.cons.canCross(a, b),
     hint: t.err ? null : { on: UI.auto, onToggle: setAuto },
     onDragHint: () => stage.tip(DRAG_TIP),
@@ -330,6 +339,8 @@ function renderTask(app, o) {
   renderPanel();
   stage.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
   stage.setScene(taskScene);
+  const nx = mx ? mx.items[mx.k + 1] : { type: T.id }; // пока решают это, готовим следующее
+  prepWant(nx ? [{ type: nx.type, seed: nx.seed }] : []);
 }
 // точки условия K, L, M в тексте — цветом, как на рисунке
 const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(`(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
@@ -559,6 +570,7 @@ function refresh() {
   renderPanel();
   if (stage) stage.draw();
   saveUI();
+  navSync();
 }
 
 function doCheck() {
@@ -596,13 +608,13 @@ function openSolution() {
   refresh();
 }
 let confirmTm = 0;
-function twoTap(btn, label, fn) {
+function twoTap(btn, label, fn, off) {
   if (btn.dataset.armed) { clearTimeout(confirmTm); fn(); return; }
   btn.dataset.armed = '1';
   const old = btn.innerHTML;
   btn.innerHTML = `<span>${label}</span>`;
   btn.classList.add('armed');
-  confirmTm = setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; btn.classList.remove('armed'); } }, 3000);
+  confirmTm = setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; btn.classList.remove('armed'); if (off) off(); } }, 3000);
 }
 
 // ---------- учебник ----------
@@ -639,20 +651,30 @@ function renderLesson(app) {
 }
 
 // ---------- прогресс (окно) ----------
-function openSheet(kind) {
+let sheetTm = 0;
+// quiet — без плавного появления (возврат после обновления в фоне)
+function openSheet(kind, quiet) {
   UI.sheet = kind;
   const sh = $('#sheet');
+  clearTimeout(sheetTm);
+  [sh, $('#veil')].forEach((e) => { e.classList.remove('out'); e.classList.toggle('quiet', !!quiet); });
   sh.hidden = false;
   $('#veil').hidden = false;
   document.body.classList.add('noscroll');
   renderSheet();
+  navSync();
 }
 function closeSheet() {
+  if (!UI.sheet) return;
   UI.sheet = null;
-  $('#sheet').hidden = true;
-  $('#veil').hidden = true;
   document.body.classList.remove('noscroll');
   if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
+  navSync();
+  const els = [$('#sheet'), $('#veil')], hide = () => els.forEach((e) => { e.hidden = true; e.classList.remove('out'); });
+  clearTimeout(sheetTm);
+  if (lessMotion()) { hide(); return; }
+  els.forEach((e) => { e.classList.remove('quiet'); e.classList.add('out'); }); // уходит плавно, нажатия уже не ловит
+  sheetTm = setTimeout(hide, 180);
 }
 let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
 function renderSheet(extra) {
@@ -770,20 +792,21 @@ document.addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.a;
   if (['home', 'sec', 'type', 'learn', 'lesson', 'practice', 'cont', 'mix'].includes(a)) UI.mix = false;
-  if (a === 'home') show('home');
-  else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec'); }
+  const back = b.classList.contains('back');
+  if (a === 'home') show('home', { back });
+  else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec', { back }); }
   else if (a === 'type') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'cont') {
     const id = b.dataset.id;
     if (curOpen(id) && loadCur()) show('task', { restore: true });
     else { UI.type = id; UI.sec = TYPE[id].sec; show('task'); }
   }
-  else if (a === 'mix') show('mix');
+  else if (a === 'mix') show('mix', { back });
   else if (a === 'mixgo') mixGo();
   else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
   else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));
   else if (a === 'mixnew') { store.del('mix'); show('mix'); }
-  else if (a === 'learn') show('learn');
+  else if (a === 'learn') show('learn', { back });
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'prog') openSheet('main');
@@ -817,8 +840,9 @@ document.addEventListener('click', (e) => {
   else if (a === 'step1') oneStep();
   else if (a === 'check') doCheck();
   else if (a === 'sol') {
-    if (!b.dataset.armed) { setMsg('Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.', 'info'); const p = $('.msg'); if (p) { p.textContent = UI.msg.text; p.className = 'msg info'; } setMsg(null); }
-    twoTap(b, 'Точно?', openSolution);
+    const p = $('#pnl .msg');
+    if (!b.dataset.armed && p) { p.textContent = 'Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.'; p.className = 'msg info'; }
+    twoTap(b, 'Точно?', openSolution, renderPanel); // передумал — возвращается прежнее сообщение
   }
   else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; if (stage) stage.play(); refresh(); }
   else if (a === 'next') { if (UI.mix) mixNext(); else show('task'); }
@@ -862,4 +886,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
+  // верхняя полоса телефона — под выбранную тему, а не под системную
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (t === 'light' || t === 'dark' ? t === 'dark' : /dark/.test(m.media)) ? '#14161A' : '#FAFAF7'; });
 }

@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·b86a71b8">
-<meta name="app-version" content="9">
+<meta name="app-build" content="2026-12-24·6570d777">
+<meta name="app-version" content="10">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -30,7 +30,7 @@
 // туда, где был. Стоит в <head>, чтобы признак был готов до первого экрана.
 window.appUpdated=/[?&]app-v=/.test(location.search);
 if(window.appUpdated)document.documentElement.classList.add('upd');
-try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.content=t==='dark'?'#14161A':'#FAFAF7'})}}catch(e){}
 </script>
 <style>
 /* «Сечения»: чертёж в тетради — белый лист в клетку, линии графитом, построения синим, сечение красным. */
@@ -172,6 +172,14 @@ svg { flex-shrink: 0; }
 }
 @media (min-width: 700px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) { .v-home .tpic { height: 270px; } .v-home .wcard .tpic { height: 116px; } }
 @media (min-width: 1000px) { .wrap { max-width: 1100px; } .tiles, .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .card .tpic { height: 150px; } }
+/* телефон боком: четыре плитки в ряд и ниже — видны вместе с названиями */
+@media (min-width: 640px) and (max-height: 500px) {
+  .tiles, .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tpic { height: 118px; } .card .tpic { height: 100px; } .wcard .tpic { width: 92px; height: 66px; }
+  .wcard { min-height: 78px; padding: 6px 18px 6px 12px; margin-top: 12px; } .wcard.cont { margin-bottom: 12px; }
+  .tt { font-size: 17px; } .ts, .wt span, .wt small, .cs { font-size: 15px; } .cn { font-size: 16px; } .wt b { font-size: 19px; }
+  .lead { max-width: none; margin-bottom: 12px; } .wrap { padding-top: 12px; }
+}
 @media (max-width: 430px) { .card { padding: 8px 12px 12px; } .cn { font-size: 16px; } }
 @media (max-width: 370px) { .tpic { height: 120px; } .card .tpic { height: 96px; } .tiles, .cards { gap: 10px; } .tile, .card { padding: 6px 10px 11px; } .wcard { gap: 10px; padding: 8px 10px; } .wcard .tpic { width: 80px; height: 70px; } .wt b { font-size: 17px; } }
 
@@ -221,6 +229,7 @@ svg { flex-shrink: 0; }
 .task .stagebox { grid-area: stage; height: auto; }
 .stage .pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stage.free .pic { cursor: grab; }
+.stage.gl .pic { overflow: visible; } /* рисунок переезжает на новое место — у края не обрезается */
 .stip {
   position: absolute; left: 0; right: 0; bottom: 4px; z-index: 1; text-align: center; font-size: 15px; line-height: 1.3; color: var(--ink-h); padding: 0 12px;
   opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 0 4px var(--paper), 0 0 4px var(--paper), 0 0 4px var(--paper);
@@ -245,7 +254,7 @@ svg { flex-shrink: 0; }
 .bhint svg circle { fill: currentColor; stroke: none; }
 .bhint[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on); }
 .panel {
-  grid-area: panel; padding: 10px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  position: relative; z-index: 3; grid-area: panel; padding: 10px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: var(--card); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 20px rgba(20, 30, 50, .05);
 }
 .msgbox { display: flex; align-items: center; gap: 12px; min-height: 68px; margin-bottom: 8px; }
@@ -323,6 +332,7 @@ svg { flex-shrink: 0; }
   .nav { margin-top: 16px; }
 }
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .task { grid-template-columns: minmax(0, 1fr) clamp(350px, 43.5vw, 372px); }
   .fn { display: none; } .ct, .cg { font-size: 16px; } .cond { padding-top: 8px; padding-bottom: 8px; } .panel { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .msgbox { min-height: 66px; margin-bottom: 6px; } .btn { min-height: 46px; } .stx, .res { font-size: 16px; }
   .abtn { font-size: 15px; min-height: 54px; } .acts.four { gap: 2px; }
@@ -363,6 +373,8 @@ svg { flex-shrink: 0; }
 .pic .ln.hid { stroke-width: 1.5; stroke-dasharray: 6 5; stroke-linecap: butt; }
 .pic .ln.hl, .pic .ext.hl { stroke: var(--hl); stroke-width: 3; }
 .pic .ln.hl.hid, .pic .ext.hl.hid { stroke-width: 2.2; }
+.pic.fin .ln, .pic.fin .ext { opacity: .5; } /* сечение готово — построения отходят на второй план */
+.pic .glow { stroke: var(--hl); stroke-width: 13; opacity: .24; stroke-linecap: butt; }
 .pic .side { stroke: var(--red); stroke-width: 3.4; }
 .pic .side.hid { stroke-width: 2.4; stroke-dasharray: 8 6; stroke-linecap: butt; }
 .pic .side.sel { stroke: var(--hl); stroke-width: 5; }
@@ -394,12 +406,19 @@ svg { flex-shrink: 0; }
   .pic circle.fresh { transform-box: fill-box; transform-origin: center; animation: pop .45s ease-out calc(var(--age, 0s) + .4s) both; }
   .wrap, .task { animation: fi .2s ease-out; }
   .still .wrap { animation: none; }
+  #veil { animation: fi .2s ease-out; } #veil.out { animation: fo .18s ease-in both; }
+  #sheet { animation: up .26s cubic-bezier(.2, .8, .3, 1); } #sheet.out { animation: dn .18s ease-in both; }
+  #sheet.quiet, #veil.quiet { animation: none; }
 }
 @keyframes dr { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
 @keyframes fi { from { opacity: 0; } to { opacity: 1; } }
+@keyframes up { from { opacity: 0; translate: 0 56px; } to { opacity: 1; translate: 0 0; } }
+@keyframes dn { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 56px; } }
+@keyframes fo { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.45); } to { opacity: 1; transform: scale(1); } }
 
 /* ---------- окно ---------- */
+#sheet.out, #veil.out { pointer-events: none; }
 #veil { position: fixed; inset: 0; background: rgba(10, 14, 22, .4); z-index: 40; }
 #sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 90vh; max-height: 90dvh; overflow-y: auto;
@@ -438,6 +457,7 @@ svg { flex-shrink: 0; }
   padding: 10px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 17px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .25s;
 }
 #toast.on { opacity: 1; }
+@media (max-width: 430px) { #toast { font-size: 15px; line-height: 1.3; padding: 6px 16px; } } /* в две строки помещается в шапку, условие не закрывает */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ===== Заставка =====
@@ -460,7 +480,6 @@ html.upd #splash { display: none; } /* вернулись после обнов�
   display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 200px;
   /* --sp-ar — ширина рисунка к высоте (ставит splashRun): на низком экране рисунок уже, чтобы всё поместилось */
   width: min(390px, 94vw); width: min(390px, 94vw, calc((100vh - 200px) * var(--sp-ar, 1.2))); width: min(390px, 94vw, calc((100dvh - 200px) * var(--sp-ar, 1.2)));
-}
 }
 .sp-ex { width: 100%; height: auto; overflow: visible; }
 .sp-ex .ed { stroke: var(--ink); stroke-width: 1.9; stroke-linecap: round; fill: none; }
@@ -498,6 +517,7 @@ html.upd #splash { display: none; } /* вернулись после обнов�
   .sp-ex .ed { stroke-width: 1.4; } .sp-ex .ed.hid { stroke-width: 1; }
   .sp-ex .ln { stroke-width: 1.7; } .sp-ex .side { stroke-width: 2.2; } .sp-ex .side.hid { stroke-width: 1.5; }
   .sp-ex text { font-size: 11.5px; } .sp-ex text.g, .sp-ex text.c1, .sp-ex text.c2 { font-size: 13.5px; }
+}
 
 </style>
 </head>
@@ -1906,7 +1926,9 @@ function condOk(t) {
 }
 // какие ошибки для какой фигуры составляются быстро («move» — только где есть параллельные грани)
 const ERR_FOR = { tet: ['cut', 'twice'], box: ['cut', 'move', 'twice'], pri: ['cut', 'twice'], pyr: ['cut', 'twice'], hex: ['cut'], obl: ['cut', 'move', 'twice'] };
-function genTask(typeId, seed) {
+// Составление идёт попытками; genSteps после каждой делает паузу — так следующее задание готовят заранее по частям (45-prep.js).
+// Порядок случайных чисел один и тот же, поэтому по одному зерну задание всегда одно и то же.
+function* genSteps(typeId, seed) {
   const T = TYPE[typeId];
   const r = rngOf(seed);
   // sizes, errs — чтобы разные виды сечений и ошибок встречались одинаково часто
@@ -1916,6 +1938,7 @@ function genTask(typeId, seed) {
     W.errs = [r.pick(T.errs.filter((e) => ERR_FOR[W.fig].includes(e)))];
   }
   for (let at = 0; at < 6000; at++) {
+    if (at) yield;
     const spec = randomSpec(W, r);
     const t = buildTask(spec, W);
     if (t.bad) continue;
@@ -1931,6 +1954,10 @@ function genTask(typeId, seed) {
     return t;
   }
   return null;
+}
+function genTask(typeId, seed) {
+  const g = genSteps(typeId, seed);
+  for (;;) { const x = g.next(); if (x.done) return x.value; }
 }
 
 // рамка рисунка: точка помещается в «учебный» вид (с небольшим запасом) — только такие точки пересечения ставим
@@ -2507,6 +2534,8 @@ const HINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 
 
 const ZOOM_MIN = 0.6, ZOOM_MAX = 4, ZOOM_STEP = 1.4;
 
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 class Stage {
   constructor(host, o) {
     this.host = host;
@@ -2544,6 +2573,8 @@ class Stage {
   tip(text, ms) {
     const el = this.host.querySelector('.stip');
     if (!el) return;
+    // узкий или низкий рисунок: под фигурой места нет — подпись закрыла бы буквы, показываем её вверху экрана
+    if (this.W < 480 || this.H < 400) { toast(text, ms || 3200); return; }
     el.textContent = text;
     el.classList.add('on');
     clearTimeout(this.tipTm);
@@ -2567,7 +2598,7 @@ class Stage {
     if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
     this.host.classList.toggle('free', on);
     const d = this.v0;
-    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
+    if (quiet) { this.an = null; this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
     if (this.o.on3D && !quiet) this.o.on3D(on);
@@ -2581,30 +2612,63 @@ class Stage {
     if (v.W === this.W && v.H === this.H) { this.zm = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zm)); this.pan = v.pan.slice(); }
     this.draw();
   }
-  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
+  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте.
+  // Поворот всегда доходит до конца: если ученик в это время увеличивает или поворачивает сам, анимация уступает только это (zoom, turn)
   anim(y1, p1, z1) {
     const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;
     // выход из 3D — увеличение возвращается к обычному
-    const m0 = this.zm, q0 = this.pan.slice(), m1 = z1 ? this.zm : 1, q1 = z1 ? this.pan.slice() : [0, 0];
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cancelAnimationFrame(this.raf);
+    const m0 = this.zm, q0 = this.pan.slice();
+    const an = { zoom: !z1, turn: true }, reduce = lessMotion();
+    this.an = an;
     const tick = (now) => {
-      const k = reduce ? 1 : Math.min(1, (now - t0) / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      this.yaw = y0 + (y1 - y0) * e;
-      this.pitch = p0 + (p1 - p0) * e;
+      if (this.an !== an || this.dead) return;
+      const k = reduce ? 1 : Math.max(0, Math.min(1, (now - t0) / T)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (an.turn) { this.yaw = y0 + (y1 - y0) * e; this.pitch = p0 + (p1 - p0) * e; this.view = viewOf(this.yaw, this.pitch); }
       this.z = z0 + (z1 - z0) * e;
-      this.zm = m0 + (m1 - m0) * e;
-      this.pan = [q0[0] + (q1[0] - q0[0]) * e, q0[1] + (q1[1] - q0[1]) * e];
-      this.view = viewOf(this.yaw, this.pitch);
+      if (an.zoom) { this.zm = m0 + (1 - m0) * e; this.pan = [q0[0] * (1 - e), q0[1] * (1 - e)]; }
+      if (k >= 1) this.an = null;
       this.draw();
-      if (k < 1 && !this.dead) this.raf = requestAnimationFrame(tick);
+      if (k < 1) requestAnimationFrame(tick);
     };
-    this.raf = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
+  // рисунок сейчас движется сам: поворот в 3D, смена размера, появление нового
+  moving() { return !!this.an || !!this.gl || performance.now() - (this.t0 || -1e9) < 1100; }
+  // вид, который надо запомнить: если 3D как раз закрывается — уже обычный
+  viewState() {
+    const out = this.an && !this.free && this.an.zoom;
+    return { on: this.free, yaw: this.yaw, pitch: this.pitch, zm: out ? 1 : this.zm, pan: out ? [0, 0] : this.pan, W: this.W, H: this.H };
+  }
+  // высота рисунка изменилась (панель под ним стала выше или ниже): фигура переезжает на новое место плавно.
+  // Нажатия считаются по тому, что нарисовано (hits, lsegs), поэтому попадают в точки и во время движения
+  glide(was, top) {
+    const to = { k0: this.k0, k1: this.k1, off0: this.off0, off1: this.off1 };
+    const dy = (was.H - this.H) / 2 + (was.top - top) / this.zm; // чтобы первый кадр совпал с тем, что было на экране
+    const from = { k0: was.k0, k1: was.k1, off0: [was.off0[0], was.off0[1] + dy], off1: [was.off1[0], was.off1[1] + dy] };
+    const gl = {}, t0 = performance.now(), T = 260, mix = (a, b, e) => a + (b - a) * e;
+    this.gl = gl;
+    this.host.classList.toggle('gl', this.zm === 1);
+    const put = (e) => {
+      this.k0 = mix(from.k0, to.k0, e); this.k1 = mix(from.k1, to.k1, e);
+      this.off0 = [0, 1].map((i) => mix(from.off0[i], to.off0[i], e)); this.off1 = [0, 1].map((i) => mix(from.off1[i], to.off1[i], e));
+    };
+    const tick = (now) => {
+      if (this.gl !== gl || this.dead) return;
+      const k = Math.max(0, Math.min(1, (now - t0) / T));
+      put(1 - Math.pow(1 - k, 3));
+      if (k >= 1) this.glideEnd();
+      this.draw();
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    put(0);
+    requestAnimationFrame(tick);
+  }
+  glideEnd() { this.gl = null; this.host.classList.remove('gl'); }
   resize(force) {
     const r = this.host.getBoundingClientRect();
     const W = Math.max(120, Math.round(r.width)), H = Math.max(120, Math.round(r.height));
     if (!force && W === this.W && H === this.H) return;
+    const was = this.o.glide && !force && this.off && W === this.W && !lessMotion() ? { top: this.top, H: this.H, k0: this.k0, k1: this.k1, off0: this.off0, off1: this.off1 } : null;
     if (!this.fig) { this.W = W; this.H = H; return; }
     // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
     const v0 = viewOf(this.v0.yaw, this.v0.pitch);
@@ -2642,6 +2706,9 @@ class Stage {
     this.k1 = Math.min(this.k0, Math.min(W - 2 * pad, H - top - pad) / (2 * rho));
     this.off1 = [0, (top - pad) / 2];
     this.off = true;
+    this.glideEnd();
+    if (was) this.glide(was, r.top);
+    this.top = r.top;
     this.draw();
   }
   scr(F) {
@@ -2660,6 +2727,7 @@ class Stage {
   zoomTo(z, from, to, zm0, pan0) {
     zm0 = zm0 || this.zm; pan0 = pan0 || this.pan;
     z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    if (this.an) this.an.zoom = false;
     if (Math.abs(z - 1) < 0.03 && Math.abs(zm0 - 1) >= 0.03) z = 1; // к обычному масштабу «прилипает»
     const b = [(from[0] - pan0[0]) / zm0, (from[1] - pan0[1]) / zm0];
     this.zm = z;
@@ -2677,6 +2745,7 @@ class Stage {
     if (!this.fig || !this.sceneFn || this.dead || !this.off) return;
     const sc = this.sceneFn();
     this.scene = sc;
+    this.svg.classList.toggle('fin', !!sc.fin);
     const fig = this.fig, c = this.view.c;
     const out = [];
     const f1 = (x) => x.toFixed(1);
@@ -2730,7 +2799,6 @@ class Stage {
       const p = P[i];
       if (p.sel) out.push(`<circle class="sel" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="12"/>`);
       if (p.hl) out.push(`<circle class="halo" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="11"/>`);
-      if (p.num) out.push(`<text class="num" x="${f1(p.s[0])}" y="${f1(p.s[1] - 16)}">${p.num}</text>`);
       const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
       let best = null;
       const w = 9 * [...p.name].length + 4;
@@ -2749,6 +2817,27 @@ class Stage {
       placed.push([best.L[0], best.L[1], w]);
       if (p.name) lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
       out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}${p.fresh && fresh ? ' fresh' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+    }
+    // номера вершин при отметке: рядом со своей точкой, на свободном месте — не на буквах, точках и друг на друге
+    const nums = [];
+    for (const p of P) {
+      if (!p.num) continue;
+      const nw = 5 + 4.5 * (p.num.length - 1);
+      let best = null;
+      for (const rr of [18, 24, 30]) {
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2, L = [p.s[0] + Math.cos(a) * rr, p.s[1] + Math.sin(a) * rr];
+          let m = -(rr - 18) * 0.8 - 3 * Math.sin(a); // ближе и сверху — лучше
+          for (const b of placed) if (Math.abs(b[0] - L[0]) < b[2] / 2 + nw && Math.abs(b[1] - L[1]) < 16) m -= 100;
+          for (const b of nums) if (Math.abs(b[0] - L[0]) < b[2] + nw + 2 && Math.abs(b[1] - L[1]) < 15) m -= 100;
+          for (const q of P) if (q !== p) m -= 4 * Math.max(0, (q.hl ? 20 : 13) - Math.hypot(q.s[0] - L[0], q.s[1] - L[1]));
+          for (const [A, B] of segs2) m -= 1.2 * Math.max(0, 8 - seg2(L, A, B));
+          if (L[0] < 9 || L[0] > this.W - 9 || L[1] < 11 || L[1] > this.H - 11) m -= 200;
+          if (!best || m > best.m) best = { m, L };
+        }
+      }
+      nums.push([best.L[0], best.L[1], nw]);
+      lab.push(`<text class="num" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${p.num}</text>`);
     }
     this.svg.innerHTML = out.join('') + lab.join('');
   }
@@ -2782,8 +2871,9 @@ class Stage {
       if (!st || e.pointerId !== st.id) return;
       const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
       if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
+      if (st.moved && this.free && this.an && this.an.turn) { this.an.turn = false; st.p = p; st.y = this.yaw; st.pi = this.pitch; return; } // дальше поворачивает палец
       // без 3D увеличенный рисунок двигается одним пальцем
-      if (st.moved && !this.free && this.zm !== 1) this.zoomTo(this.zm, st.p, p, this.zm, st.pan0);
+      if (st.moved && !this.free && !this.an && this.zm !== 1) this.zoomTo(this.zm, st.p, p, this.zm, st.pan0);
       if (st.moved && this.free) {
         this.yaw = st.y - dx * 0.009;
         this.pitch = Math.max(-1.45, Math.min(1.45, st.pi + dy * 0.009));
@@ -2870,6 +2960,30 @@ class Stage {
 }
 
 // ===== Сцены =====
+// Под найденными сторонами сечения других линий нет: иначе в промежутках красного пунктира видно синее и чёрное.
+// tail — остатки прямых короче этого не рисуем. Прямая, выделенная на этом шаге решения, остаётся видна подсветкой под стороной
+function underSides(segs, tail) {
+  const sides = segs.filter((s) => /^side/.test(s.cls)), out = [];
+  for (const s of segs) {
+    if (!/^(edge|ext|ln)/.test(s.cls)) { out.push(s); continue; }
+    const d = fsub(s.b, s.a), dd = fdot(d, d), len = Math.sqrt(dd), cut = [];
+    for (const q of sides) {
+      const u = [q.a, q.b].map((X) => { const w = fsub(X, s.a), t = fdot(w, d) / dd; return { t, off: flen(fsub(w, fmul(d, t))) }; });
+      if (u.some((x) => x.off > 1e-6 * len)) continue;
+      const lo = Math.max(0, Math.min(u[0].t, u[1].t)), hi = Math.min(1, Math.max(u[0].t, u[1].t));
+      if (hi - lo > 1e-6) cut.push([lo, hi]);
+    }
+    if (!cut.length) { out.push(s); continue; }
+    const at = (t) => fadd(s.a, fmul(d, t)), small = s.cls.startsWith('ln') ? Math.max(1e-6, tail / len) : 1e-6;
+    let from = 0;
+    cut.sort((x, y) => x[0] - y[0]).concat([[1, 1]]).forEach(([lo, hi]) => {
+      if (lo - from > small) out.push(Object.assign({}, s, { a: at(from), b: at(lo) }));
+      from = Math.max(from, hi);
+    });
+    if (/ hl/.test(s.cls)) cut.forEach(([lo, hi]) => out.push({ a: at(lo), b: at(hi), cls: 'glow' }));
+  }
+  return out;
+}
 // построение ученика
 function consScene(cons, o) {
   const fig = cons.fig, segs = [], pts = [];
@@ -2904,7 +3018,7 @@ function consScene(cons, o) {
   }
   cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '', fresh: (fr.pts || []).includes(i) }));
   return {
-    segs, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
+    segs: o.done ? underSides(segs, 0.075 * fig.R) : segs, fin: !!o.done, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
     path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
     fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
   };
@@ -2956,7 +3070,7 @@ function stepScene(task, k) {
   st.pts.forEach((i) => { if (P(i).corner !== undefined) corner[P(i).corner] = i; });
   fig.V.forEach((v, vi) => { const i = corner[vi]; pts.push(i === undefined ? { F: v.F, name: v.name, kind: 'v' } : { F: v.F, name: v.name, kind: i < given.length ? 'g' : 'a', hl: hlp(i) }); });
   st.pts.forEach((i) => { if (P(i).corner === undefined) pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: hlp(i), fresh: !!pr && !pr.pts.includes(i) }); });
-  return { segs, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+  return { segs: underSides(segs, st.fill ? 0.075 * fig.R : 0), fin: !!st.fill, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
 }
 
 // «Найдите ошибку»: готовый рисунок. sel — выбранная сторона; done — показать ошибку и настоящее сечение
@@ -2974,7 +3088,63 @@ function errScene(task, sel, done) {
   given.forEach((g) => { if (!err.poly.some((p) => p.name === g.name)) pts.push({ F: vf(g.P), name: g.name, kind: 'g' }); });
   // настоящие вершины, которых на рисунке не было
   if (done) task.sec.pts.forEach((p, k) => { if (!err.poly.some((q) => veq(q.P, p.P))) pts.push({ F: vf(p.P), name: err.k === 'move' ? '' : task.names[task.sol.poly[k]], kind: 'a', fresh: true }); });
-  return { segs, pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
+  return { segs: underSides(segs, 0), pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
+}
+
+// ===== 45-prep.js =====
+// ===== Заготовка следующего задания =====
+// Некоторые задания составляются долго (шестиугольная призма на слабом телефоне — до секунды). Поэтому, пока ученик решает,
+// следующее составляется заранее — по одной попытке за раз (genSteps), в паузах между касаниями и анимациями.
+// Сами задания те же: по одному зерну заготовка и genTask дают одно и то же (tests/core.js).
+// Ушёл на другой экран — ненужное выбрасывается. Нажал раньше, чем готово, — составление продолжается с того же места.
+const PREP = new Map(); // тип → { base, fixed, k, it, t }
+const PREP_MS = 5, PREP_GAP = 30, PREP_QUIET = 350; // работаем по 5 мс с перерывами; после касания ждём
+let prepTm = 0, prepTouch = 0, prepDown = false;
+
+const prepNew = (type, seed) => ({ type, base: seed === undefined ? rndSeed() : seed, fixed: seed !== undefined, k: 0, it: null, t: null });
+// одна попытка; true — задание готово (или зёрна кончились)
+function prepStep(p) {
+  if (p.t || p.k >= 20) return true;
+  const seed = (p.base + p.k * 7919) >>> 0;
+  if (!p.it) p.it = genSteps(p.type, seed);
+  const x = p.it.next();
+  if (!x.done) return false;
+  p.it = null;
+  if (x.value) { p.t = x.value; p.t.seed = seed; } else p.k++;
+  return !!p.t || p.k >= 20;
+}
+// какие задания понадобятся: [{type, seed}] (seed — если уже известно); остальные заготовки выбрасываем
+function prepWant(list) {
+  const old = new Map(PREP);
+  PREP.clear();
+  list.forEach(({ type, seed }) => {
+    const p = old.get(type);
+    PREP.set(type, p && (seed === undefined ? !p.fixed : p.fixed && p.base === seed) ? p : prepNew(type, seed));
+  });
+  clearTimeout(prepTm);
+  if (PREP.size) prepTm = setTimeout(prepTick, PREP_QUIET);
+}
+function prepTake(type, seed) {
+  const p = PREP.get(type);
+  if (!p || (seed === undefined ? p.fixed : !p.fixed || p.base !== seed)) return null;
+  PREP.delete(type);
+  while (!prepStep(p));
+  return p.t;
+}
+const prepBusy = () => prepDown || performance.now() - prepTouch < PREP_QUIET || document.visibilityState !== 'visible' || !splashGone || !!(stage && stage.moving());
+function prepTick() {
+  const p = [...PREP.values()].find((x) => !x.t && x.k < 20);
+  if (!p) return;
+  if (prepBusy()) { prepTm = setTimeout(prepTick, 200); return; }
+  const t0 = performance.now();
+  while (!prepStep(p) && performance.now() - t0 < PREP_MS);
+  prepTm = setTimeout(prepTick, PREP_GAP);
+}
+function prepStart() {
+  const on = (names, fn) => names.forEach((n) => window.addEventListener(n, fn, { capture: true, passive: true }));
+  on(['pointerdown'], () => { prepDown = true; prepTouch = performance.now(); });
+  on(['pointerup', 'pointercancel'], () => { prepDown = false; prepTouch = performance.now(); });
+  on(['pointermove', 'wheel', 'scroll', 'keydown'], () => { prepTouch = performance.now(); });
 }
 
 // ===== 50-ui.js =====
@@ -3033,9 +3203,15 @@ function saveUI() {
   }
 }
 
+// где ученик остановился в списке: из задания или урока он возвращается на то же место (пока приложение открыто)
+const SCROLL = {};
+const scrollKey = () => (UI.view === 'sec' ? 'sec:' + UI.sec : ['home', 'learn'].includes(UI.view) ? UI.view : null);
+let shownKey = null;
 function show(view, o) {
   o = o || {};
+  if (shownKey) SCROLL[shownKey] = window.scrollY;
   killStages();
+  if (view !== 'task' && view !== 'sec') prepWant([]);
   UI.view = view;
   const app = $('#app');
   app.className = 'v-' + view + (o.keepScroll ? ' still' : '');
@@ -3046,7 +3222,9 @@ function show(view, o) {
   else if (view === 'lesson') renderLesson(app);
   else if (view === 'mix') renderMix(app);
   saveUI();
-  if (!o.keepScroll) window.scrollTo(0, 0);
+  shownKey = scrollKey();
+  if (!o.keepScroll) window.scrollTo(0, (o.back && SCROLL[shownKey]) || 0);
+  navTo(!!o.back);
 }
 
 // ---------- картинки: готовые чертежи к типам заданий и урокам ----------
@@ -3147,6 +3325,7 @@ function renderSec(app) {
   h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».</p></main>`;
   app.innerHTML = h;
   mountMinis(app);
+  prepWant(ts.map((t) => ({ type: t.id })));
 }
 
 // ---------- смешанная тренировка ----------
@@ -3290,7 +3469,7 @@ function renderTask(app, o) {
   const T = TYPE[UI.type];
   const S = SECTIONS.find((s) => s.id === T.sec);
   if (!o.restore) {
-    UI.task = newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
+    UI.task = prepTake(T.id, o.seed) || newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
     UI.cons = consOf(UI.task);
     Object.assign(UI, FRESH_UI());
   }
@@ -3301,7 +3480,7 @@ function renderTask(app, o) {
     + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct">${markGiven(taskText(t), t).replace(' ' + t.fig.name, ` <span class="fn">${t.fig.name}</span>`)}</p><p class="cg">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
     + '<div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>';
   stage = new Stage($('#stg'), {
-    onTap, onCross, onSeg,
+    onTap, onCross, onSeg, glide: true,
     canCross: (a, b) => UI.state === 'work' && UI.mode === 'line' && !UI.sel.length && UI.cons.canCross(a, b),
     hint: t.err ? null : { on: UI.auto, onToggle: setAuto },
     onDragHint: () => stage.tip(DRAG_TIP),
@@ -3310,6 +3489,8 @@ function renderTask(app, o) {
   renderPanel();
   stage.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
   stage.setScene(taskScene);
+  const nx = mx ? mx.items[mx.k + 1] : { type: T.id }; // пока решают это, готовим следующее
+  prepWant(nx ? [{ type: nx.type, seed: nx.seed }] : []);
 }
 // точки условия K, L, M в тексте — цветом, как на рисунке
 const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(`(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
@@ -3539,6 +3720,7 @@ function refresh() {
   renderPanel();
   if (stage) stage.draw();
   saveUI();
+  navSync();
 }
 
 function doCheck() {
@@ -3576,13 +3758,13 @@ function openSolution() {
   refresh();
 }
 let confirmTm = 0;
-function twoTap(btn, label, fn) {
+function twoTap(btn, label, fn, off) {
   if (btn.dataset.armed) { clearTimeout(confirmTm); fn(); return; }
   btn.dataset.armed = '1';
   const old = btn.innerHTML;
   btn.innerHTML = `<span>${label}</span>`;
   btn.classList.add('armed');
-  confirmTm = setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; btn.classList.remove('armed'); } }, 3000);
+  confirmTm = setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; btn.classList.remove('armed'); if (off) off(); } }, 3000);
 }
 
 // ---------- учебник ----------
@@ -3619,20 +3801,30 @@ function renderLesson(app) {
 }
 
 // ---------- прогресс (окно) ----------
-function openSheet(kind) {
+let sheetTm = 0;
+// quiet — без плавного появления (возврат после обновления в фоне)
+function openSheet(kind, quiet) {
   UI.sheet = kind;
   const sh = $('#sheet');
+  clearTimeout(sheetTm);
+  [sh, $('#veil')].forEach((e) => { e.classList.remove('out'); e.classList.toggle('quiet', !!quiet); });
   sh.hidden = false;
   $('#veil').hidden = false;
   document.body.classList.add('noscroll');
   renderSheet();
+  navSync();
 }
 function closeSheet() {
+  if (!UI.sheet) return;
   UI.sheet = null;
-  $('#sheet').hidden = true;
-  $('#veil').hidden = true;
   document.body.classList.remove('noscroll');
   if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
+  navSync();
+  const els = [$('#sheet'), $('#veil')], hide = () => els.forEach((e) => { e.hidden = true; e.classList.remove('out'); });
+  clearTimeout(sheetTm);
+  if (lessMotion()) { hide(); return; }
+  els.forEach((e) => { e.classList.remove('quiet'); e.classList.add('out'); }); // уходит плавно, нажатия уже не ловит
+  sheetTm = setTimeout(hide, 180);
 }
 let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
 function renderSheet(extra) {
@@ -3750,20 +3942,21 @@ document.addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.a;
   if (['home', 'sec', 'type', 'learn', 'lesson', 'practice', 'cont', 'mix'].includes(a)) UI.mix = false;
-  if (a === 'home') show('home');
-  else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec'); }
+  const back = b.classList.contains('back');
+  if (a === 'home') show('home', { back });
+  else if (a === 'sec') { if (b.dataset.id) UI.sec = b.dataset.id; show('sec', { back }); }
   else if (a === 'type') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'cont') {
     const id = b.dataset.id;
     if (curOpen(id) && loadCur()) show('task', { restore: true });
     else { UI.type = id; UI.sec = TYPE[id].sec; show('task'); }
   }
-  else if (a === 'mix') show('mix');
+  else if (a === 'mix') show('mix', { back });
   else if (a === 'mixgo') mixGo();
   else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
   else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));
   else if (a === 'mixnew') { store.del('mix'); show('mix'); }
-  else if (a === 'learn') show('learn');
+  else if (a === 'learn') show('learn', { back });
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'prog') openSheet('main');
@@ -3797,8 +3990,9 @@ document.addEventListener('click', (e) => {
   else if (a === 'step1') oneStep();
   else if (a === 'check') doCheck();
   else if (a === 'sol') {
-    if (!b.dataset.armed) { setMsg('Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.', 'info'); const p = $('.msg'); if (p) { p.textContent = UI.msg.text; p.className = 'msg info'; } setMsg(null); }
-    twoTap(b, 'Точно?', openSolution);
+    const p = $('#pnl .msg');
+    if (!b.dataset.armed && p) { p.textContent = 'Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.'; p.className = 'msg info'; }
+    twoTap(b, 'Точно?', openSolution, renderPanel); // передумал — возвращается прежнее сообщение
   }
   else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; if (stage) stage.play(); refresh(); }
   else if (a === 'next') { if (UI.mix) mixNext(); else show('task'); }
@@ -3842,6 +4036,110 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
+  // верхняя полоса телефона — под выбранную тему, а не под системную
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (t === 'light' || t === 'dark' ? t === 'dark' : /dark/.test(m.media)) ? '#14161A' : '#FAFAF7'; });
+}
+
+// ===== 55-nav.js =====
+// ===== Кнопка «Назад» браузера =====
+// Возвращает на прошлый экран приложения, а с главного — уводит из него, как обычно. Открытое окно «Прогресс» и решение, открытое
+// поверх «Верно!», «Назад» закрывает. Построение при этом сохраняется так же, как от кнопки возврата в приложении (sec:cur).
+// У каждой записи истории — весь путь до неё: history.state = { sec: 1, path: [{v:'home'}, {v:'sec', s:'tet'}, {v:'task', t:'t2', m:0}, {v:'sheet'}] }.
+// Нужный путь всегда считается по экрану (navWant), navSync подгоняет под него историю браузера: лишние записи снимает, новые добавляет.
+// На iPhone и iPad со значка кнопки «Назад» нет, а жест от края мешал бы вращать фигуру, — там историю не трогаем.
+const NAV = { on: navigator.standalone !== true, ready: false, path: [], wait: 0, mute: false };
+const navKey = (e) => (e.v === 'sec' ? 'sec:' + e.s : e.v);
+const navOver = (e) => e.v === 'sheet' || e.v === 'sol';
+const navHere = () => {
+  const v = UI.view;
+  return v === 'sec' ? { v, s: UI.sec } : v === 'task' ? { v, t: UI.type, m: UI.mix ? 1 : 0 } : v === 'lesson' ? { v, l: UI.lesson } : { v };
+};
+// путь к экрану по умолчанию: приложение открылось сразу на нём
+const navSeed = (e) => {
+  const up = e.v === 'home' ? [] : [{ v: 'home' }];
+  if (e.v === 'task') up.push(e.m ? { v: 'mix' } : { v: 'sec', s: TYPE[e.t].sec });
+  if (e.v === 'lesson') up.push({ v: 'learn' });
+  return up.concat(e);
+};
+// под решением есть куда вернуться: оно открыто из «Верно!» или из разбора «Найдите ошибку»
+const navSolOver = () => UI.view === 'task' && UI.state === 'sol' && (!!UI.task.err || UI.res === 'ok' || UI.res === 'hint');
+const navWant = () => NAV.path.concat(navSolOver() ? { v: 'sol' } : [], UI.sheet ? { v: 'sheet' } : []);
+function navAct() {
+  const s = history.state;
+  return s && s.sec === 1 && Array.isArray(s.path) && s.path.length && s.path.every((e) => e && typeof e.v === 'string') ? s.path : null;
+}
+// показан экран: уже был в пути — вернулись к нему; вернулись туда, где не были (из «Продолжить»), — вместо текущего; иначе — следующий
+function navTo(back) {
+  if (!NAV.on || !NAV.ready) return;
+  const e = navHere(), i = NAV.path.findIndex((x) => navKey(x) === navKey(e));
+  NAV.path = (i >= 0 ? NAV.path.slice(0, i) : back && NAV.path.length > 1 ? NAV.path.slice(0, -1) : NAV.path).concat(e);
+  navSync();
+}
+function navSync() {
+  if (!NAV.on || !NAV.ready || NAV.wait || NAV.mute) return;
+  const want = navWant(), act = navAct() || [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let c = 0;
+  while (c < act.length && c < want.length && same(act[c], want[c])) c++;
+  try {
+    if (c < act.length || !act.length) {
+      const keep = Math.min(want.length, c + 1);
+      if (act.length > keep) { // лишние записи; history.go срабатывает не сразу — продолжим по popstate
+        NAV.wait = setTimeout(() => { NAV.wait = 0; navSync(); }, 1000);
+        history.go(keep - act.length);
+        return;
+      }
+      if (c < keep) history.replaceState({ sec: 1, path: want.slice(0, keep) }, '');
+      c = keep;
+    }
+    while (c < want.length) history.pushState({ sec: 1, path: want.slice(0, ++c) }, '');
+  } catch (e) { /* браузер ограничил частоту записей — подгоним в следующий раз */ }
+}
+// нажали «Назад» или «Вперёд» в браузере: показать то, что записано в history.state
+function navShow(path) {
+  const top = path.filter((e) => !navOver(e)), e = top[top.length - 1], has = (v) => path.some((x) => x.v === v);
+  if (!e) return;
+  NAV.mute = true;
+  try {
+    if (UI.sheet && !has('sheet')) closeSheet();
+    if (JSON.stringify(e) !== JSON.stringify(navHere())) {
+      const known = { home: true, learn: true, mix: true, sec: SECTIONS.some((s) => s.id === e.s), lesson: LESSONS.some((l) => l.id === e.l), task: !!TYPE[e.t] }[e.v];
+      if (known) {
+        NAV.path = top.slice();
+        UI.mix = false;
+        if (e.v === 'sec') UI.sec = e.s;
+        if (e.v === 'lesson') UI.lesson = e.l;
+        if (e.v !== 'task') show(e.v, { back: true });
+        else if (e.m) mixGo();
+        else {
+          const cur = store.get('cur', null);
+          if (cur && cur.type === e.t && loadCur()) show('task', { restore: true });
+          else { UI.type = e.t; UI.sec = TYPE[e.t].sec; show('task'); }
+        }
+      }
+    }
+    if (navSolOver() && !has('sol')) { UI.state = 'done'; UI.fresh = null; refresh(); }
+    else if (has('sol') && UI.view === 'task' && UI.state === 'done') { UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); }
+    if (has('sheet') && !UI.sheet) openSheet('main');
+  } finally { NAV.mute = false; }
+  navSync();
+}
+// вызывать, когда первый экран уже показан (и после обновления в фоне — тоже)
+function navStart() {
+  if (!NAV.on) return;
+  const e = navHere(), was = (navAct() || []).filter((x) => !navOver(x));
+  NAV.path = was.length && JSON.stringify(was[was.length - 1]) === JSON.stringify(e) ? was : navSeed(e);
+  NAV.ready = true;
+  window.addEventListener('popstate', () => {
+    if (NAV.wait) { clearTimeout(NAV.wait); NAV.wait = 0; navSync(); return; } // это сработал наш history.go
+    const p = navAct();
+    if (p) navShow(p);
+  });
+  // прокрутку на экранах возвращаем сами (SCROLL); при перезагрузке страницы — браузер, как раньше
+  const own = () => { history.scrollRestoration = 'manual'; };
+  if (document.readyState === 'complete') own(); else window.addEventListener('load', () => setTimeout(own, 0), { once: true });
+  window.addEventListener('pageshow', (ev) => { if (ev.persisted) own(); });
+  window.addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; });
+  navSync();
 }
 
 // ===== 60-lessons.js =====
@@ -4018,7 +4316,10 @@ function updGo() {
   let screen;
   try { screen = window.appScreen.save(); } catch (e) { return false; } // экран не запомнить — включится при следующем запуске
   if (!sess.set('back', { screen, y: Math.round(window.scrollY), at: Date.now() }) || !sess.set('upd', { to: updNew, at: Date.now() })) return false;
-  location.replace(location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash);
+  const to = location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash;
+  // пройденные экраны — в истории браузера (55-nav.js): перезагрузка на месте их сохраняет, а переход по адресу оборвал бы
+  if (NAV.ready) { try { history.replaceState(history.state, '', to); location.reload(); return true; } catch (e) { /* по адресу */ } }
+  location.replace(to);
   return true;
 }
 
@@ -4027,7 +4328,7 @@ async function updBack() {
   const back = sess.get('back');
   sess.del('back');
   const q = updQuery().join('&');
-  if (location.search.slice(1) !== q) { try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
+  if (location.search.slice(1) !== q) { try { history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* не страшно */ } }
   if (!window.appUpdated || !back || Date.now() - back.at > 86400000) return;
   try {
     const wait = back.screen == null ? null : window.appScreen.restore(back.screen);
@@ -4059,7 +4360,7 @@ async function updManual() {
 // Обновляться нельзя: идёт заставка; в окне что-то вводят или копируют; открыто «Поделиться»; проверяется личный код;
 // прогресс не записывается на устройство (после перезагрузки он бы пропал).
 // Построение не мешает: оно сохраняется после каждого действия и возвращается на место.
-window.appBusy = () => !splashGone || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
+window.appBusy = () => !splashGone || !!NAV.wait || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
 // Свой экран: какой экран, задание, построение и ответ — в sec:ui и sec:cur, их возвращает restore() (95-boot.js) при любом запуске.
 // Здесь — остальное: выбранные точки, сообщение, поворот и увеличение, шаг урока, окно «Прогресс».
 // restore получает то, что сохранила прежняя версия: незнакомое пропускаем.
@@ -4067,7 +4368,7 @@ window.appScreen = {
   save: () => {
     saveUI();
     if (saveFail) throw new Error('экран не записывается');
-    const st = stage && stage.fig ? { on: stage.free, yaw: stage.yaw, pitch: stage.pitch, zm: stage.zm, pan: stage.pan, W: stage.W, H: stage.H } : null;
+    const st = stage && stage.fig ? stage.viewState() : null;
     return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
   },
   restore: (s) => {
@@ -4083,7 +4384,7 @@ window.appScreen = {
       lessonSteps();
     } else if (s.view === 'task' || s.view === 'lesson') return;
     if (stage && s.st) stage.setView(s.st);
-    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet);
+    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet, true);
   },
 };
 
@@ -4339,16 +4640,18 @@ function boot() {
   applyTheme(store.get('theme', 'auto'));
   splashStart();
   $('#veil').addEventListener('click', closeSheet);
+  prepStart();
   restore();
   cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
   updStart();
+  navStart(); // после updStart: окно «Прогресс» после обновления уже открыто
   if (saveFail) toast('Не получается сохранять прогресс: возможно, включён частный режим браузера', 6000);
 }
 
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
 };
 window.__upd = window.__app;
 boot();

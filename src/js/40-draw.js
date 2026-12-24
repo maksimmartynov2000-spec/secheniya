@@ -43,6 +43,8 @@ const HINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 
 
 const ZOOM_MIN = 0.6, ZOOM_MAX = 4, ZOOM_STEP = 1.4;
 
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 class Stage {
   constructor(host, o) {
     this.host = host;
@@ -80,6 +82,8 @@ class Stage {
   tip(text, ms) {
     const el = this.host.querySelector('.stip');
     if (!el) return;
+    // узкий или низкий рисунок: под фигурой места нет — подпись закрыла бы буквы, показываем её вверху экрана
+    if (this.W < 480 || this.H < 400) { toast(text, ms || 3200); return; }
     el.textContent = text;
     el.classList.add('on');
     clearTimeout(this.tipTm);
@@ -103,7 +107,7 @@ class Stage {
     if (this.btn) this.btn.setAttribute('aria-pressed', String(on));
     this.host.classList.toggle('free', on);
     const d = this.v0;
-    if (quiet) { cancelAnimationFrame(this.raf); this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
+    if (quiet) { this.an = null; this.z = on ? 1 : 0; if (!on) { this.yaw = d.yaw; this.pitch = d.pitch; this.view = viewOf(this.yaw, this.pitch); this.zm = 1; this.pan = [0, 0]; } this.draw(); }
     else if (on) this.anim(d.yaw + 0.55, d.pitch + 0.12, 1);
     else this.anim(d.yaw, d.pitch, 0);
     if (this.o.on3D && !quiet) this.o.on3D(on);
@@ -117,30 +121,63 @@ class Stage {
     if (v.W === this.W && v.H === this.H) { this.zm = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zm)); this.pan = v.pan.slice(); }
     this.draw();
   }
-  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте
+  // в режиме 3D масштаб плавно меняется на «шар»: фигура со всеми точками помещается при любом повороте.
+  // Поворот всегда доходит до конца: если ученик в это время увеличивает или поворачивает сам, анимация уступает только это (zoom, turn)
   anim(y1, p1, z1) {
     const y0 = this.yaw, p0 = this.pitch, z0 = this.z || 0, t0 = performance.now(), T = 420;
     // выход из 3D — увеличение возвращается к обычному
-    const m0 = this.zm, q0 = this.pan.slice(), m1 = z1 ? this.zm : 1, q1 = z1 ? this.pan.slice() : [0, 0];
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cancelAnimationFrame(this.raf);
+    const m0 = this.zm, q0 = this.pan.slice();
+    const an = { zoom: !z1, turn: true }, reduce = lessMotion();
+    this.an = an;
     const tick = (now) => {
-      const k = reduce ? 1 : Math.min(1, (now - t0) / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      this.yaw = y0 + (y1 - y0) * e;
-      this.pitch = p0 + (p1 - p0) * e;
+      if (this.an !== an || this.dead) return;
+      const k = reduce ? 1 : Math.max(0, Math.min(1, (now - t0) / T)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (an.turn) { this.yaw = y0 + (y1 - y0) * e; this.pitch = p0 + (p1 - p0) * e; this.view = viewOf(this.yaw, this.pitch); }
       this.z = z0 + (z1 - z0) * e;
-      this.zm = m0 + (m1 - m0) * e;
-      this.pan = [q0[0] + (q1[0] - q0[0]) * e, q0[1] + (q1[1] - q0[1]) * e];
-      this.view = viewOf(this.yaw, this.pitch);
+      if (an.zoom) { this.zm = m0 + (1 - m0) * e; this.pan = [q0[0] * (1 - e), q0[1] * (1 - e)]; }
+      if (k >= 1) this.an = null;
       this.draw();
-      if (k < 1 && !this.dead) this.raf = requestAnimationFrame(tick);
+      if (k < 1) requestAnimationFrame(tick);
     };
-    this.raf = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
+  // рисунок сейчас движется сам: поворот в 3D, смена размера, появление нового
+  moving() { return !!this.an || !!this.gl || performance.now() - (this.t0 || -1e9) < 1100; }
+  // вид, который надо запомнить: если 3D как раз закрывается — уже обычный
+  viewState() {
+    const out = this.an && !this.free && this.an.zoom;
+    return { on: this.free, yaw: this.yaw, pitch: this.pitch, zm: out ? 1 : this.zm, pan: out ? [0, 0] : this.pan, W: this.W, H: this.H };
+  }
+  // высота рисунка изменилась (панель под ним стала выше или ниже): фигура переезжает на новое место плавно.
+  // Нажатия считаются по тому, что нарисовано (hits, lsegs), поэтому попадают в точки и во время движения
+  glide(was, top) {
+    const to = { k0: this.k0, k1: this.k1, off0: this.off0, off1: this.off1 };
+    const dy = (was.H - this.H) / 2 + (was.top - top) / this.zm; // чтобы первый кадр совпал с тем, что было на экране
+    const from = { k0: was.k0, k1: was.k1, off0: [was.off0[0], was.off0[1] + dy], off1: [was.off1[0], was.off1[1] + dy] };
+    const gl = {}, t0 = performance.now(), T = 260, mix = (a, b, e) => a + (b - a) * e;
+    this.gl = gl;
+    this.host.classList.toggle('gl', this.zm === 1);
+    const put = (e) => {
+      this.k0 = mix(from.k0, to.k0, e); this.k1 = mix(from.k1, to.k1, e);
+      this.off0 = [0, 1].map((i) => mix(from.off0[i], to.off0[i], e)); this.off1 = [0, 1].map((i) => mix(from.off1[i], to.off1[i], e));
+    };
+    const tick = (now) => {
+      if (this.gl !== gl || this.dead) return;
+      const k = Math.max(0, Math.min(1, (now - t0) / T));
+      put(1 - Math.pow(1 - k, 3));
+      if (k >= 1) this.glideEnd();
+      this.draw();
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    put(0);
+    requestAnimationFrame(tick);
+  }
+  glideEnd() { this.gl = null; this.host.classList.remove('gl'); }
   resize(force) {
     const r = this.host.getBoundingClientRect();
     const W = Math.max(120, Math.round(r.width)), H = Math.max(120, Math.round(r.height));
     if (!force && W === this.W && H === this.H) return;
+    const was = this.o.glide && !force && this.off && W === this.W && !lessMotion() ? { top: this.top, H: this.H, k0: this.k0, k1: this.k1, off0: this.off0, off1: this.off1 } : null;
     if (!this.fig) { this.W = W; this.H = H; return; }
     // масштаб — по «учебному» виду: фигура и все точки решения помещаются с полями
     const v0 = viewOf(this.v0.yaw, this.v0.pitch);
@@ -178,6 +215,9 @@ class Stage {
     this.k1 = Math.min(this.k0, Math.min(W - 2 * pad, H - top - pad) / (2 * rho));
     this.off1 = [0, (top - pad) / 2];
     this.off = true;
+    this.glideEnd();
+    if (was) this.glide(was, r.top);
+    this.top = r.top;
     this.draw();
   }
   scr(F) {
@@ -196,6 +236,7 @@ class Stage {
   zoomTo(z, from, to, zm0, pan0) {
     zm0 = zm0 || this.zm; pan0 = pan0 || this.pan;
     z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    if (this.an) this.an.zoom = false;
     if (Math.abs(z - 1) < 0.03 && Math.abs(zm0 - 1) >= 0.03) z = 1; // к обычному масштабу «прилипает»
     const b = [(from[0] - pan0[0]) / zm0, (from[1] - pan0[1]) / zm0];
     this.zm = z;
@@ -213,6 +254,7 @@ class Stage {
     if (!this.fig || !this.sceneFn || this.dead || !this.off) return;
     const sc = this.sceneFn();
     this.scene = sc;
+    this.svg.classList.toggle('fin', !!sc.fin);
     const fig = this.fig, c = this.view.c;
     const out = [];
     const f1 = (x) => x.toFixed(1);
@@ -266,7 +308,6 @@ class Stage {
       const p = P[i];
       if (p.sel) out.push(`<circle class="sel" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="12"/>`);
       if (p.hl) out.push(`<circle class="halo" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="11"/>`);
-      if (p.num) out.push(`<text class="num" x="${f1(p.s[0])}" y="${f1(p.s[1] - 16)}">${p.num}</text>`);
       const ow = [p.s[0] - cen[0], p.s[1] - cen[1]], ol = Math.hypot(ow[0], ow[1]) || 1;
       let best = null;
       const w = 9 * [...p.name].length + 4;
@@ -285,6 +326,27 @@ class Stage {
       placed.push([best.L[0], best.L[1], w]);
       if (p.name) lab.push(`<text class="lb ${p.kind}${p.hl ? ' hl' : ''}" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${esc(p.name)}</text>`);
       out.push(`<circle class="pt ${p.kind}${p.hl ? ' hl' : ''}${p.fresh && fresh ? ' fresh' : ''}" cx="${f1(p.s[0])}" cy="${f1(p.s[1])}" r="${p.kind === 'v' ? 3.2 : 5.2}"/>`);
+    }
+    // номера вершин при отметке: рядом со своей точкой, на свободном месте — не на буквах, точках и друг на друге
+    const nums = [];
+    for (const p of P) {
+      if (!p.num) continue;
+      const nw = 5 + 4.5 * (p.num.length - 1);
+      let best = null;
+      for (const rr of [18, 24, 30]) {
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2, L = [p.s[0] + Math.cos(a) * rr, p.s[1] + Math.sin(a) * rr];
+          let m = -(rr - 18) * 0.8 - 3 * Math.sin(a); // ближе и сверху — лучше
+          for (const b of placed) if (Math.abs(b[0] - L[0]) < b[2] / 2 + nw && Math.abs(b[1] - L[1]) < 16) m -= 100;
+          for (const b of nums) if (Math.abs(b[0] - L[0]) < b[2] + nw + 2 && Math.abs(b[1] - L[1]) < 15) m -= 100;
+          for (const q of P) if (q !== p) m -= 4 * Math.max(0, (q.hl ? 20 : 13) - Math.hypot(q.s[0] - L[0], q.s[1] - L[1]));
+          for (const [A, B] of segs2) m -= 1.2 * Math.max(0, 8 - seg2(L, A, B));
+          if (L[0] < 9 || L[0] > this.W - 9 || L[1] < 11 || L[1] > this.H - 11) m -= 200;
+          if (!best || m > best.m) best = { m, L };
+        }
+      }
+      nums.push([best.L[0], best.L[1], nw]);
+      lab.push(`<text class="num" x="${f1(best.L[0])}" y="${f1(best.L[1])}">${p.num}</text>`);
     }
     this.svg.innerHTML = out.join('') + lab.join('');
   }
@@ -318,8 +380,9 @@ class Stage {
       if (!st || e.pointerId !== st.id) return;
       const p = pos(e), dx = p[0] - st.p[0], dy = p[1] - st.p[1];
       if (!st.moved && Math.hypot(dx, dy) > 8) st.moved = true;
+      if (st.moved && this.free && this.an && this.an.turn) { this.an.turn = false; st.p = p; st.y = this.yaw; st.pi = this.pitch; return; } // дальше поворачивает палец
       // без 3D увеличенный рисунок двигается одним пальцем
-      if (st.moved && !this.free && this.zm !== 1) this.zoomTo(this.zm, st.p, p, this.zm, st.pan0);
+      if (st.moved && !this.free && !this.an && this.zm !== 1) this.zoomTo(this.zm, st.p, p, this.zm, st.pan0);
       if (st.moved && this.free) {
         this.yaw = st.y - dx * 0.009;
         this.pitch = Math.max(-1.45, Math.min(1.45, st.pi + dy * 0.009));
@@ -406,6 +469,30 @@ class Stage {
 }
 
 // ===== Сцены =====
+// Под найденными сторонами сечения других линий нет: иначе в промежутках красного пунктира видно синее и чёрное.
+// tail — остатки прямых короче этого не рисуем. Прямая, выделенная на этом шаге решения, остаётся видна подсветкой под стороной
+function underSides(segs, tail) {
+  const sides = segs.filter((s) => /^side/.test(s.cls)), out = [];
+  for (const s of segs) {
+    if (!/^(edge|ext|ln)/.test(s.cls)) { out.push(s); continue; }
+    const d = fsub(s.b, s.a), dd = fdot(d, d), len = Math.sqrt(dd), cut = [];
+    for (const q of sides) {
+      const u = [q.a, q.b].map((X) => { const w = fsub(X, s.a), t = fdot(w, d) / dd; return { t, off: flen(fsub(w, fmul(d, t))) }; });
+      if (u.some((x) => x.off > 1e-6 * len)) continue;
+      const lo = Math.max(0, Math.min(u[0].t, u[1].t)), hi = Math.min(1, Math.max(u[0].t, u[1].t));
+      if (hi - lo > 1e-6) cut.push([lo, hi]);
+    }
+    if (!cut.length) { out.push(s); continue; }
+    const at = (t) => fadd(s.a, fmul(d, t)), small = s.cls.startsWith('ln') ? Math.max(1e-6, tail / len) : 1e-6;
+    let from = 0;
+    cut.sort((x, y) => x[0] - y[0]).concat([[1, 1]]).forEach(([lo, hi]) => {
+      if (lo - from > small) out.push(Object.assign({}, s, { a: at(from), b: at(lo) }));
+      from = Math.max(from, hi);
+    });
+    if (/ hl/.test(s.cls)) cut.forEach(([lo, hi]) => out.push({ a: at(lo), b: at(hi), cls: 'glow' }));
+  }
+  return out;
+}
 // построение ученика
 function consScene(cons, o) {
   const fig = cons.fig, segs = [], pts = [];
@@ -440,7 +527,7 @@ function consScene(cons, o) {
   }
   cons.pts.forEach((p, i) => pts.push({ id: i, F: p.F, name: p.name, kind: p.kind, sel: (o.sel || []).includes(i), hl: (o.hl || []).includes(i), num: o.nums ? o.nums[i] : '', fresh: (fr.pts || []).includes(i) }));
   return {
-    segs, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
+    segs: o.done ? underSides(segs, 0.075 * fig.R) : segs, fin: !!o.done, pts, fresh: !!fr.done, cond: condPoly(fig, cons.cond),
     path: o.path ? o.path.map((i) => cons.pts[i].F) : null,
     fill: o.done ? o.done.map((i) => cons.pts[i].F) : null,
   };
@@ -492,7 +579,7 @@ function stepScene(task, k) {
   st.pts.forEach((i) => { if (P(i).corner !== undefined) corner[P(i).corner] = i; });
   fig.V.forEach((v, vi) => { const i = corner[vi]; pts.push(i === undefined ? { F: v.F, name: v.name, kind: 'v' } : { F: v.F, name: v.name, kind: i < given.length ? 'g' : 'a', hl: hlp(i) }); });
   st.pts.forEach((i) => { if (P(i).corner === undefined) pts.push({ F: P(i).F, name: names[i], kind: i < given.length ? 'g' : 'a', hl: hlp(i), fresh: !!pr && !pr.pts.includes(i) }); });
-  return { segs, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
+  return { segs: underSides(segs, st.fill ? 0.075 * fig.R : 0), fin: !!st.fill, pts, fresh: !!pr && !!st.fill, cond: condPoly(fig, task.cond), fill: st.fill ? task.sec.pts.map((p) => vf(p.P)) : null };
 }
 
 // «Найдите ошибку»: готовый рисунок. sel — выбранная сторона; done — показать ошибку и настоящее сечение
@@ -510,5 +597,5 @@ function errScene(task, sel, done) {
   given.forEach((g) => { if (!err.poly.some((p) => p.name === g.name)) pts.push({ F: vf(g.P), name: g.name, kind: 'g' }); });
   // настоящие вершины, которых на рисунке не было
   if (done) task.sec.pts.forEach((p, k) => { if (!err.poly.some((q) => veq(q.P, p.P))) pts.push({ F: vf(p.P), name: err.k === 'move' ? '' : task.names[task.sol.poly[k]], kind: 'a', fresh: true }); });
-  return { segs, pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
+  return { segs: underSides(segs, 0), pts, seg: !done, fresh: done, fill: (done ? task.sec.pts.map((p) => vf(p.P)) : err.poly.map((p) => p.F)) };
 }
