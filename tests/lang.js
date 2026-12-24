@@ -40,6 +40,14 @@ ok(!bad.forms.length, 'формы слова по числу есть для л�
 ok(!bad.alien.length, 'кириллица только в русском, иероглифы только в китайском' + list(bad.alien));
 ok(!bad.marks.length, 'кавычки и апострофы типографские, во французском пробелы перед знаками неразрывные' + list(bad.marks));
 
+// имя прямой словами («the line through B parallel to A₁C₁») встаёт в те же фразы, что и «KL»: артикль и слово «прямая» не должны удваиваться
+const twice = [];
+for (const id of IDS.filter((x) => x !== 'ru')) for (const k of ['mSkew', 'mParal', 'mCross', 'mCrossF']) {
+  const t = L.say(id, id, k, { a: L.say(id, id, 'lThru', { a: 'B', b: 'A₁C₁' }), b: 'KL', f: 'ABC', p: 'N' });
+  if (/lines? the line|Geraden? die Gerade|droites? la droite|rectas? la recta|直线过/i.test(t)) twice.push(id + ' ' + t);
+}
+ok(!twice.length, 'прямая, названная словами, не ломает фразу' + list(twice));
+
 // каждый ключ из кода есть в словаре, каждая своя фраза где-то нужна (общие для тренажёров могут быть лишними)
 const code = fs.readdirSync(SRC).filter((f) => !/^0[2467]|^05-words/.test(f)).map(read).join('\n');
 const used = [...code.matchAll(/\b(?:U|T|say)\('(\w+)'/g)].map((m) => m[1]).filter((k) => !/_$|^(poly|lvl|mxL)$/.test(k));

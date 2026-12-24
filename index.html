@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-25·bc6e4459">
+<meta name="app-build" content="2026-12-25·eef86d1c">
 <meta name="app-version" content="11">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1409,14 +1409,14 @@ W({
   appName: ['Сечения', 'Cross-Sections', 0, 'Schnittfiguren', 'Sections planes', 'Secciones planas', '立体图形的截面'],
   appShort: ['Сечения', 'Sections', 0, 'Schnitte', 'Sections', 'Secciones', '截面'],
   splashSub: ['Построение по трём точкам', 'Three points, one plane', 0, 'Drei Punkte, eine Ebene', 'Trois points, un plan', 'Tres puntos, un plano', '三点确定一个平面'],
-  taskNote: ['Условие: что дано и что построить', 'The question: what is given and what to construct', 'The problem: what is given and what to construct', 'Die Aufgabenstellung: was gegeben ist und was du konstruierst', 'L’énoncé : ce qui est donné et ce qu’il faut construire', 'El enunciado: qué se da y qué hay que construir', '题目：已知条件和作图要求'],
+  taskNote: ['Условие: что дано и что построить', 'The question: what is given and what to construct', 'The problem: what is given and what to construct', 'Die Aufgabenstellung: was gegeben ist und was du konstruieren sollst', 'L’énoncé : ce qui est donné et ce qu’il faut construire', 'El enunciado: qué se da y qué hay que construir', '题目：已知条件和作图要求'],
   uiNote: ['Кнопки, решения с объяснениями и учебник', 'Buttons, worked solutions and lessons', 'Buttons, step-by-step solutions, and lessons', 'Schaltflächen, Lösungen mit Erklärungen und Lektionen', 'Boutons, solutions expliquées et leçons', 'Botones, soluciones explicadas y lecciones', '按钮、解题讲解和课程'],
 
   // ---------- фигуры и разделы ----------
   fig_tet: ['Треугольная пирамида', 'Triangular-based pyramid', 'Triangular pyramid', 'Dreiseitige Pyramide', 'Tétraèdre', 'Pirámide triangular', '三棱锥'],
   fig_box: ['Прямоугольный параллелепипед', 'Cuboid', 'Rectangular prism', 'Quader', 'Pavé droit', 'Ortoedro', '长方体'],
   fig_pri: ['Треугольная призма', 'Triangular prism', 0, 'Dreiseitiges Prisma', 'Prisme à base triangulaire', 'Prisma triangular', '三棱柱'],
-  fig_pyr: ['Правильная четырёхугольная пирамида', 'Regular square-based pyramid', 'Regular square pyramid', 'Regelmäßige quadratische Pyramide', 'Pyramide régulière à base carrée', 'Pirámide cuadrangular regular', '正四棱锥'],
+  fig_pyr: ['Правильная четырёхугольная пирамида', 'Right square-based pyramid', 'Right square pyramid', 'Gerade quadratische Pyramide', 'Pyramide régulière à base carrée', 'Pirámide cuadrangular regular', '正四棱锥'],
   fig_hex: ['Правильная шестиугольная призма', 'Regular hexagonal prism', 0, 'Regelmäßiges sechsseitiges Prisma', 'Prisme régulier à base hexagonale', 'Prisma hexagonal regular', '正六棱柱'],
   fig_obl: ['Наклонный параллелепипед', 'Oblique parallelepiped', 0, 'Schiefes Parallelepiped (Spat)', 'Parallélépipède oblique', 'Paralelepípedo oblicuo', '斜平行六面体'],
   short_tet: ['Пирамида', 'Pyramid', 0, 'Pyramide', 'Tétraèdre', 'Pirámide', '三棱锥'],
@@ -1483,7 +1483,7 @@ W({
   gE: ['{p} ∈ {e}', '{p} lies on {e}', 0, '{p} liegt auf {e}', '{p} ∈ [{e}]', '{p} está en {e}', '{p}在棱{e}上'],
   gF: ['{p} лежит в грани {f}', '{p} lies on the face {f}', 0, '{p} liegt in der Fläche {f}', '{p} appartient à la face {f}', '{p} está en la cara {f}', '{p}在面{f}内'],
   gX: ['{p} лежит на продолжении ребра {e} за точку {v}', '{p} lies on the edge {e} extended beyond {v}', 0, '{p} liegt auf der Verlängerung der Kante {e} über {v} hinaus', '{p} est sur le prolongement de l’arête [{e}] au-delà de {v}',
-    '{p} está en la prolongación de la arista {e} más allá de {v}', '{p}在棱{e}过点{v}的延长线上'],
+    '{p} está en la prolongación de la arista {e} más allá de {v}', '{p}在棱{e}向点{v}一侧的延长线上'],
   gV: [{ one: '{v} — вершина {of}', few: '{v} — вершины {of}', many: '{v} — вершины {of}' }, { one: '{v} is a vertex of {of}', other: '{v} are vertices of {of}' }, 0,
     { one: '{v} ist eine Ecke {of}', other: '{v} sind Ecken {of}' }, { one: '{v} est un sommet {of}', other: '{v} sont des sommets {of}' }, { one: '{v} es un vértice {of}', other: '{v} son vértices {of}' }, { other: '{v}是{of}的顶点' }],
 
@@ -1500,22 +1500,22 @@ W({
     'Construis des sections pas à pas. Commence par les leçons ou directement par le tétraèdre.', 'Construye secciones paso a paso. Empieza por las lecciones o directamente por la pirámide.', '一步一步作截面。可以先学课程，也可以直接从三棱锥开始。'],
   learn: ['Учебник', 'Lessons', 0, 'Lektionen', 'Leçons', 'Lecciones', '课程'],
   passedN: ['пройдено {a} из {b}', '{a} of {b} done', 0, '{a} von {b} fertig', '{a} sur {b} faites', '{a} de {b} hechas', '已学 {a}/{b}'],
-  masteredN: ['освоено {a} из {b}', '{a} of {b} mastered', 0, '{a} von {b} sicher', '{a} sur {b} maîtrisés', '{a} de {b} dominados', '已掌握 {a}/{b}'],
+  masteredN: ['освоено {a} из {b}', '{a} of {b} mastered', 0, '{a} von {b} geschafft', '{a} sur {b} maîtrisés', '{a} de {b} dominados', '已掌握 {a}/{b}'],
   mixTitle: ['Смешанная тренировка', 'Mixed practice', 0, 'Gemischtes Training', 'Entraînement mixte', 'Práctica mixta', '综合练习'],
   mixShort: ['Тренировка', 'Practice', 0, 'Training', 'Entraînement', 'Práctica', '练习'],
   mixSub: ['5–10 заданий разных типов и итог', '5–10 questions of different types and a result', '5–10 problems of different types and a result', '5–10 Aufgaben verschiedener Art und ein Ergebnis', '5 à 10 exercices de types différents et un bilan', '5–10 ejercicios de distintos tipos y un resultado', '5–10道不同类型的题，最后看结果'],
   taskKof: ['задание {a} из {b}', 'question {a} of {b}', 'problem {a} of {b}', 'Aufgabe {a} von {b}', 'exercice {a} sur {b}', 'ejercicio {a} de {b}', '第 {a}/{b} 题'],
   taskKofT: ['Задание {a} из {b}', 'Question {a} of {b}', 'Problem {a} of {b}', 'Aufgabe {a} von {b}', 'Exercice {a} sur {b}', 'Ejercicio {a} de {b}', '第 {a}/{b} 题'],
   goNext: ['Дальше', 'Next', 0, 'Als Nächstes', 'Ensuite', 'A continuación', '下一类'],
-  masteredT: ['✓ освоено', '✓ mastered', 0, '✓ sicher', '✓ maîtrisé', '✓ dominado', '✓ 已掌握'],
-  masteredW: ['освоено', 'mastered', 0, 'sicher', 'maîtrisé', 'dominado', '已掌握'],
+  masteredT: ['✓ освоено', '✓ mastered', 0, '✓ geschafft', '✓ maîtrisé', '✓ dominado', '✓ 已掌握'],
+  masteredW: ['освоено', 'mastered', 0, 'geschafft', 'maîtrisé', 'dominado', '已掌握'],
   dotsA: ['серия {a} из {b}', 'streak {a} of {b}', 0, 'Serie {a} von {b}', 'série {a} sur {b}', 'racha {a} de {b}', '连对 {a}/{b}'],
   levelN: ['уровень {n}', 'level {n}', 0, 'Stufe {n}', 'niveau {n}', 'nivel {n}', '第{n}级'],
   solvedN: ['решено {a}', '{a} solved', 0, '{a} gelöst', 'résolus : {a}', 'resueltos: {a}', '已解 {a}'],
   secNote: ['Тип освоен, когда {m} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».', 'A type is mastered after {m} questions in a row solved correctly at the first check, without the hint (the icon next to “3D”), “One step” or “Solution”.',
     'A type is mastered after {m} problems in a row solved correctly on the first check, without the hint (the icon next to “3D”), “One step,” or “Solution.”',
-    'Eine Aufgabenart ist sicher, wenn du {m} Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe (Symbol neben „3D“), „Ein Schritt“ und „Lösung“.',
-    'Un type est maîtrisé après {m} exercices de suite réussis dès la première vérification, sans l’aide (l’icône à côté de « 3D »), ni « Un pas », ni « Solution ».',
+    'Eine Aufgabenart ist geschafft, wenn du {m} Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe (Symbol neben „3D“), „Ein Schritt“ und „Lösung“.',
+    'Un type est maîtrisé après {m} exercices de suite réussis dès la première vérification, sans l’aide (l’icône à côté de « 3D »), ni « Une étape », ni « Solution ».',
     'Un tipo está dominado cuando resuelves bien {m} ejercicios seguidos a la primera, sin la ayuda (el icono junto a «3D»), sin «Un paso» y sin «Solución».',
     '连续{m}题第一次检查就正确，且没有使用提示（“3D”旁边的图标）、“走一步”和“解答”，这一类就算掌握了。'],
 
@@ -1526,11 +1526,11 @@ W({
   rowOk: ['✓ верно', '✓ correct', 0, '✓ richtig', '✓ juste', '✓ bien', '✓ 正确'],
   rowHint: ['✓ с подсказкой', '✓ with a hint', 0, '✓ mit Hilfe', '✓ avec l’aide', '✓ con ayuda', '✓ 用过提示'],
   rowBad: ['ошибка', 'mistake', 0, 'Fehler', 'erreur', 'error', '错误'],
-  mxRepeat: ['Повторить ошибки: новые задания тех же типов', 'Redo mistakes: new questions of the same types', 'Redo mistakes: new problems of the same types', 'Fehler üben: neue Aufgaben derselben Art', 'Reprendre les erreurs : nouveaux exercices des mêmes types', 'Repasar errores: ejercicios nuevos de los mismos tipos', '重练错题：同类型的新题'],
+  mxRepeat: ['Повторить ошибки: новые задания тех же типов', 'Redo mistakes: new questions of the same types', 'Redo mistakes: new problems of the same types', 'Fehler aufarbeiten: neue Aufgaben derselben Art', 'Reprendre les erreurs : nouveaux exercices des mêmes types', 'Repasar errores: ejercicios nuevos de los mismos tipos', '重练错题：同类型的新题'],
   mxNew: ['Новая тренировка', 'New practice', 0, 'Neues Training', 'Nouvel entraînement', 'Práctica nueva', '开始新的练习'],
   mxOpen: ['Не закончена', 'Not finished', 0, 'Nicht beendet', 'Non terminé', 'Sin terminar', '未完成'],
   mxLead: ['Задания разных типов вперемешку, от простых к сложным. В конце — итог, ошибки можно повторить.', 'Questions of different types, from easy to hard. At the end you see your result and can redo your mistakes.', 'Problems of different types, from easy to hard. At the end you see your result and can redo your mistakes.',
-    'Aufgaben verschiedener Art, von leicht bis schwer. Am Ende siehst du dein Ergebnis und kannst Fehler wiederholen.', 'Des exercices de types différents, du plus facile au plus difficile. À la fin, un bilan : tu peux reprendre tes erreurs.',
+    'Aufgaben verschiedener Art, von leicht bis schwer. Am Ende siehst du dein Ergebnis und kannst an deinen Fehlern arbeiten.', 'Des exercices de types différents, du plus facile au plus difficile. À la fin, un bilan : tu peux reprendre tes erreurs.',
     'Ejercicios de distintos tipos, de fácil a difícil. Al final ves el resultado y puedes repasar los errores.', '不同类型的题混合在一起，由易到难。最后显示结果，错题可以重练。'],
   mxFigs: ['Фигуры', 'Solids', 0, 'Körper', 'Solides', 'Cuerpos', '几何体'],
   mxL1: ['1 · соединяем', '1 · joining', '1 · connecting', '1 · verbinden', '1 · relier', '1 · unir', '1 · 连接'],
@@ -1546,11 +1546,12 @@ W({
   bSec: ['Сечение', 'Section', 0, 'Schnitt', 'Section', 'Sección', '截面'],
   bUndo: ['Отменить', 'Undo', 0, 'Rückgängig', 'Annuler', 'Deshacer', '撤销'],
   bClear: ['Очистить', 'Clear', 0, 'Löschen', 'Effacer', 'Borrar', '清空'],
-  bStep: ['Один шаг', 'One step', 0, 'Ein Schritt', 'Un pas', 'Un paso', '走一步'],
+  bStep: ['Один шаг', 'One step', 0, 'Ein Schritt', 'Une étape', 'Un paso', '走一步'],
   bSol: ['Решение', 'Solution', 0, 'Lösung', 'Solution', 'Solución', '解答'],
   bCheck: ['Проверить', 'Check', 0, 'Prüfen', 'Vérifier', 'Comprobar', '检查'],
   bAnswer: ['Показать ответ', 'Show the answer', 0, 'Antwort zeigen', 'Voir la réponse', 'Ver la respuesta', '显示答案'],
   bResult: ['Итог', 'Result', 0, 'Ergebnis', 'Bilan', 'Resultado', '结果'],
+  sPrev: ['Назад', 'Back', 0, 'Zurück', 'Retour', 'Atrás', '上一步'],
   bFollow: ['Следующее', 'Next question', 'Next problem', 'Nächste', 'Suivant', 'Siguiente', '下一题'],
   tools: ['Инструмент', 'Tool', 0, 'Werkzeug', 'Outil', 'Herramienta', '工具'],
   sure: ['Точно?', 'Sure?', 0, 'Sicher?', 'Sûr ?', '¿Seguro?', '确定？'],
@@ -1579,15 +1580,15 @@ W({
   mAuto1: ['Подсказка включена: точки пересечения ставятся сами. Такое решение не идёт в серию.', 'Hint on: intersection points appear by themselves. This does not count towards your streak.', 'Hint on: intersection points appear by themselves. This does not count toward your streak.', 'Hilfe an: Schnittpunkte erscheinen von selbst. Das zählt nicht für die Serie.',
     'Aide activée : les points d’intersection apparaissent tout seuls. Cela ne compte pas pour la série.', 'Ayuda activada: los puntos de corte aparecen solos. Así no cuenta para la racha.', '提示已打开：交点会自动标出。这样解题不计入连对。'],
   mAuto0: ['Подсказка выключена: ребро продлевают прямой через две его точки, пересечение отмечают нажатием.', 'Hint off: extend an edge with a line through two of its points, and tap a crossing to mark it.', 0, 'Hilfe aus: Eine Kante verlängerst du mit einer Geraden durch zwei ihrer Punkte, Schnittpunkte tippst du an.',
-    'Aide désactivée : pour prolonger une arête, trace la droite par deux de ses points ; pour marquer une intersection, touche-la.', 'Ayuda desactivada: prolonga una arista con la recta por dos de sus puntos y toca los cortes para marcarlos.', '提示已关闭：过棱上两点画直线来延长棱，交点要自己点出来。'],
+    'Aide désactivée : pour prolonger une arête, trace la droite passant par deux de ses points ; pour marquer une intersection, touche-la.', 'Ayuda desactivada: prolonga una arista con la recta por dos de sus puntos y toca los cortes para marcarlos.', '提示已关闭：过棱上两点画直线来延长棱，交点要自己点出来。'],
   mAutoOn: ['Подсказка включена', 'Hint on', 0, 'Hilfe an', 'Aide activée', 'Ayuda activada', '提示已打开'],
   mAutoOff: ['Подсказка выключена', 'Hint off', 0, 'Hilfe aus', 'Aide désactivée', 'Ayuda desactivada', '提示已关闭'],
-  lThru: ['через {a} параллельно {b}', 'through {a} parallel to {b}', 0, 'durch {a} parallel zu {b}', 'passant par {a} et parallèle à ({b})', 'por {a} paralela a {b}', '过{a}且平行于{b}的直线'],
-  mCross: ['Прямые {a} и {b} лежат в одной плоскости и пересекаются — отмечена точка {p}.', 'The lines {a} and {b} lie in one plane and intersect: point {p} is marked.', 0, 'Die Geraden {a} und {b} liegen in einer Ebene und schneiden sich: Punkt {p} ist markiert.', 'Les droites {a} et {b} sont coplanaires et sécantes : le point {p} est marqué.', 'Las rectas {a} y {b} están en un mismo plano y se cortan: punto {p} marcado.', '直线{a}和{b}在同一平面内且相交，已标出点{p}。'],
-  mCrossF: ['Прямые {a} и {b} лежат в одной плоскости {f} и пересекаются — отмечена точка {p}.', 'The lines {a} and {b} lie in the plane {f} and intersect: point {p} is marked.', 0, 'Die Geraden {a} und {b} liegen in der Ebene {f} und schneiden sich: Punkt {p} ist markiert.', 'Les droites {a} et {b} sont dans le plan ({f}) et sont sécantes : le point {p} est marqué.', 'Las rectas {a} y {b} están en el plano {f} y se cortan: punto {p} marcado.', '直线{a}和{b}都在平面{f}内且相交，已标出点{p}。'],
-  mSkew: ['Прямые {a} и {b} скрещиваются: они не лежат в одной плоскости, и общей точки в пространстве у них нет.', 'The lines {a} and {b} are skew: they do not lie in one plane, so in space they have no common point.', 0, 'Die Geraden {a} und {b} sind windschief: Sie liegen nicht in einer Ebene und haben im Raum keinen gemeinsamen Punkt.', 'Les droites {a} et {b} ne sont pas coplanaires : dans l’espace, elles n’ont aucun point commun.',
-    'Las rectas {a} y {b} se cruzan: no están en un mismo plano y en el espacio no tienen ningún punto común.', '直线{a}和{b}是异面直线：它们不在同一平面内，在空间中没有公共点。'],
-  mParal: ['Прямые {a} и {b} параллельны — общей точки нет.', 'The lines {a} and {b} are parallel: they have no common point.', 0, 'Die Geraden {a} und {b} sind parallel: Es gibt keinen gemeinsamen Punkt.', 'Les droites {a} et {b} sont parallèles : elles n’ont aucun point commun.', 'Las rectas {a} y {b} son paralelas: no tienen ningún punto común.', '直线{a}和{b}平行，没有公共点。'],
+  lThru: ['через {a} параллельно {b}', 'the line through {a} parallel to {b}', 0, 'die Gerade durch {a} parallel zu {b}', 'la droite passant par {a} et parallèle à ({b})', 'la recta por {a} paralela a {b}', '过{a}且平行于{b}的直线'],
+  mCross: ['Прямые {a} и {b} лежат в одной плоскости и пересекаются — отмечена точка {p}.', '{a} and {b} lie in one plane and intersect: point {p} is marked.', 0, '{a} und {b} liegen in einer Ebene und schneiden sich: Punkt {p} ist markiert.', '{a} et {b} sont coplanaires et sécantes : le point {p} est marqué.', '{a} y {b} están en un mismo plano y se cortan: punto {p} marcado.', '{a}和{b}在同一平面内且相交，已标出点{p}。'],
+  mCrossF: ['Прямые {a} и {b} лежат в одной плоскости {f} и пересекаются — отмечена точка {p}.', '{a} and {b} lie in the plane {f} and intersect: point {p} is marked.', 0, '{a} und {b} liegen in der Ebene {f} und schneiden sich: Punkt {p} ist markiert.', '{a} et {b} sont dans le plan ({f}) et sont sécantes : le point {p} est marqué.', '{a} y {b} están en el plano {f} y se cortan: punto {p} marcado.', '{a}和{b}都在平面{f}内且相交，已标出点{p}。'],
+  mSkew: ['Прямые {a} и {b} скрещиваются: они не лежат в одной плоскости, и общей точки в пространстве у них нет.', '{a} and {b} are skew lines: they do not lie in one plane, so in space they have no common point.', 0, '{a} und {b} sind windschief: Sie liegen nicht in einer Ebene und haben im Raum keinen gemeinsamen Punkt.', '{a} et {b} ne sont pas coplanaires : dans l’espace, elles n’ont aucun point commun.',
+    '{a} y {b} son rectas que se cruzan: no están en un mismo plano y en el espacio no tienen ningún punto común.', '{a}和{b}是异面直线：它们不在同一平面内，在空间中没有公共点。'],
+  mParal: ['Прямые {a} и {b} параллельны — общей точки нет.', '{a} and {b} are parallel: they have no common point.', 0, '{a} und {b} sind parallel: Es gibt keinen gemeinsamen Punkt.', '{a} et {b} sont parallèles : elles n’ont aucun point commun.', '{a} y {b} son paralelas: no tienen ningún punto común.', '{a}和{b}平行，没有公共点。'],
   mNoRef: ['{a} и {b} не лежат в плоскости одной грани — такой прямой-образца нет. Начните заново.', '{a} and {b} do not lie in the plane of one face, so this cannot be a reference line. Start again.', '{a} and {b} do not lie in the plane of one face, so this cannot be a reference line. Start over.', '{a} und {b} liegen nicht in der Ebene einer Fläche, das geht nicht als Ausgangsgerade. Beginne neu.', '{a} et {b} ne sont pas dans le plan d’une même face : cette droite de référence est impossible. Recommence.',
     '{a} y {b} no están en el plano de una misma cara: no sirve como recta de referencia. Empieza de nuevo.', '{a}和{b}不在同一个面所在的平面内，不能作参照直线。请重新选。'],
   mNoParC: ['Точка {t} не лежит ни в одной грани, которой параллельна прямая {ab}, — параллельную здесь не провести.', 'Point {t} is not on any face parallel to the line {ab}, so the parallel cannot be drawn here.', 0, 'Punkt {t} liegt in keiner Fläche, zu der die Gerade {ab} parallel ist. Hier geht keine Parallele.', 'Le point {t} n’est sur aucune face parallèle à la droite ({ab}) : on ne peut pas tracer la parallèle ici.',
@@ -1599,6 +1600,7 @@ W({
   mPicked: ['Точка {a} уже отмечена. Чтобы убрать последнюю, нажмите на неё ещё раз.', 'Point {a} is already marked. To remove the last one, tap it again.', 0, 'Punkt {a} ist schon markiert. Den letzten entfernst du durch erneutes Antippen.', 'Le point {a} est déjà marqué. Pour enlever le dernier, touche-le encore une fois.', 'El punto {a} ya está marcado. Para quitar el último, tócalo otra vez.', '点{a}已经选过了。要取消最后一个点，再点它一次。'],
   mExt: ['Ребро {e} продлено. Теперь отметьте его пересечение с другой прямой этой плоскости.', 'The edge {e} is extended. Now mark where it meets another line of this plane.', 0, 'Kante {e} ist verlängert. Markiere jetzt ihren Schnittpunkt mit einer anderen Geraden dieser Ebene.', 'L’arête [{e}] est prolongée. Marque maintenant son intersection avec une autre droite de ce plan.', 'Arista {e} prolongada. Marca ahora su corte con otra recta de ese plano.', '棱{e}已延长。现在标出它与该平面内另一条直线的交点。'],
   mDrawn: ['Проведена прямая {l}.', 'Line drawn: {l}.', 0, 'Gerade gezeichnet: {l}.', 'Droite tracée : {l}.', 'Recta trazada: {l}.', '已画出直线：{l}。'],
+  mDrawnPar: ['Проведена прямая через {a} параллельно {b}.', 'Line drawn through {a}, parallel to {b}.', 0, 'Gerade durch {a} gezeichnet, parallel zu {b}.', 'Droite tracée par {a}, parallèle à ({b}).', 'Recta trazada por {a}, paralela a {b}.', '已过{a}画出{b}的平行线。'],
   mNew: [{ one: 'Новая точка: {p}.', few: 'Новые точки: {p}.', many: 'Новые точки: {p}.' }, { one: 'New point: {p}.', other: 'New points: {p}.' }, 0, { one: 'Neuer Punkt: {p}.', other: 'Neue Punkte: {p}.' }, { one: 'Nouveau point : {p}.', other: 'Nouveaux points : {p}.' }, { one: 'Punto nuevo: {p}.', other: 'Puntos nuevos: {p}.' }, { other: '新的点：{p}。' }],
   mNoFace: ['{a} и {b} не лежат в плоскости одной грани: прямая {ab} пойдёт сквозь фигуру, а не по грани.', '{a} and {b} do not lie in the plane of one face: the line {ab} would go through the solid, not along a face.', 0, '{a} und {b} liegen nicht in der Ebene einer Fläche: Die Gerade {ab} ginge durch den Körper, nicht über eine Fläche.', '{a} et {b} ne sont pas dans le plan d’une même face : la droite ({ab}) traverserait le solide au lieu de suivre une face.',
     '{a} y {b} no están en el plano de una misma cara: la recta {ab} atravesaría el cuerpo en vez de ir por una cara.', '{a}和{b}不在同一个面所在的平面内：直线{ab}会穿过几何体内部，而不在面上。'],
@@ -1612,7 +1614,7 @@ W({
   rBad: ['<b>Неверно.</b>', '<b>Not right.</b>', 0, '<b>Falsch.</b>', '<b>Ce n’est pas ça.</b>', '<b>No es correcto.</b>', '<b>不对。</b>'],
   rSec: ['Сечение — {t} {p}.', 'The cross-section is the {t} {p}.', 0, 'Die Schnittfigur ist das {t} {p}.', 'La section est un {t} : {p}.', 'La sección es el {t} {p}.', '截面是{t}{p}。'],
   rHint: ['С подсказкой — в серию не идёт.', 'With a hint, so it does not count towards the streak.', 'With a hint, so it does not count toward the streak.', 'Mit Hilfe – zählt nicht für die Serie.', 'Avec l’aide : ne compte pas pour la série.', 'Con ayuda: no cuenta para la racha.', '用过提示，不计入连对。'],
-  rMast: ['Тип освоен ✓', 'Type mastered ✓', 0, 'Aufgabenart sicher ✓', 'Type maîtrisé ✓', 'Tipo dominado ✓', '这一类已掌握 ✓'],
+  rMast: ['Тип освоен ✓', 'Type mastered ✓', 0, 'Aufgabenart geschafft ✓', 'Type maîtrisé ✓', 'Tipo dominado ✓', '这一类已掌握 ✓'],
   rRow: ['Серия: {a} из {b}', 'Streak: {a} of {b}', 0, 'Serie: {a} von {b}', 'Série : {a} sur {b}', 'Racha: {a} de {b}', '连对：{a}/{b}'],
   rSideOk: ['Сторона {s} построена правильно.', 'Side {s} is drawn correctly.', 0, 'Seite {s} ist richtig gezeichnet.', 'Le côté [{s}] est bien tracé.', 'El lado {s} está bien dibujado.', '边{s}画得没有错。'],
   rWrong: [{ one: 'Неверна сторона {s}.', few: 'Неверны стороны {s}.', many: 'Неверны стороны {s}.' }, { one: 'The wrong side is {s}.', other: 'The wrong sides are {s}.' }, 0, { one: 'Falsch ist die Seite {s}.', other: 'Falsch sind die Seiten {s}.' }, { one: 'Le côté faux est {s}.', other: 'Les côtés faux sont {s}.' }, { one: 'El lado incorrecto es {s}.', other: 'Los lados incorrectos son {s}.' }, { other: '画错的边是{s}。' }],
@@ -1634,7 +1636,7 @@ W({
   lsNext: ['Следующий урок: {t}', 'Next lesson: {t}', 0, 'Nächste Lektion: {t}', 'Leçon suivante : {t}', 'Siguiente lección: {t}', '下一课：{t}'],
 
   // ---------- окно «Прогресс» ----------
-  pLine: ['освоено\u00a0{a}\u00a0из\u00a0{b} · решено\u00a0{c}', 'mastered\u00a0{a}\u00a0of\u00a0{b} · solved\u00a0{c}', 0, 'sicher\u00a0{a}\u00a0von\u00a0{b} · gelöst\u00a0{c}', 'maîtrisés\u00a0{a}\u00a0sur\u00a0{b} · résolus\u00a0{c}', 'dominados\u00a0{a}\u00a0de\u00a0{b} · resueltos\u00a0{c}', '已掌握\u00a0{a}/{b} · 已解\u00a0{c}'],
+  pLine: ['освоено\u00a0{a}\u00a0из\u00a0{b} · решено\u00a0{c}', 'mastered\u00a0{a}\u00a0of\u00a0{b} · solved\u00a0{c}', 0, 'geschafft\u00a0{a}\u00a0von\u00a0{b} · gelöst\u00a0{c}', 'maîtrisés\u00a0{a}\u00a0sur\u00a0{b} · résolus\u00a0{c}', 'dominados\u00a0{a}\u00a0de\u00a0{b} · resueltos\u00a0{c}', '已掌握\u00a0{a}/{b} · 已解\u00a0{c}'],
   pSave: ['Сохранить прогресс', 'Save progress', 0, 'Fortschritt sichern', 'Sauvegarder', 'Guardar progreso', '保存进度'],
   pLoad: ['Загрузить прогресс', 'Load progress', 0, 'Fortschritt laden', 'Charger', 'Cargar progreso', '载入进度'],
   pSaveNote: ['Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «{pLoad}» — на любом устройстве.', 'Copy the code and send it to yourself or your tutor. To load it on any device, use “{pLoad}”.', 'Copy the code and send it to yourself or your tutor. To load it on any device, use “{pLoad}.”', 'Kopiere den Code und schicke ihn dir selbst oder deiner Lehrkraft. Laden kannst du ihn auf jedem Gerät mit „{pLoad}“.',
@@ -1706,7 +1708,7 @@ W({
     'The lines {l} and {e} lie in the same plane {f}, so we extend them until they meet at {x}. {x} lies on {l}, so it is in the cutting plane; it also lies on the line {e}, so it is in the plane {g}.', 0,
     'Die Geraden {l} und {e} liegen in derselben Ebene {f}. Wir verlängern sie bis zum Schnittpunkt {x}. {x} liegt auf {l}, also in der Schnittebene, und auf der Geraden {e}, also in der Ebene {g}.',
     'Les droites ({l}) et ({e}) sont dans le même plan ({f}) : on les prolonge jusqu’à leur intersection {x}. {x} est sur ({l}), donc dans le plan de coupe, et sur ({e}), donc dans le plan ({g}).',
-    'Las rectas {l} y {e} están en el mismo plano {f}: las prolongamos hasta que se cortan en {x}. {x} está en {l}, luego está en el plano de corte, y está en la recta {e}, luego está en el plano {g}.',
+    'Las rectas {l} y {e} están en el mismo plano {f}: las prolongamos hasta que se corten en {x}. {x} está en {l}, luego está en el plano de corte, y está en la recta {e}, luego está en el plano {g}.',
     '直线{l}和{e}在同一平面{f}内，把它们延长，相交于点{x}。{x}在{l}上，所以在截平面内；{x}又在直线{e}上，所以也在平面{g}内。'],
   sJoin: ['{a} и {b} лежат в одной грани {f} — соединяем. Секущая плоскость и плоскость грани пересекаются по прямой {ab}, поэтому отрезок {ab} — сторона сечения.', '{a} and {b} lie on the same face {f}, so we join them. The cutting plane meets the plane of this face in the line {ab}, so the segment {ab} is a side of the cross-section.', '{a} and {b} lie on the same face {f}, so we connect them. The cutting plane meets the plane of this face in the line {ab}, so the segment {ab} is a side of the cross-section.',
     '{a} und {b} liegen in derselben Fläche {f}, wir verbinden sie. Die Schnittebene und die Ebene dieser Fläche schneiden sich in der Geraden {ab}, also ist die Strecke {ab} eine Seite der Schnittfigur.', '{a} et {b} sont sur la même face {f} : on les relie. Le plan de coupe et le plan de cette face se coupent suivant la droite ({ab}), donc le segment [{ab}] est un côté de la section.',
@@ -1754,23 +1756,23 @@ W({
   oNew: [{ one: 'Новая вершина — {p}.', few: 'Новые вершины — {p}.', many: 'Новые вершины — {p}.' }, { one: 'New vertex: {p}.', other: 'New vertices: {p}.' }, 0, { one: 'Neue Ecke: {p}.', other: 'Neue Ecken: {p}.' }, { one: 'Nouveau sommet : {p}.', other: 'Nouveaux sommets : {p}.' }, { one: 'Vértice nuevo: {p}.', other: 'Vértices nuevos: {p}.' }, { other: '新顶点：{p}。' }],
   oDrawn: ['Проведённая прямая', 'The line you drew', 0, 'Die gezeichnete Gerade', 'La droite tracée', 'La recta trazada', '已画的直线'],
   oX: ['{l} и {e} лежат в одной плоскости {f} — продлеваем их до пересечения. Точка {x} лежит и на {e}, и в секущей плоскости.', '{l} and {e} lie in the same plane {f}, so we extend them until they meet. Point {x} lies both on {e} and in the cutting plane.', 0, '{l} und {e} liegen in derselben Ebene {f}. Wir verlängern sie bis zum Schnittpunkt. {x} liegt auf {e} und in der Schnittebene.',
-    '{l} et ({e}) sont dans le même plan ({f}) : on les prolonge jusqu’à leur intersection. Le point {x} est à la fois sur ({e}) et dans le plan de coupe.', '{l} y {e} están en el mismo plano {f}: las prolongamos hasta que se cortan. El punto {x} está en {e} y también en el plano de corte.', '{l}和{e}在同一平面{f}内，延长后相交。点{x}既在{e}上，又在截平面内。'],
+    '{l} et ({e}) sont dans le même plan ({f}) : on les prolonge jusqu’à leur intersection. Le point {x} est à la fois sur ({e}) et dans le plan de coupe.', '{l} y {e} están en el mismo plano {f}: las prolongamos hasta que se corten. El punto {x} está en {e} y también en el plano de corte.', '{l}和{e}在同一平面{f}内，延长后相交。点{x}既在{e}上，又在截平面内。'],
   oJoin: ['{a} и {b} лежат в плоскости грани {f} — соединяем.', '{a} and {b} lie in the plane of the face {f}, so we join them.', '{a} and {b} lie in the plane of the face {f}, so we connect them.', '{a} und {b} liegen in der Ebene der Fläche {f}, wir verbinden sie.', '{a} et {b} sont dans le plan de la face {f} : on les relie.', '{a} y {b} están en el plano de la cara {f}: los unimos.', '{a}和{b}都在面{f}所在的平面内，连接它们。'],
   oTrace: ['{a} и {b} лежат в плоскости {f}: прямая {ab} — след секущей плоскости, он даёт точки на продолжениях рёбер.', '{a} and {b} lie in the plane {f}: the line {ab} is a trace of the cutting plane and gives points on the extended edges.', 0, '{a} und {b} liegen in der Ebene {f}: Die Gerade {ab} ist eine Spurgerade und liefert Punkte auf den verlängerten Kanten.', '{a} et {b} sont dans le plan ({f}) : la droite ({ab}) est une trace du plan de coupe, elle donne des points sur les arêtes prolongées.',
     '{a} y {b} están en el plano {f}: la recta {ab} es una traza del plano de corte y da puntos en las prolongaciones de las aristas.', '{a}和{b}都在平面{f}内：直线{ab}是截平面的一条迹线，由它可得到棱的延长线上的点。'],
-  oPar: ['Грани {g} и {f} параллельны — их сечения параллельны. Через {t} проводим прямую, параллельную {ab}.', 'The faces {g} and {f} are parallel, so the plane cuts them along parallel lines. We draw the line through {t} parallel to {ab}.', 0, 'Die Flächen {g} und {f} sind parallel, also auch ihre Schnittgeraden. Wir zeichnen durch {t} die Parallele zu {ab}.', 'Les faces {g} et {f} sont parallèles : le plan les coupe suivant des droites parallèles. On trace par {t} la parallèle à ({ab}).',
-    'Las caras {g} y {f} son paralelas, así que el plano las corta en rectas paralelas. Trazamos por {t} la paralela a {ab}.', '面{g}与面{f}平行，所以截平面与它们的交线平行。过{t}作{ab}的平行线。'],
-  oCond: ['Проводим такую прямую через {t}.', 'We draw this line through {t}.', 0, 'Wir zeichnen sie durch {t}.', 'On trace cette droite par {t}.', 'Trazamos esa recta por {t}.', '过{t}作这条直线。'],
+  oPar: ['Грани {g} и {f} параллельны — их сечения параллельны. Через {t} проводим прямую, параллельную {ab}.', 'The faces {g} and {f} are parallel, so the plane cuts them along parallel lines. We draw the line through {t} parallel to {ab}.', 0, 'Die Flächen {g} und {f} sind parallel, also schneidet die Schnittebene sie in parallelen Geraden. Wir zeichnen durch {t} die Parallele zu {ab}.', 'Les faces {g} et {f} sont parallèles : le plan les coupe suivant des droites parallèles. On trace par {t} la parallèle à ({ab}).',
+    'Las caras {g} y {f} son paralelas, así que el plano las corta en rectas paralelas. Trazamos por {t} la paralela a {ab}.', '面{g}与面{f}平行，所以截平面与这两个面相交所得的两条交线互相平行。过{t}作{ab}的平行线。'],
+  oCond: ['Проводим такую прямую через {t}.', 'So we draw the parallel through {t}.', 0, 'Wir zeichnen die Parallele durch {t}.', 'On trace donc la parallèle passant par {t}.', 'Trazamos entonces la paralela por {t}.', '过{t}作它的平行线。'],
 
   eCut: ['Точки {a} и {b} не лежат в одной грани: отрезок {ab} идёт внутри фигуры, а стороны сечения лежат на гранях. Здесь пропущена вершина на ребре {e}.', 'The points {a} and {b} do not lie on one face: the segment {ab} goes inside the solid, but the sides of a cross-section lie on faces. A vertex on the edge {e} is missing here.', 0,
     '{a} und {b} liegen in keiner gemeinsamen Fläche: {ab} verläuft im Körperinneren, die Seiten einer Schnittfigur liegen aber auf Flächen. Es fehlt eine Ecke auf der Kante {e}.', '{a} et {b} ne sont pas sur une même face : [{ab}] passe à l’intérieur du solide, alors que les côtés d’une section sont sur les faces. Il manque un sommet sur l’arête [{e}].',
     '{a} y {b} no están en una misma cara: {ab} va por dentro del cuerpo, y los lados de una sección están en las caras. Falta un vértice en la arista {e}.', '点{a}和{b}不在同一个面内：线段{ab}在几何体内部，而截面的边都在各个面上。这里漏掉了棱{e}上的一个顶点。'],
   eMove: ['Грани {g} и {f} параллельны, поэтому стороны {s} и {u} должны быть параллельны, а здесь это не так. Вершина {p} построена неверно.', 'The faces {g} and {f} are parallel, so the sides {s} and {u} must be parallel, but here they are not. The vertex {p} is wrong.', 0,
-    'Die Flächen {g} und {f} sind parallel, also müssen es auch die Seiten {s} und {u} sein. Die Ecke {p} ist falsch.', 'Les faces {g} et {f} sont parallèles, donc les côtés [{s}] et [{u}] doivent être parallèles. Ici, ils ne le sont pas. Le sommet {p} est mal placé.',
+    'Die Flächen {g} und {f} sind parallel, also müssten auch die Seiten {s} und {u} parallel sein. Hier sind sie es nicht. Die Ecke {p} ist falsch.', 'Les faces {g} et {f} sont parallèles, donc les côtés [{s}] et [{u}] doivent être parallèles. Ici, ils ne le sont pas. Le sommet {p} est mal placé.',
     'Las caras {g} y {f} son paralelas, así que los lados {s} y {u} deben ser paralelos, y aquí no lo son. El vértice {p} está mal construido.', '面{g}与面{f}平行，所以边{s}与{u}应当平行，但这里不平行。顶点{p}作错了。'],
   eTwice: ['Эти стороны лежат в одной грани {f}, а две плоскости пересекаются по одной прямой: на грани — не больше одной стороны сечения. {a} и {b} надо соединить сразу.', 'These sides lie on the same face {f}, but two planes meet in one line, so a face has at most one side of the cross-section. {a} and {b} must be joined directly.', 'These sides lie on the same face {f}, but two planes meet in one line, so a face has at most one side of the cross-section. {a} and {b} must be connected directly.',
-    'Diese Seiten liegen in einer Fläche {f}. Zwei Ebenen schneiden sich aber in nur einer Geraden: höchstens eine Seite pro Fläche. Verbinde {a} und {b} direkt.', 'Ces côtés sont sur une même face {f}. Or deux plans se coupent suivant une seule droite : au plus un côté par face. Il faut relier {a} et {b} directement.',
-    'Estos lados están en una misma cara {f}, pero dos planos se cortan en una sola recta: como mucho un lado por cara. {a} y {b} se unen directamente.', '这两条边在同一个面{f}内，而两个平面只有一条交线：每个面上最多有截面的一条边。应当直接连接{a}和{b}。'],
+    'Diese Seiten liegen in derselben Fläche {f}. Zwei Ebenen schneiden sich aber in nur einer Geraden: höchstens eine Seite pro Fläche. Verbinde {a} und {b} direkt.', 'Ces côtés sont sur la même face {f}. Or deux plans se coupent suivant une seule droite : au plus un côté par face. Il faut relier {a} et {b} directement.',
+    'Estos lados están en la misma cara {f}, pero dos planos se cortan en una sola recta: como mucho un lado por cara. Hay que unir {a} y {b} directamente.', '这两条边在同一个面{f}内，而两个平面只有一条交线：每个面上最多有截面的一条边。应当直接连接{a}和{b}。'],
 });
 
 // ===== 07-words-lessons.js =====
@@ -1778,7 +1780,7 @@ W({
 // l_… — название урока, h_… — текст (html). Показывается на языке интерфейса: урок — это объяснение, как и шаги решения.
 // Для каждого урока: ru, en (английский США — тот же текст с заменами usOf), de, fr, es, zh. Русский — как в версии 10, буква в букву.
 // Названия кнопок и типов — подстановками ({bPar}, {kErr}…), чтобы не разошлись с самими кнопками.
-const usOf = (s) => s.replace(/cuboid/g, 'rectangular prism').replace(/Square-based/g, 'Square').replace(/”([.,])/g, '$1”').replace(/questions/g, 'problems').replace(/question/g, 'problem')
+const usOf = (s) => s.replace('in a cuboid or a prism', 'in any prism, including a rectangular one').replace(/cuboid/g, 'rectangular prism').replace(/Square-based/g, 'Square').replace(/”([.,])/g, '$1”').replace(/questions/g, 'problems').replace(/question/g, 'problem')
   .replace(/neighbouring/g, 'neighboring').replace(/practise/g, 'practice');
 const lessonWords = (id, o) => {
   const L = window.L10N, put = (lang, [t, h]) => L.add(lang, { ['l_' + id]: t, ['h_' + id]: h });
@@ -1808,12 +1810,12 @@ lessonWords('how', {
 <p><b>Die Hilfe</b> ist die Schaltfläche neben „3D“. Ist sie an, erscheinen Schnittpunkte von selbst, aber nur echte: Kreuzen sich zwei Geraden in der Zeichnung und es erscheint kein Punkt, dann sind sie windschief. Ist die Hilfe aus, verlängerst du eine Kante mit einer Geraden durch zwei ihrer Punkte und markierst einen Schnittpunkt durch Antippen.</p>
 <p><b>{bStep}.</b> Kommst du nicht weiter, macht die App den nächsten Schritt in deiner Zeichnung und erklärt ihn. Danach konstruierst du selbst weiter.</p>
 <p><b>3D.</b> Du kannst den Körper drehen und in der gedrehten Ansicht weiterkonstruieren. So siehst du sofort, welche Geraden windschief sind. Tippe noch einmal auf „3D“, dann kommt das gewohnte Schrägbild zurück.</p>
-<p>Eine Aufgabenart ist sicher, wenn du drei Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe, „{bStep}“ und „{bSol}“.</p>`],
+<p>Eine Aufgabenart ist geschafft, wenn du drei Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe, „{bStep}“ und „{bSol}“.</p>`],
   fr: ['Comment utiliser l’appli', `<p>Chaque exercice donne un solide et une condition : par quels points passe le plan ou à quoi il est parallèle. Il faut construire la <b>section</b>, c’est-à-dire le polygone suivant lequel le plan coupe le solide.</p>
 <p><b>{bLine}.</b> Touche deux points : la droite passe par ces points. Ils doivent être dans le plan d’une même face, sinon l’appli t’explique pourquoi on ne peut pas les relier.</p>
 <p><b>{bPar}.</b> Touche deux points de la droite de référence, puis le point par lequel doit passer la parallèle.</p>
 <p><b>{bSec}.</b> Quand tu as trouvé les sommets, touche-les dans l’ordre en faisant le tour, puis touche « {bCheck} ».</p>
-<p><b>L’aide</b> est le bouton à côté de « 3D ». Quand elle est activée, les points d’intersection apparaissent tout seuls, mais seulement les vrais : si deux droites se croisent sur la figure et qu’aucun point n’apparaît, elles ne sont pas coplanaires. Quand l’aide est désactivée, on prolonge une arête en traçant la droite par deux de ses points et on marque une intersection en la touchant.</p>
+<p><b>L’aide</b> est le bouton à côté de « 3D ». Quand elle est activée, les points d’intersection apparaissent tout seuls, mais seulement les vrais : si deux droites se croisent sur la figure et qu’aucun point n’apparaît, elles ne sont pas coplanaires. Quand l’aide est désactivée, on prolonge une arête en traçant la droite passant par deux de ses points et on marque une intersection en la touchant.</p>
 <p><b>{bStep}.</b> Tu es bloqué ? L’appli fait l’étape suivante sur ta figure et l’explique. Ensuite, tu peux continuer sans aide.</p>
 <p><b>3D.</b> Tu peux faire tourner le solide et continuer à construire dans cette position. On voit tout de suite quelles droites ne sont pas coplanaires. Touche encore « 3D » pour revenir à la vue en perspective habituelle.</p>
 <p>Un type d’exercice est maîtrisé après trois exercices de suite réussis dès la première vérification, sans l’aide, ni « {bStep} », ni « {bSol} ».</p>`],
@@ -1821,7 +1823,7 @@ lessonWords('how', {
 <p><b>{bLine}.</b> Toca dos puntos y se trazará la recta que pasa por ellos. Los puntos deben estar en el plano de una misma cara; si no, la aplicación te explica por qué no se pueden unir.</p>
 <p><b>{bPar}.</b> Toca dos puntos de la recta de referencia y luego el punto por el que debe pasar la paralela.</p>
 <p><b>{bSec}.</b> Cuando tengas los vértices, tócalos en orden siguiendo el contorno y pulsa «{bCheck}».</p>
-<p><b>La ayuda</b> es el botón junto a «3D». Si está activada, los puntos de corte aparecen solos, pero solo los verdaderos: si dos rectas se ven cortarse en la figura y no aparece ningún punto, es que se cruzan en el espacio. Con la ayuda desactivada, una arista se prolonga con la recta que pasa por dos de sus puntos, y un corte se marca tocándolo.</p>
+<p><b>La ayuda</b> es el botón junto a «3D». Si está activada, los puntos de corte aparecen solos, pero solo los verdaderos: si dos rectas parecen cortarse en la figura y no aparece ningún punto, es que se cruzan sin cortarse: no están en un mismo plano. Con la ayuda desactivada, una arista se prolonga con la recta que pasa por dos de sus puntos, y un corte se marca tocándolo.</p>
 <p><b>{bStep}.</b> Si te atascas, la aplicación da el siguiente paso en tu figura y lo explica. Después puedes seguir por tu cuenta.</p>
 <p><b>3D.</b> Puedes girar el cuerpo y seguir construyendo en esa posición. Se ve enseguida qué rectas se cruzan sin cortarse. Toca «3D» otra vez para volver a la vista habitual.</p>
 <p>Un tipo de ejercicio está dominado cuando resuelves bien tres seguidos a la primera, sin la ayuda, sin «{bStep}» y sin «{bSol}».</p>`],
@@ -1840,11 +1842,11 @@ lessonWords('sec', {
 <p><b>Точки разных граней не соединяют.</b> Например, если K на ребре DA, а M на ребре BC, отрезок KM идёт сквозь пирамиду, а не по её поверхности, — сторон сечения так не найти.</p>
 <p>На одной грани — не больше одной стороны сечения: плоскости пересекаются только по одной прямой.</p>`],
   en: ['What is a cross-section?', `<p>A <b>cutting plane</b> is a plane that cuts through a polyhedron. The part of the plane inside the polyhedron is the <b>cross-section</b>. It is a polygon: its sides lie on the faces and its vertices lie on the edges.</p>
-<p><b>The main rule.</b> If two points of the cutting plane lie on the same face, join them: this is a side of the cross-section. Why: if two points of a line lie in a plane, the whole line lies in that plane. So the line through these points lies both in the cutting plane and in the plane of the face. Two different planes meet in exactly one line, and this is it.</p>
+<p><b>The main rule.</b> If two points of the cutting plane lie on the same face, join them: this is a side of the cross-section. Why: if two points of a line lie in a plane, the whole line lies in that plane. So the line through these points lies both in the cutting plane and in the plane of the face. Two planes that intersect meet in exactly one line, and this is it.</p>
 <p><b>Do not join points of different faces.</b> For example, if K is on the edge DA and M is on the edge BC, the segment KM goes through the pyramid, not along its surface. You cannot find the sides of the cross-section this way.</p>
 <p>A face has at most one side of the cross-section, because two planes meet in only one line.</p>`],
-  de: ['Was ist eine Schnittfigur?', `<p>Eine <b>Schnittebene</b> ist eine Ebene, die einen Körper schneidet. Der Teil der Ebene im Inneren des Körpers ist die <b>Schnittfigur</b>. Sie ist ein Vieleck: Ihre Seiten liegen auf den Flächen, ihre Ecken auf den Kanten.</p>
-<p><b>Die wichtigste Regel.</b> Liegen zwei Punkte der Schnittebene in derselben Fläche, verbinden wir sie: Das ist eine Seite der Schnittfigur. Warum? Liegen zwei Punkte einer Geraden in einer Ebene, dann liegt die ganze Gerade in dieser Ebene. Die Gerade durch die beiden Punkte liegt also in der Schnittebene und in der Ebene der Fläche. Zwei verschiedene Ebenen schneiden sich in genau einer Geraden, und das ist sie.</p>
+  de: ['Was ist eine Schnittfigur?', `<p>Eine <b>Schnittebene</b> ist eine Ebene, die ein Polyeder (einen Vielflächner) schneidet. Der Teil der Ebene im Inneren des Polyeders ist die <b>Schnittfigur</b>. Sie ist ein Vieleck: Ihre Seiten liegen auf den Flächen, ihre Ecken auf den Kanten.</p>
+<p><b>Die wichtigste Regel.</b> Liegen zwei Punkte der Schnittebene in derselben Fläche, verbinden wir sie: Das ist eine Seite der Schnittfigur. Warum? Liegen zwei Punkte einer Geraden in einer Ebene, dann liegt die ganze Gerade in dieser Ebene. Die Gerade durch die beiden Punkte liegt also in der Schnittebene und in der Ebene der Fläche. Schneiden sich zwei Ebenen, dann in genau einer Geraden, und das ist sie.</p>
 <p><b>Punkte verschiedener Flächen verbindet man nicht.</b> Liegt zum Beispiel K auf der Kante DA und M auf der Kante BC, dann verläuft die Strecke KM durch die Pyramide und nicht über ihre Oberfläche. So findet man keine Seiten der Schnittfigur.</p>
 <p>In jeder Fläche liegt höchstens eine Seite der Schnittfigur, denn zwei Ebenen schneiden sich nur in einer Geraden.</p>`],
   fr: ['Qu’est-ce qu’une section ?', `<p>Un <b>plan de coupe</b> est un plan qui coupe un polyèdre. La partie du plan située à l’intérieur du polyèdre est la <b>section</b>. C’est un polygone : ses côtés sont sur les faces et ses sommets sur les arêtes.</p>
@@ -1924,14 +1926,14 @@ lessonWords('trace', {
   de: ['Das Spurgeraden-Verfahren', `<p>Manchmal kennt man in einer Fläche nur einen Punkt der Schnittfigur, und parallele Flächen gibt es nicht. Dann suchen wir den zweiten Punkt auf der <b>Verlängerung einer Kante</b>.</p>
 <p>Eine <b>Spurgerade</b> ist die Gerade, in der die Schnittebene die Ebene einer Fläche schneidet. Die Strecke KL ist ein Teil der Spurgeraden in der Ebene der Fläche ABD.</p>
 <p><b>Warum das funktioniert.</b> Die Gerade KL und die Kante DA liegen in derselben Ebene ABD, also kann man sie bis zu einem Schnittpunkt X verlängern. X liegt auf KL, also in der Schnittebene. X liegt auf der Geraden DA, also auch in der Ebene der Fläche ACD. Jetzt gibt es in der Ebene ACD zwei Punkte der Schnittebene: X und M. Wir zeichnen XM: Das ist die Spurgerade in ACD, und sie liefert eine neue Ecke.</p>
-<p><b>Wichtig:</b> Bis zu einem Schnittpunkt verlängern darf man nur Geraden derselben Ebene. Geraden aus verschiedenen Flächen sind meist windschief: In der Zeichnung „kreuzen“ sie sich, im Raum nicht.</p>`],
+<p><b>Wichtig:</b> Bis zu einem Schnittpunkt verlängern darf man nur Geraden derselben Ebene. Geraden aus verschiedenen Flächen sind meist windschief: In der Zeichnung „schneiden“ sie sich, im Raum nicht.</p>`],
   fr: ['La méthode des traces', `<p>Parfois, on ne connaît qu’un seul point de la section sur une face, et il n’y a pas de faces parallèles. On cherche alors un deuxième point sur le <b>prolongement d’une arête</b>.</p>
 <p>Une <b>trace</b> est la droite d’intersection du plan de coupe avec le plan d’une face. Le segment [KL] fait partie de la trace sur le plan de la face ABD.</p>
 <p><b>Pourquoi ça marche.</b> La droite (KL) et l’arête [DA] sont dans le même plan (ABD) : on peut donc les prolonger jusqu’à leur intersection X. X est sur (KL), donc dans le plan de coupe. X est sur (DA), donc aussi dans le plan de la face ACD. Le plan (ACD) contient maintenant deux points du plan de coupe : X et M. On trace (XM) : c’est la trace sur ACD, et elle donne un nouveau sommet.</p>
 <p><b>Important :</b> on ne peut prolonger jusqu’à une intersection que des droites d’un même plan. Des droites prises sur des faces différentes sont le plus souvent non coplanaires : elles se « croisent » sur la figure, mais pas dans l’espace.</p>`],
   es: ['El método de las trazas', `<p>A veces en una cara solo se conoce un punto de la sección y no hay caras paralelas. Entonces buscamos el segundo punto en la <b>prolongación de una arista</b>.</p>
 <p>Una <b>traza</b> es la recta en que el plano de corte corta el plano de una cara. El segmento KL es parte de la traza en el plano de la cara ABD.</p>
-<p><b>Por qué funciona.</b> La recta KL y la arista DA están en el mismo plano ABD, así que se pueden prolongar hasta que se cortan en un punto X. X está en KL, luego está en el plano de corte. X está en la recta DA, luego también está en el plano de la cara ACD. Ahora en el plano ACD hay dos puntos del plano de corte: X y M. Trazamos XM: es la traza en ACD, y nos da un vértice nuevo.</p>
+<p><b>Por qué funciona.</b> La recta KL y la arista DA están en el mismo plano ABD, así que se pueden prolongar hasta que se corten en un punto X. X está en KL, luego está en el plano de corte. X está en la recta DA, luego también está en el plano de la cara ACD. Ahora en el plano ACD hay dos puntos del plano de corte: X y M. Trazamos XM: es la traza en ACD, y nos da un vértice nuevo.</p>
 <p><b>Importante:</b> solo se pueden prolongar hasta cortarse rectas de un mismo plano. Las rectas de caras distintas normalmente se cruzan: en la figura parece que se cortan, pero en el espacio no.</p>`],
   zh: ['迹线法', `<p>有时一个面内只知道截面的一个点，又没有平行的面可用。这时到<b>棱的延长线</b>上去找第二个点。</p>
 <p><b>迹线</b>是截平面与某个面所在平面的交线。线段KL就是截平面在面ABD所在平面上的迹线的一部分。</p>
@@ -2128,14 +2130,14 @@ lessonWords('check', {
 <p>4. <b>Стороны на параллельных гранях параллельны</b> (в параллелепипеде и призме). Если на рисунке они явно не параллельны — где-то ошибка.</p>
 <p>5. <b>Вершины по порядку:</b> соседние вершины лежат в одной грани.</p>
 <p>Потренироваться можно в задании «Найдите ошибку»: сечение уже построено, но с ошибкой.</p>`],
-  en: ['How to check yourself', `<p>Before you press “{bCheck}”, go through this list:</p>
+  en: ['How to check your work', `<p>Before you press “{bCheck}”, go through this list:</p>
 <p>1. <b>Every side lies on a face</b>, and no face has more than one side.</p>
 <p>2. <b>The vertices of the cross-section are on edges.</b> Points on extended edges and points inside faces are never vertices.</p>
 <p>3. <b>The cross-section is convex</b>: it is the part of a plane inside a convex polyhedron.</p>
 <p>4. <b>Sides on parallel faces are parallel</b> (in a cuboid or a prism). If they are clearly not parallel in the drawing, there is a mistake somewhere.</p>
 <p>5. <b>Vertices in order:</b> neighbouring vertices lie on the same face.</p>
 <p>You can practise with “{kErr}”: the cross-section is already drawn, but with a mistake.</p>`],
-  de: ['So überprüfst du dich selbst', `<p>Geh diese Liste durch, bevor du auf „{bCheck}“ tippst:</p>
+  de: ['So überprüfst du deine Lösung', `<p>Geh diese Liste durch, bevor du auf „{bCheck}“ tippst:</p>
 <p>1. <b>Jede Seite liegt auf einer Fläche</b>, und in jeder Fläche liegt höchstens eine Seite.</p>
 <p>2. <b>Die Ecken der Schnittfigur liegen auf Kanten.</b> Punkte auf Verlängerungen von Kanten und Punkte im Inneren von Flächen sind nie Ecken.</p>
 <p>3. <b>Die Schnittfigur ist konvex</b>: Sie ist der Teil einer Ebene im Inneren eines konvexen Körpers.</p>
@@ -5126,8 +5128,8 @@ function renderPanel() {
 function stepsBox(t, k, extra) {
   const n = t.steps.length - 1;
   return `<div class="steps"><div class="sh"><span>${k ? U('stepK', { a: k, b: n }) : U('step0')}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
-    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="${U('back')}">${ICON.back}${extra ? '' : `<span>${U('back')}</span>`}</button>`
-    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>${U('next')}</span></button>${extra || ''}</div></div>`;
+    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="${U('sPrev')}">${ICON.back}${extra ? '' : `<span>${U('sPrev')}</span>`}</button>`
+    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>${U('goOn')}</span></button>${extra || ''}</div></div>`;
 }
 // высота текста — по самому длинному шагу: рисунок и кнопки не прыгают
 function fixSteps(host, t) {
@@ -5178,7 +5180,13 @@ function onCross(a, b) {
   if (r.err === 'have') { onTap(r.pt); return; }
   UI.hlLine = -1;
   UI.fresh = null;
-  const say = (k, p) => () => U(k, Object.assign({ a: lineSay(a), b: lineSay(b) }, p));
+  // имя прямой бывает словами («the line through…») — первую букву фразы делаем заглавной
+  // и такую прямую называем второй: «parallel to A₁C₁ and A₁D₁» читалось бы как «параллельна обеим» (русский порядок прежний)
+  const say = (k, p) => () => {
+    const [x, y] = LANG.ui !== 'ru' && lineName(a) === null ? [b, a] : [a, b];
+    const t = U(k, Object.assign({ a: lineSay(x), b: lineSay(y) }, p));
+    return t[0].toUpperCase() + t.slice(1);
+  };
   if (r.ok) {
     const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
     setMsg(f.length ? say('mCrossF', { f: c.fig.F[f[0]].name, p: pn(r.pt) }) : say('mCross', { p: pn(r.pt) }), 'ok');
@@ -5249,7 +5257,7 @@ function lineMsg(r, a, b, parText) {
     UI.fresh = { line: r.line, pts: L.fresh };
     if (stage) stage.play();
     const ab = parText ? '' : pn(a) + pn(b), fr = L.fresh.map(pn);
-    setMsg(() => sents(U('mDrawn', { l: parText ? U('lThru', parText) : U('wLine', { x: ab }) }), fr.length && U('mNew', { n: fr.length, p: fr.join(', ') })), 'ok');
+    setMsg(() => sents(parText ? U('mDrawnPar', parText) : U('mDrawn', { l: U('wLine', { x: ab }) }), fr.length && U('mNew', { n: fr.length, p: fr.join(', ') })), 'ok');
   } else if (r.err === 'noface') {
     const p = { a: pn(r.i), b: pn(r.j), ab: pn(r.i) + pn(r.j) };
     setMsg(() => U('mNoFace', p), 'err');

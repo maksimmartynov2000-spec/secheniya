@@ -2,7 +2,7 @@
 // l_… — название урока, h_… — текст (html). Показывается на языке интерфейса: урок — это объяснение, как и шаги решения.
 // Для каждого урока: ru, en (английский США — тот же текст с заменами usOf), de, fr, es, zh. Русский — как в версии 10, буква в букву.
 // Названия кнопок и типов — подстановками ({bPar}, {kErr}…), чтобы не разошлись с самими кнопками.
-const usOf = (s) => s.replace(/cuboid/g, 'rectangular prism').replace(/Square-based/g, 'Square').replace(/”([.,])/g, '$1”').replace(/questions/g, 'problems').replace(/question/g, 'problem')
+const usOf = (s) => s.replace('in a cuboid or a prism', 'in any prism, including a rectangular one').replace(/cuboid/g, 'rectangular prism').replace(/Square-based/g, 'Square').replace(/”([.,])/g, '$1”').replace(/questions/g, 'problems').replace(/question/g, 'problem')
   .replace(/neighbouring/g, 'neighboring').replace(/practise/g, 'practice');
 const lessonWords = (id, o) => {
   const L = window.L10N, put = (lang, [t, h]) => L.add(lang, { ['l_' + id]: t, ['h_' + id]: h });
@@ -32,12 +32,12 @@ lessonWords('how', {
 <p><b>Die Hilfe</b> ist die Schaltfläche neben „3D“. Ist sie an, erscheinen Schnittpunkte von selbst, aber nur echte: Kreuzen sich zwei Geraden in der Zeichnung und es erscheint kein Punkt, dann sind sie windschief. Ist die Hilfe aus, verlängerst du eine Kante mit einer Geraden durch zwei ihrer Punkte und markierst einen Schnittpunkt durch Antippen.</p>
 <p><b>{bStep}.</b> Kommst du nicht weiter, macht die App den nächsten Schritt in deiner Zeichnung und erklärt ihn. Danach konstruierst du selbst weiter.</p>
 <p><b>3D.</b> Du kannst den Körper drehen und in der gedrehten Ansicht weiterkonstruieren. So siehst du sofort, welche Geraden windschief sind. Tippe noch einmal auf „3D“, dann kommt das gewohnte Schrägbild zurück.</p>
-<p>Eine Aufgabenart ist sicher, wenn du drei Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe, „{bStep}“ und „{bSol}“.</p>`],
+<p>Eine Aufgabenart ist geschafft, wenn du drei Aufgaben hintereinander beim ersten Prüfen richtig hast – ohne Hilfe, „{bStep}“ und „{bSol}“.</p>`],
   fr: ['Comment utiliser l’appli', `<p>Chaque exercice donne un solide et une condition : par quels points passe le plan ou à quoi il est parallèle. Il faut construire la <b>section</b>, c’est-à-dire le polygone suivant lequel le plan coupe le solide.</p>
 <p><b>{bLine}.</b> Touche deux points : la droite passe par ces points. Ils doivent être dans le plan d’une même face, sinon l’appli t’explique pourquoi on ne peut pas les relier.</p>
 <p><b>{bPar}.</b> Touche deux points de la droite de référence, puis le point par lequel doit passer la parallèle.</p>
 <p><b>{bSec}.</b> Quand tu as trouvé les sommets, touche-les dans l’ordre en faisant le tour, puis touche « {bCheck} ».</p>
-<p><b>L’aide</b> est le bouton à côté de « 3D ». Quand elle est activée, les points d’intersection apparaissent tout seuls, mais seulement les vrais : si deux droites se croisent sur la figure et qu’aucun point n’apparaît, elles ne sont pas coplanaires. Quand l’aide est désactivée, on prolonge une arête en traçant la droite par deux de ses points et on marque une intersection en la touchant.</p>
+<p><b>L’aide</b> est le bouton à côté de « 3D ». Quand elle est activée, les points d’intersection apparaissent tout seuls, mais seulement les vrais : si deux droites se croisent sur la figure et qu’aucun point n’apparaît, elles ne sont pas coplanaires. Quand l’aide est désactivée, on prolonge une arête en traçant la droite passant par deux de ses points et on marque une intersection en la touchant.</p>
 <p><b>{bStep}.</b> Tu es bloqué ? L’appli fait l’étape suivante sur ta figure et l’explique. Ensuite, tu peux continuer sans aide.</p>
 <p><b>3D.</b> Tu peux faire tourner le solide et continuer à construire dans cette position. On voit tout de suite quelles droites ne sont pas coplanaires. Touche encore « 3D » pour revenir à la vue en perspective habituelle.</p>
 <p>Un type d’exercice est maîtrisé après trois exercices de suite réussis dès la première vérification, sans l’aide, ni « {bStep} », ni « {bSol} ».</p>`],
@@ -45,7 +45,7 @@ lessonWords('how', {
 <p><b>{bLine}.</b> Toca dos puntos y se trazará la recta que pasa por ellos. Los puntos deben estar en el plano de una misma cara; si no, la aplicación te explica por qué no se pueden unir.</p>
 <p><b>{bPar}.</b> Toca dos puntos de la recta de referencia y luego el punto por el que debe pasar la paralela.</p>
 <p><b>{bSec}.</b> Cuando tengas los vértices, tócalos en orden siguiendo el contorno y pulsa «{bCheck}».</p>
-<p><b>La ayuda</b> es el botón junto a «3D». Si está activada, los puntos de corte aparecen solos, pero solo los verdaderos: si dos rectas se ven cortarse en la figura y no aparece ningún punto, es que se cruzan en el espacio. Con la ayuda desactivada, una arista se prolonga con la recta que pasa por dos de sus puntos, y un corte se marca tocándolo.</p>
+<p><b>La ayuda</b> es el botón junto a «3D». Si está activada, los puntos de corte aparecen solos, pero solo los verdaderos: si dos rectas parecen cortarse en la figura y no aparece ningún punto, es que se cruzan sin cortarse: no están en un mismo plano. Con la ayuda desactivada, una arista se prolonga con la recta que pasa por dos de sus puntos, y un corte se marca tocándolo.</p>
 <p><b>{bStep}.</b> Si te atascas, la aplicación da el siguiente paso en tu figura y lo explica. Después puedes seguir por tu cuenta.</p>
 <p><b>3D.</b> Puedes girar el cuerpo y seguir construyendo en esa posición. Se ve enseguida qué rectas se cruzan sin cortarse. Toca «3D» otra vez para volver a la vista habitual.</p>
 <p>Un tipo de ejercicio está dominado cuando resuelves bien tres seguidos a la primera, sin la ayuda, sin «{bStep}» y sin «{bSol}».</p>`],
@@ -64,11 +64,11 @@ lessonWords('sec', {
 <p><b>Точки разных граней не соединяют.</b> Например, если K на ребре DA, а M на ребре BC, отрезок KM идёт сквозь пирамиду, а не по её поверхности, — сторон сечения так не найти.</p>
 <p>На одной грани — не больше одной стороны сечения: плоскости пересекаются только по одной прямой.</p>`],
   en: ['What is a cross-section?', `<p>A <b>cutting plane</b> is a plane that cuts through a polyhedron. The part of the plane inside the polyhedron is the <b>cross-section</b>. It is a polygon: its sides lie on the faces and its vertices lie on the edges.</p>
-<p><b>The main rule.</b> If two points of the cutting plane lie on the same face, join them: this is a side of the cross-section. Why: if two points of a line lie in a plane, the whole line lies in that plane. So the line through these points lies both in the cutting plane and in the plane of the face. Two different planes meet in exactly one line, and this is it.</p>
+<p><b>The main rule.</b> If two points of the cutting plane lie on the same face, join them: this is a side of the cross-section. Why: if two points of a line lie in a plane, the whole line lies in that plane. So the line through these points lies both in the cutting plane and in the plane of the face. Two planes that intersect meet in exactly one line, and this is it.</p>
 <p><b>Do not join points of different faces.</b> For example, if K is on the edge DA and M is on the edge BC, the segment KM goes through the pyramid, not along its surface. You cannot find the sides of the cross-section this way.</p>
 <p>A face has at most one side of the cross-section, because two planes meet in only one line.</p>`],
-  de: ['Was ist eine Schnittfigur?', `<p>Eine <b>Schnittebene</b> ist eine Ebene, die einen Körper schneidet. Der Teil der Ebene im Inneren des Körpers ist die <b>Schnittfigur</b>. Sie ist ein Vieleck: Ihre Seiten liegen auf den Flächen, ihre Ecken auf den Kanten.</p>
-<p><b>Die wichtigste Regel.</b> Liegen zwei Punkte der Schnittebene in derselben Fläche, verbinden wir sie: Das ist eine Seite der Schnittfigur. Warum? Liegen zwei Punkte einer Geraden in einer Ebene, dann liegt die ganze Gerade in dieser Ebene. Die Gerade durch die beiden Punkte liegt also in der Schnittebene und in der Ebene der Fläche. Zwei verschiedene Ebenen schneiden sich in genau einer Geraden, und das ist sie.</p>
+  de: ['Was ist eine Schnittfigur?', `<p>Eine <b>Schnittebene</b> ist eine Ebene, die ein Polyeder (einen Vielflächner) schneidet. Der Teil der Ebene im Inneren des Polyeders ist die <b>Schnittfigur</b>. Sie ist ein Vieleck: Ihre Seiten liegen auf den Flächen, ihre Ecken auf den Kanten.</p>
+<p><b>Die wichtigste Regel.</b> Liegen zwei Punkte der Schnittebene in derselben Fläche, verbinden wir sie: Das ist eine Seite der Schnittfigur. Warum? Liegen zwei Punkte einer Geraden in einer Ebene, dann liegt die ganze Gerade in dieser Ebene. Die Gerade durch die beiden Punkte liegt also in der Schnittebene und in der Ebene der Fläche. Schneiden sich zwei Ebenen, dann in genau einer Geraden, und das ist sie.</p>
 <p><b>Punkte verschiedener Flächen verbindet man nicht.</b> Liegt zum Beispiel K auf der Kante DA und M auf der Kante BC, dann verläuft die Strecke KM durch die Pyramide und nicht über ihre Oberfläche. So findet man keine Seiten der Schnittfigur.</p>
 <p>In jeder Fläche liegt höchstens eine Seite der Schnittfigur, denn zwei Ebenen schneiden sich nur in einer Geraden.</p>`],
   fr: ['Qu’est-ce qu’une section ?', `<p>Un <b>plan de coupe</b> est un plan qui coupe un polyèdre. La partie du plan située à l’intérieur du polyèdre est la <b>section</b>. C’est un polygone : ses côtés sont sur les faces et ses sommets sur les arêtes.</p>
@@ -148,14 +148,14 @@ lessonWords('trace', {
   de: ['Das Spurgeraden-Verfahren', `<p>Manchmal kennt man in einer Fläche nur einen Punkt der Schnittfigur, und parallele Flächen gibt es nicht. Dann suchen wir den zweiten Punkt auf der <b>Verlängerung einer Kante</b>.</p>
 <p>Eine <b>Spurgerade</b> ist die Gerade, in der die Schnittebene die Ebene einer Fläche schneidet. Die Strecke KL ist ein Teil der Spurgeraden in der Ebene der Fläche ABD.</p>
 <p><b>Warum das funktioniert.</b> Die Gerade KL und die Kante DA liegen in derselben Ebene ABD, also kann man sie bis zu einem Schnittpunkt X verlängern. X liegt auf KL, also in der Schnittebene. X liegt auf der Geraden DA, also auch in der Ebene der Fläche ACD. Jetzt gibt es in der Ebene ACD zwei Punkte der Schnittebene: X und M. Wir zeichnen XM: Das ist die Spurgerade in ACD, und sie liefert eine neue Ecke.</p>
-<p><b>Wichtig:</b> Bis zu einem Schnittpunkt verlängern darf man nur Geraden derselben Ebene. Geraden aus verschiedenen Flächen sind meist windschief: In der Zeichnung „kreuzen“ sie sich, im Raum nicht.</p>`],
+<p><b>Wichtig:</b> Bis zu einem Schnittpunkt verlängern darf man nur Geraden derselben Ebene. Geraden aus verschiedenen Flächen sind meist windschief: In der Zeichnung „schneiden“ sie sich, im Raum nicht.</p>`],
   fr: ['La méthode des traces', `<p>Parfois, on ne connaît qu’un seul point de la section sur une face, et il n’y a pas de faces parallèles. On cherche alors un deuxième point sur le <b>prolongement d’une arête</b>.</p>
 <p>Une <b>trace</b> est la droite d’intersection du plan de coupe avec le plan d’une face. Le segment [KL] fait partie de la trace sur le plan de la face ABD.</p>
 <p><b>Pourquoi ça marche.</b> La droite (KL) et l’arête [DA] sont dans le même plan (ABD) : on peut donc les prolonger jusqu’à leur intersection X. X est sur (KL), donc dans le plan de coupe. X est sur (DA), donc aussi dans le plan de la face ACD. Le plan (ACD) contient maintenant deux points du plan de coupe : X et M. On trace (XM) : c’est la trace sur ACD, et elle donne un nouveau sommet.</p>
 <p><b>Important :</b> on ne peut prolonger jusqu’à une intersection que des droites d’un même plan. Des droites prises sur des faces différentes sont le plus souvent non coplanaires : elles se « croisent » sur la figure, mais pas dans l’espace.</p>`],
   es: ['El método de las trazas', `<p>A veces en una cara solo se conoce un punto de la sección y no hay caras paralelas. Entonces buscamos el segundo punto en la <b>prolongación de una arista</b>.</p>
 <p>Una <b>traza</b> es la recta en que el plano de corte corta el plano de una cara. El segmento KL es parte de la traza en el plano de la cara ABD.</p>
-<p><b>Por qué funciona.</b> La recta KL y la arista DA están en el mismo plano ABD, así que se pueden prolongar hasta que se cortan en un punto X. X está en KL, luego está en el plano de corte. X está en la recta DA, luego también está en el plano de la cara ACD. Ahora en el plano ACD hay dos puntos del plano de corte: X y M. Trazamos XM: es la traza en ACD, y nos da un vértice nuevo.</p>
+<p><b>Por qué funciona.</b> La recta KL y la arista DA están en el mismo plano ABD, así que se pueden prolongar hasta que se corten en un punto X. X está en KL, luego está en el plano de corte. X está en la recta DA, luego también está en el plano de la cara ACD. Ahora en el plano ACD hay dos puntos del plano de corte: X y M. Trazamos XM: es la traza en ACD, y nos da un vértice nuevo.</p>
 <p><b>Importante:</b> solo se pueden prolongar hasta cortarse rectas de un mismo plano. Las rectas de caras distintas normalmente se cruzan: en la figura parece que se cortan, pero en el espacio no.</p>`],
   zh: ['迹线法', `<p>有时一个面内只知道截面的一个点，又没有平行的面可用。这时到<b>棱的延长线</b>上去找第二个点。</p>
 <p><b>迹线</b>是截平面与某个面所在平面的交线。线段KL就是截平面在面ABD所在平面上的迹线的一部分。</p>
@@ -352,14 +352,14 @@ lessonWords('check', {
 <p>4. <b>Стороны на параллельных гранях параллельны</b> (в параллелепипеде и призме). Если на рисунке они явно не параллельны — где-то ошибка.</p>
 <p>5. <b>Вершины по порядку:</b> соседние вершины лежат в одной грани.</p>
 <p>Потренироваться можно в задании «Найдите ошибку»: сечение уже построено, но с ошибкой.</p>`],
-  en: ['How to check yourself', `<p>Before you press “{bCheck}”, go through this list:</p>
+  en: ['How to check your work', `<p>Before you press “{bCheck}”, go through this list:</p>
 <p>1. <b>Every side lies on a face</b>, and no face has more than one side.</p>
 <p>2. <b>The vertices of the cross-section are on edges.</b> Points on extended edges and points inside faces are never vertices.</p>
 <p>3. <b>The cross-section is convex</b>: it is the part of a plane inside a convex polyhedron.</p>
 <p>4. <b>Sides on parallel faces are parallel</b> (in a cuboid or a prism). If they are clearly not parallel in the drawing, there is a mistake somewhere.</p>
 <p>5. <b>Vertices in order:</b> neighbouring vertices lie on the same face.</p>
 <p>You can practise with “{kErr}”: the cross-section is already drawn, but with a mistake.</p>`],
-  de: ['So überprüfst du dich selbst', `<p>Geh diese Liste durch, bevor du auf „{bCheck}“ tippst:</p>
+  de: ['So überprüfst du deine Lösung', `<p>Geh diese Liste durch, bevor du auf „{bCheck}“ tippst:</p>
 <p>1. <b>Jede Seite liegt auf einer Fläche</b>, und in jeder Fläche liegt höchstens eine Seite.</p>
 <p>2. <b>Die Ecken der Schnittfigur liegen auf Kanten.</b> Punkte auf Verlängerungen von Kanten und Punkte im Inneren von Flächen sind nie Ecken.</p>
 <p>3. <b>Die Schnittfigur ist konvex</b>: Sie ist der Teil einer Ebene im Inneren eines konvexen Körpers.</p>

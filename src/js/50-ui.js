@@ -424,8 +424,8 @@ function renderPanel() {
 function stepsBox(t, k, extra) {
   const n = t.steps.length - 1;
   return `<div class="steps"><div class="sh"><span>${k ? U('stepK', { a: k, b: n }) : U('step0')}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
-    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="${U('back')}">${ICON.back}${extra ? '' : `<span>${U('back')}</span>`}</button>`
-    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>${U('next')}</span></button>${extra || ''}</div></div>`;
+    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="${U('sPrev')}">${ICON.back}${extra ? '' : `<span>${U('sPrev')}</span>`}</button>`
+    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>${U('goOn')}</span></button>${extra || ''}</div></div>`;
 }
 // высота текста — по самому длинному шагу: рисунок и кнопки не прыгают
 function fixSteps(host, t) {
@@ -476,7 +476,13 @@ function onCross(a, b) {
   if (r.err === 'have') { onTap(r.pt); return; }
   UI.hlLine = -1;
   UI.fresh = null;
-  const say = (k, p) => () => U(k, Object.assign({ a: lineSay(a), b: lineSay(b) }, p));
+  // имя прямой бывает словами («the line through…») — первую букву фразы делаем заглавной
+  // и такую прямую называем второй: «parallel to A₁C₁ and A₁D₁» читалось бы как «параллельна обеим» (русский порядок прежний)
+  const say = (k, p) => () => {
+    const [x, y] = LANG.ui !== 'ru' && lineName(a) === null ? [b, a] : [a, b];
+    const t = U(k, Object.assign({ a: lineSay(x), b: lineSay(y) }, p));
+    return t[0].toUpperCase() + t.slice(1);
+  };
   if (r.ok) {
     const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
     setMsg(f.length ? say('mCrossF', { f: c.fig.F[f[0]].name, p: pn(r.pt) }) : say('mCross', { p: pn(r.pt) }), 'ok');
@@ -547,7 +553,7 @@ function lineMsg(r, a, b, parText) {
     UI.fresh = { line: r.line, pts: L.fresh };
     if (stage) stage.play();
     const ab = parText ? '' : pn(a) + pn(b), fr = L.fresh.map(pn);
-    setMsg(() => sents(U('mDrawn', { l: parText ? U('lThru', parText) : U('wLine', { x: ab }) }), fr.length && U('mNew', { n: fr.length, p: fr.join(', ') })), 'ok');
+    setMsg(() => sents(parText ? U('mDrawnPar', parText) : U('mDrawn', { l: U('wLine', { x: ab }) }), fr.length && U('mNew', { n: fr.length, p: fr.join(', ') })), 'ok');
   } else if (r.err === 'noface') {
     const p = { a: pn(r.i), b: pn(r.j), ab: pn(r.i) + pn(r.j) };
     setMsg(() => U('mNoFace', p), 'err');

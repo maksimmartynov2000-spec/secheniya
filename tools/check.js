@@ -1998,6 +1998,17 @@ const LANGS = ['ru', 'en-GB', 'en-US', 'de', 'fr', 'es', 'zh'], HTML = { zh: 'zh
     await change('en-GB', 'ru', 'тренировка');
     await page.reload();
     ok(await page.evaluate(() => LANG.ui === 'en-GB' && LANG.task === 'ru' && document.title === L10N.dict['en-GB'].appName), 'после перезапуска языки те же');
+    // прямая без второй точки названа словами: в сообщении она стоит второй и не удваивает слово «прямая»
+    const th = await page.evaluate(() => {
+      const out = [];
+      UI.type = 'b10'; UI.sec = 'box'; UI.auto = false; show('task', { seed: 1 });
+      for (let k = 0; k < 4; k++) { const st = nextStep(UI.task, UI.cons); if (!st || st.done) break; UI.cons.step(st); }
+      const L = UI.cons.lines, i = L.findIndex((l) => l.ref);
+      for (const id of L10N.ids) { LANG.ui = id; for (let j = 0; i >= 0 && j < L.length; j++) if (!L[j].ref) { const was = L[i].pts; L[i].pts = [L[i].a]; setMsg(null); onCross(i, j); if (UI.msg && UI.msg.cls === 'err') out.push(id + ' ' + msgText(UI.msg)); L[i].pts = was; if (out.length && out[out.length - 1].startsWith(id)) break; } }
+      return out;
+    });
+    ok(th.length === 7 && /^ru Прямые через/.test(th[0]) && /^en-GB \S+ and the line through \S+ parallel to/.test(th[1]), 'прямая, названная словами, в сообщении на 7 языках: ' + th.join(' | '));
+    await page.evaluate(() => { LANG.ui = 'en-GB'; UI.auto = true; });
     // сообщение и решение переживают обновление в фоне: готовая строка, а при смене языка она убирается
     const r = await page.evaluate(() => { UI.mix = false; UI.type = 'b4'; show('task', { seed: 5 }); document.querySelector('[data-a="step1"]').click(); const s = JSON.parse(JSON.stringify(window.appScreen.save())); setMsg(null); show('task', { restore: true }); window.appScreen.restore(s); const m = document.querySelector('#pnl .msg').textContent; pickLang('ui', 'fr'); return [m, document.querySelector('#pnl .msg').textContent, U('mLineAuto')]; });
     ok(r[0].length > 30 && r[1] !== r[0] && !/ the /.test(r[1]), 'сообщение после обновления — прежнее, после смены языка — не на старом языке: ' + r.join(' | '));
