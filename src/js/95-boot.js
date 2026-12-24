@@ -247,20 +247,22 @@ function splashStart() {
 
 function boot() {
   applyTheme(store.get('theme', 'auto'));
+  drawLang();
   splashStart();
-  $('#veil').addEventListener('click', closeSheet);
+  $('#veil').addEventListener('click', () => { if (!setupFull(UI.sheet)) closeSheet(); });
   prepStart();
   restore();
   cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
   updStart();
   navStart(); // после updStart: окно «Прогресс» после обновления уже открыто
-  if (saveFail) toast('Не получается сохранять прогресс: возможно, включён частный режим браузера', 6000);
+  if (saveFail) toast(U('saveFail'), 6000);
+  if (LANG.first) openSheet('lang', true); // первый запуск: языки → установка
 }
 
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, LANG, pickLang, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
 };
 window.__upd = window.__app;
 boot();

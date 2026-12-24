@@ -88,9 +88,9 @@ function updStart() {
 }
 
 async function updManual() {
-  if (!UPD_ON) { toast('Проверка работает только на сайте'); return; }
+  if (!UPD_ON) { toast(U('updSite')); return; }
   const r = await updCheck();
-  toast(r === null ? 'Не получилось проверить. Есть ли интернет?' : r ? 'Есть новая версия — включится, когда свернёте приложение' : 'Это последняя версия', 3500);
+  toast(U(r === null ? 'updFail' : r ? 'updNew' : 'updLast'), 3500);
 }
 
 // ---------- что приложение сообщает обновлению ----------
@@ -106,7 +106,7 @@ window.appScreen = {
     saveUI();
     if (saveFail) throw new Error('экран не записывается');
     const st = stage && stage.fig ? stage.viewState() : null;
-    return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
+    return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg && { text: msgText(UI.msg), cls: UI.msg.cls }, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
   },
   restore: (s) => {
     if (!s || typeof s !== 'object' || s.view !== UI.view) return;
@@ -122,5 +122,6 @@ window.appScreen = {
     } else if (s.view === 'task' || s.view === 'lesson') return;
     if (stage && s.st) stage.setView(s.st);
     if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet, true);
+    else if (s.sheet === 'settings') openSheet('settings', true);
   },
 };

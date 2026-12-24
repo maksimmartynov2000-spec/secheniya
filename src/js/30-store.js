@@ -6,6 +6,7 @@
 //              imp: правда, если загружали код SEC1 или подключались к облаку раньше }
 
 const KEY = 'sec:';
+const CODE_PREFIX = 'SEC1.';
 const MASTER_N = 3;
 let saveFail = false;
 const store = {
@@ -92,14 +93,14 @@ function progCode(p) {
 function progParse(code) {
   const s = String(code || '').replace(/\s+/g, '');
   const m = s.match(/SEC1\.([A-Za-z0-9_-]+)\.([0-9a-f]{6})/);
-  if (!m) return { err: 'Это не код прогресса «Сечений». Код начинается с SEC1.' };
-  if (fnv(m[1]) !== m[2]) return { err: 'Код скопирован не целиком или с ошибкой. Скопируйте его ещё раз.' };
+  if (!m) return { err: U('pcNone') };
+  if (fnv(m[1]) !== m[2]) return { err: U('pcSum') };
   let j;
-  try { j = JSON.parse(b64d(m[1])); } catch (e) { return { err: 'Код повреждён.' }; }
+  try { j = JSON.parse(b64d(m[1])); } catch (e) { return { err: U('pcBad') }; }
   const p = { t: {}, l: {} };
   if (j && j.t) Object.keys(j.t).forEach((id) => { const a = j.t[id]; if (Array.isArray(a)) p.t[id] = { n: a[0], ok: a[1], st: a[2], m: a[3], ts: (a[4] || 0) * 1000 }; });
   if (j && Array.isArray(j.l)) j.l.forEach((id) => { p.l[id] = 1; });
-  return sanitizeProg(p) || { err: 'Код повреждён.' };
+  return sanitizeProg(p) || { err: U('pcBad') };
 }
 // объединение: счётчики — по максимуму, «освоено» не теряется, серия — из более свежей записи
 function progMerge(a, b) {
@@ -119,11 +120,11 @@ function progDiff(a, b) {
     const x = a.t[T.id] || { n: 0, ok: 0, m: 0 }, y = m.t[T.id];
     if (!y) return;
     const parts = [];
-    if (y.ok !== x.ok) parts.push(`решено ${x.ok} → ${y.ok}`);
-    if (y.m && !x.m) parts.push('освоено');
-    if (parts.length) out.push(`${SECTIONS.find((s) => s.id === T.sec).title} · ${T.name}: ${parts.join(', ')}`);
+    if (y.ok !== x.ok) parts.push(U('dSolved', { a: x.ok, b: y.ok }));
+    if (y.m && !x.m) parts.push(U('masteredW'));
+    if (parts.length) out.push(U('dLine', { s: secName(T.sec), t: typeName(T), x: parts.join(LANG.ui === 'zh' ? '，' : ', ') }));
   });
   const nl = Object.keys(m.l).filter((id) => !a.l[id]).length;
-  if (nl) out.push(`Учебник: пройдено уроков +${nl}`);
+  if (nl) out.push(U('dLessons', { k: nl }));
   return { merged: m, lines: out };
 }

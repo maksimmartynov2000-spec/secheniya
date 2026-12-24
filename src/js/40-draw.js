@@ -50,10 +50,10 @@ class Stage {
     this.host = host;
     this.o = o || {};
     host.classList.add('stage');
-    host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="Рисунок"></svg>'
-      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="Повернуть фигуру">3D</button>'
-        + '<div class="bzoom"><button type="button" data-z="-1" aria-label="Уменьшить" title="Уменьшить">−</button><button type="button" data-z="1" aria-label="Увеличить" title="Увеличить">+</button></div>')
-      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="Подсказка: точки пересечения ставятся сами" title="Подсказка: точки пересечения ставятся сами">${HINT_ICON}</button>` : '')
+    host.innerHTML = '<svg class="pic" xmlns="' + SVGNS + '" role="img" aria-label="' + U('picA') + '"></svg>'
+      + (this.o.static ? '' : '<button type="button" class="b3d" aria-pressed="false" title="' + U('rotA') + '">3D</button>'
+        + '<div class="bzoom"><button type="button" data-z="-1" aria-label="' + U('zoomOut') + '" title="' + U('zoomOut') + '">−</button><button type="button" data-z="1" aria-label="' + U('zoomIn') + '" title="' + U('zoomIn') + '">+</button></div>')
+      + (this.o.hint ? `<button type="button" class="bhint" aria-pressed="${!!this.o.hint.on}" aria-label="${U('hintA')}" title="${U('hintA')}">${HINT_ICON}</button>` : '')
       + (this.o.static ? '' : '<p class="stip" aria-live="polite"></p>');
     this.svg = host.querySelector('svg');
     this.btn = host.querySelector('.b3d');
