@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="app-build" content="dev">
-<meta name="app-version" content="11">
+<meta name="app-version" content="12">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
@@ -37,7 +37,7 @@ try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'
 </style>
 </head>
 <body>
-<!-- Подписи здесь — русские; на выбранный язык их меняет drawLang() (42-setup.js) при запуске. -->
+<!-- Подписи здесь — русские; на выбранный язык их меняет drawLang() (50-ui.js) при запуске. -->
 <!-- Заставка: видна сразу, ещё до скрипта. Построение рисует splashRun(), закрывает splashStart() (95-boot.js): через 10 секунд и после загрузки; после загрузки и не раньше 5 секунд — касанием. -->
 <div id="splash" role="img" aria-label="Сечения — загрузка">
   <div class="sp-in">
@@ -50,7 +50,7 @@ try{var t=JSON.parse(localStorage.getItem('sec:theme')||'"auto"');if(t==='light'
 </div>
 <div id="app"></div>
 <div id="veil" hidden></div>
-<div id="sheet" role="dialog" aria-modal="true" aria-label="Прогресс" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Ученик" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';

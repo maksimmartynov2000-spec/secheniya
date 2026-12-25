@@ -57,9 +57,8 @@ const TYPES = [
 ];
 const TYPE = {};
 TYPES.forEach((t) => { TYPE[t.id] = t; });
-// названия — на языке интерфейса (05-words.js): тип, тип вместе с фигурой, раздел, уровень
+// названия — на языке интерфейса (05-words.js): тип, раздел, уровень
 const kindName = (T) => U(T.k);
-const typeName = (T) => (T.sec === 'oth' && !Array.isArray(T.fig) ? U('n_' + T.id) : U(T.k));
 const secName = (id) => (id === 'oth' ? U('sec_oth') : figShort(id));
 const levelName = (n) => U('lvl' + n);
 

@@ -94,22 +94,24 @@ async function updManual() {
 }
 
 // ---------- что приложение сообщает обновлению ----------
-// Обновляться нельзя: идёт заставка; в окне что-то вводят или копируют; открыто «Поделиться»; проверяется личный код;
+// Обновляться нельзя: идёт заставка; идёт выбор языков при первом запуске; в окне что-то вводят или копируют; открыто «Поделиться»;
+// проверяется личный код или открывается аккаунт;
 // прогресс не записывается на устройство (после перезагрузки он бы пропал).
 // Построение не мешает: оно сохраняется после каждого действия и возвращается на место.
-window.appBusy = () => !splashGone || !!NAV.wait || saveFail || UI.sharing || UI.linking || (!!UI.sheet && !sheetIdle());
+window.appBusy = () => !splashGone || !!NAV.wait || saveFail || UI.sharing || UI.linking || entryWait || meWait || LANG.first || (!!UI.sheet && !sheetIdle());
 // Свой экран: какой экран, задание, построение и ответ — в sec:ui и sec:cur, их возвращает restore() (95-boot.js) при любом запуске.
-// Здесь — остальное: выбранные точки, сообщение, поворот и увеличение, шаг урока, окно «Прогресс».
+// Здесь — остальное: выбранные точки, сообщение, поворот и увеличение, шаг урока, окна «Ученик» и «Настройки». Вход помнит себя сам (41-entry.js).
 // restore получает то, что сохранила прежняя версия: незнакомое пропускаем.
 window.appScreen = {
   save: () => {
     saveUI();
     if (saveFail) throw new Error('экран не записывается');
     const st = stage && stage.fig ? stage.viewState() : null;
-    return { view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg && { text: msgText(UI.msg), cls: UI.msg.cls }, hl: UI.hlLine, step: UI.step, st, sheet: sheetIdle() ? UI.sheet : null };
+    return { who: DB.cur, view: UI.view, lesson: UI.lesson, seed: UI.view === 'task' ? UI.task.seed : null, sel: UI.sel, msg: UI.msg && { text: msgText(UI.msg), cls: UI.msg.cls }, hl: UI.hlLine, step: UI.step, st,
+      me: !!UI.sheet && UI.sheet.kind === 'me', set: UI.sheet && UI.sheet.kind === 'settings' ? UI.sheet.data.page || '' : null };
   },
   restore: (s) => {
-    if (!s || typeof s !== 'object' || s.view !== UI.view) return;
+    if (!s || typeof s !== 'object' || s.view !== UI.view || (s.who !== undefined && s.who !== DB.cur)) return;
     if (s.view === 'task' && UI.task && s.seed === UI.task.seed) {
       const n = UI.cons.pts.length;
       if (Array.isArray(s.sel) && s.sel.every((i) => Number.isInteger(i) && i >= 0 && i < n)) UI.sel = s.sel;
@@ -121,7 +123,11 @@ window.appScreen = {
       lessonSteps();
     } else if (s.view === 'task' || s.view === 'lesson') return;
     if (stage && s.st) stage.setView(s.st);
-    if (s.sheet === 'main' || (s.sheet === 'code' && prog().cloud)) openSheet(s.sheet, true);
-    else if (s.sheet === 'settings') openSheet('settings', true);
+    // до версии 12 окна были другие (sheet): «Прогресс» — теперь «Ученик», показанный личный код — в «Настройках»
+    const page = s.sheet === 'code' ? 'code' : s.sheet === 'settings' ? '' : s.set, p = me();
+    sheetQuiet = true;
+    if ((s.me || s.sheet === 'main') && p) meOpen();
+    else if (typeof page === 'string') setPage(SET_PAGES[page] && (p || SET_PAGES[page].apart) ? page : '');
+    sheetQuiet = false;
   },
 };
