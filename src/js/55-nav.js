@@ -20,7 +20,7 @@ const navSeed = (e) => {
 };
 // под решением есть куда вернуться: оно открыто из «Верно!» или из разбора «Найдите ошибку»
 const navSolOver = () => UI.view === 'task' && UI.state === 'sol' && (!!UI.task.err || UI.res === 'ok' || UI.res === 'hint');
-const navWant = () => NAV.path.concat(navSolOver() ? { v: 'sol' } : [], UI.sheet ? { v: 'sheet' } : []);
+const navWant = () => NAV.path.concat(navSolOver() ? { v: 'sol' } : [], UI.sheet && !setupFull(UI.sheet) ? { v: 'sheet' } : []);
 function navAct() {
   const s = history.state;
   return s && s.sec === 1 && Array.isArray(s.path) && s.path.length && s.path.every((e) => e && typeof e.v === 'string') ? s.path : null;
@@ -57,7 +57,7 @@ function navShow(path) {
   if (!e) return;
   NAV.mute = true;
   try {
-    if (UI.sheet && !has('sheet')) closeSheet();
+    if (UI.sheet && !setupFull(UI.sheet) && !has('sheet')) closeSheet();
     if (JSON.stringify(e) !== JSON.stringify(navHere())) {
       const known = { home: true, learn: true, mix: true, sec: SECTIONS.some((s) => s.id === e.s), lesson: LESSONS.some((l) => l.id === e.l), task: !!TYPE[e.t] }[e.v];
       if (known) {

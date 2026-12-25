@@ -25,12 +25,11 @@ const ICON = {
   step: ico('<path d="M4 18.5h5v-5h5v-5h5"/><path d="m16 5.5 3.2 3-3.2 3"/>'),
   eye: ico('<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>'),
   mix: ico('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.6 0 2.8-1 3.8-2.4M13.2 9.4C14.2 8 15.4 7 17 7h4"/><path d="m18.5 4.3 2.7 2.7-2.7 2.7M18.5 14.3l2.7 2.7-2.7 2.7"/>'),
+  set: ico('<path d="M4 7h8M17.5 7H20M4 17h3M12.5 17H20"/><circle cx="14.75" cy="7" r="2.6"/><circle cx="9.75" cy="17" r="2.6"/>'),
   next: ico('<path d="m9 4.5 7.5 7.5L9 19.5"/>'),
 };
 
-const ROT_TIP = window.matchMedia && matchMedia('(pointer: coarse)').matches
-  ? 'Поворачивайте одним пальцем, увеличивайте двумя' : 'Поворачивайте мышью, увеличивайте колёсиком';
-const DRAG_TIP = 'Чтобы повернуть фигуру, нажмите «3D»';
+const rotTip = () => U(window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'rotTouch' : 'rotMouse');
 function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
@@ -39,8 +38,8 @@ function toast(text, ms) {
   toast.tm = setTimeout(() => el.classList.remove('on'), ms || 2600);
 }
 function bar(backTo, backLabel, title) {
-  return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="Назад: ${esc(backLabel)}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
-    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>`;
+  return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="${esc(U('backTo', { t: backLabel }))}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
+    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="${U('progress')}" title="${U('progress')}">${ICON.prof}</button></header>`;
 }
 function killStages() {
   if (stage) { stage.destroy(); stage = null; }
@@ -105,10 +104,10 @@ function mountMinis(root) {
     minis.push(s);
   });
 }
-const dots = (st) => `<span class="dots" aria-label="серия ${st} из ${MASTER_N}">${'●'.repeat(Math.min(st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(st, MASTER_N))}</span>`;
-const typeState = (id) => { const r = tp(id); return r.m ? '<span class="mast">✓ освоено</span>' : dots(r.st); };
-const secTitle = (T) => (T.sec === 'oth' && !Array.isArray(T.fig) ? FIG_DEF[T.fig].short : SECTIONS.find((s) => s.id === T.sec).title);
-const shortName = (T) => T.short || T.name;
+const dots = (st) => `<span class="dots" aria-label="${U('dotsA', { a: st, b: MASTER_N })}">${'●'.repeat(Math.min(st, MASTER_N))}${'○'.repeat(MASTER_N - Math.min(st, MASTER_N))}</span>`;
+const typeState = (id) => { const r = tp(id); return r.m ? '<span class="mast">' + U('masteredT') + '</span>' : dots(r.st); };
+const secTitle = (T) => (T.sec === 'oth' && !Array.isArray(T.fig) ? figShort(T.fig) : secName(T.sec));
+const shortName = kindName;
 
 // ---------- главный экран ----------
 function secStats(sid) {
@@ -126,13 +125,13 @@ function contCard() {
   const mx = mixGet();
   if (mx && mx.k < mx.items.length) {
     const T = TYPE[mx.items[mx.k].type];
-    return `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>Продолжить</small><b>Смешанная тренировка</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+    return `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${U('cont')}</small><b>${U('mixTitle')}</b><span>${U('taskKof', { a: mx.k + 1, b: mx.items.length })}</span></div>${ICON.next}</button>`;
   }
   const last = store.get('last', null);
   if (!last || !TYPE[last]) return '';
   const T = tp(last).m && !curOpen(last) ? nextType(last) : TYPE[last];
   if (!T) return '';
-  return `<button type="button" class="wcard cont" data-a="cont" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${T.id === last ? 'Продолжить' : 'Дальше'}</small><b>${esc(shortName(T))}</b><span>${esc(secTitle(T))}&ensp;${typeState(T.id)}</span></div>${ICON.next}</button>`;
+  return `<button type="button" class="wcard cont" data-a="cont" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${U(T.id === last ? 'cont' : 'goNext')}</small><b>${esc(shortName(T))}</b><span>${esc(secTitle(T))}&ensp;${typeState(T.id)}</span></div>${ICON.next}</button>`;
 }
 // есть ли незаконченное задание этого типа (тогда «Продолжить» вернёт к нему, а не начнёт новое)
 function curOpen(id) {
@@ -143,14 +142,14 @@ function renderHome(app) {
   const ln = LESSONS.filter((l) => prog().l[l.id]).length;
   const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-mini="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
   const cont = contCard();
-  app.innerHTML = `<header class="bar home"><div class="brand"><h1>Сечения</h1></div><button type="button" class="ib" data-a="prog" aria-label="Прогресс" title="Прогресс">${ICON.prof}</button></header>
+  app.innerHTML = `<header class="bar home"><div class="brand"><h1>${esc(appName(LANG.ui))}</h1></div><button type="button" class="ib" data-a="settings" aria-label="${U('settings')}" title="${U('settings')}">${ICON.set}</button><button type="button" class="ib" data-a="prog" aria-label="${U('progress')}" title="${U('progress')}">${ICON.prof}</button></header>
   <main class="wrap">
-    ${cont || '<p class="lead">Строим сечения шаг за шагом. Начните с учебника или сразу с пирамиды.</p>'}
+    ${cont || '<p class="lead">' + U('leadHome') + '</p>'}
     <div class="tiles">
-      ${tile('learn', '', 'Учебник', `пройдено ${ln} из ${LESSONS.length}`, 'learn')}
-      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, s.title, `освоено ${st.m} из ${st.n}`, 'sec-' + s.id); }).join('')}
+      ${tile('learn', '', U('learn'), U('passedN', { a: ln, b: LESSONS.length }), 'learn')}
+      ${SECTIONS.map((s) => { const st = secStats(s.id); return tile('sec', s.id, secName(s.id), U('masteredN', { a: st.m, b: st.n }), 'sec-' + s.id); }).join('')}
     </div>
-    <button type="button" class="wcard" data-a="mix"><div class="wi">${ICON.mix}</div><div class="wt"><b>Смешанная тренировка</b><span>5–10 заданий разных типов и итог</span></div>${ICON.next}</button>
+    <button type="button" class="wcard" data-a="mix"><div class="wi">${ICON.mix}</div><div class="wt"><b>${U('mixTitle')}</b><span>${U('mixSub')}</span></div>${ICON.next}</button>
   </main>`;
   mountMinis(app);
 }
@@ -159,20 +158,20 @@ function renderHome(app) {
 function typeCard(T, lvl) {
   const r = tp(T.id);
   return `<button type="button" class="card" data-a="type" data-id="${T.id}"><div class="tpic" data-mini="${T.id}"></div><div class="cn">${esc(shortName(T))}</div>`
-    + `<div class="cs">${lvl ? `<span class="lv">уровень ${T.lvl}</span>` : ''}${typeState(T.id)}${r.ok && !lvl ? `<small>решено ${r.ok}</small>` : ''}</div></button>`;
+    + `<div class="cs">${lvl ? `<span class="lv">${U('levelN', { n: T.lvl })}</span>` : ''}${typeState(T.id)}${r.ok && !lvl ? `<small>${U('solvedN', { a: r.ok })}</small>` : ''}</div></button>`;
 }
 function renderSec(app) {
   const S = SECTIONS.find((s) => s.id === UI.sec);
   const ts = TYPES.filter((t) => t.sec === S.id);
-  let h = bar('home', 'Сечения', S.title) + '<main class="wrap">';
+  let h = bar('home', appName(LANG.ui), secName(S.id)) + '<main class="wrap">';
   // в «Других фигурах» — по фигурам, в остальных разделах — по уровням
   const groups = S.id === 'oth'
-    ? ['pri', 'pyr', 'hex', 'obl'].map((k) => [FIG_DEF[k].title + ' ' + nm(FIG_DEF[k].name), ts.filter((t) => t.fig === k)]).concat([['Все эти фигуры', ts.filter((t) => Array.isArray(t.fig))]])
-    : [1, 2, 3].map((lv) => [LVL_NAME[lv], ts.filter((t) => t.lvl === lv)]);
+    ? ['pri', 'pyr', 'hex', 'obl'].map((k) => [figTitle(k) + ' ' + U('name_' + k), ts.filter((t) => t.fig === k)]).concat([[U('allFigs'), ts.filter((t) => Array.isArray(t.fig))]])
+    : [1, 2, 3].map((lv) => [levelName(lv), ts.filter((t) => t.lvl === lv)]);
   groups.forEach(([title, tl]) => {
     if (tl.length) h += `<h2 class="lvl">${esc(title)}</h2><div class="cards">${tl.map((t) => typeCard(t, S.id === 'oth')).join('')}</div>`;
   });
-  h += `<p class="note">Тип освоен, когда ${MASTER_N} задания подряд решены верно с первой проверки — без подсказки (значок рядом с «3D»), «Одного шага» и «Решения».</p></main>`;
+  h += `<p class="note">${U('secNote')}</p></main>`;
   app.innerHTML = h;
   mountMinis(app);
   prepWant(ts.map((t) => ({ type: t.id })));
@@ -208,25 +207,25 @@ function mixPick(o) {
 }
 function renderMix(app) {
   const mx = mixGet();
-  let h = bar('home', 'Сечения', 'Смешанная тренировка') + '<main class="wrap mix">';
+  let h = bar('home', appName(LANG.ui), U('mixTitle')) + '<main class="wrap mix">';
   if (mx && mx.k >= mx.items.length) {
-    const ok = mx.items.filter((x) => x.r === 'ok').length, hint = mx.items.filter((x) => x.r === 'hint').length, bad = mx.items.length - ok - hint;
-    h += `<section class="sum"><p class="big">${ok + hint} из ${mx.items.length}</p><p class="small">${bad ? 'решено верно' : 'всё решено верно'}${hint ? `, из них с подсказкой\u00a0— ${hint}` : ''}</p>${mixDots(mx)}</section>`;
+    const ok = mx.items.filter((x) => x.r === 'ok').length, hint = mx.items.filter((x) => x.r === 'hint').length, bad = mx.items.length - ok - hint, done = U(bad ? 'mxOk' : 'mxAllOk');
+    h += `<section class="sum"><p class="big">${U('ofN', { a: ok + hint, b: mx.items.length })}</p><p class="small">${hint ? U('mxHint', { t: done, n: hint }) : done}</p>${mixDots(mx)}</section>`;
     h += '<div class="list">' + mx.items.map((x) => {
       const T = TYPE[x.type];
-      return `<button type="button" class="row" data-a="type" data-id="${T.id}"><span class="rn">${esc(shortName(T))}<small>${esc(secTitle(T))}</small></span><span class="rs ${x.r || 'bad'}">${x.r === 'ok' ? '✓ верно' : x.r === 'hint' ? '✓ с подсказкой' : 'ошибка'}</span></button>`;
+      return `<button type="button" class="row" data-a="type" data-id="${T.id}"><span class="rn">${esc(shortName(T))}<small>${esc(secTitle(T))}</small></span><span class="rs ${x.r || 'bad'}">${U(x.r === 'ok' ? 'rowOk' : x.r === 'hint' ? 'rowHint' : 'rowBad')}</span></button>`;
     }).join('') + '</div>';
-    if (bad) h += `<button type="button" class="btn wide" data-a="mixbad">Повторить ошибки: новые задания тех же типов</button><button type="button" class="btn ghost wide" data-a="mixnew">Новая тренировка</button>`;
-    else h += '<button type="button" class="btn wide" data-a="mixnew">Новая тренировка</button>';
+    if (bad) h += `<button type="button" class="btn wide" data-a="mixbad">${U('mxRepeat')}</button><button type="button" class="btn ghost wide" data-a="mixnew">${U('mxNew')}</button>`;
+    else h += `<button type="button" class="btn wide" data-a="mixnew">${U('mxNew')}</button>`;
   } else {
     const o = mixOpt();
-    if (mx) h += `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${mx.items[mx.k].type}"></div><div class="wt"><small>Не закончена</small><b>Продолжить</b><span>задание ${mx.k + 1} из ${mx.items.length}</span></div>${ICON.next}</button>`;
+    if (mx) h += `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${mx.items[mx.k].type}"></div><div class="wt"><small>${U('mxOpen')}</small><b>${U('cont')}</b><span>${U('taskKof', { a: mx.k + 1, b: mx.items.length })}</span></div>${ICON.next}</button>`;
     const opt = (k, v, on, l) => `<button type="button" data-opt="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
-    h += '<p class="lead">Задания разных типов вперемешку, от простых к сложным. В конце — итог, ошибки можно повторить.</p>'
-      + `<h2 class="lvl">Сколько заданий</h2><div class="seg three" role="group">${MIX_N.map((n) => opt('n', n, o.n === n, n)).join('')}</div>`
-      + `<h2 class="lvl">Уровни</h2><div class="chips" role="group">${[[1, '1 · соединяем'], [2, '2 · следы, параллельные'], [3, '3 · сложнее']].map(([v, l]) => opt('lv', v, o.lv.includes(v), l)).join('')}</div>`
-      + `<h2 class="lvl">Фигуры</h2><div class="chips" role="group">${SECTIONS.map((s) => opt('fg', s.id, o.fg.includes(s.id), s.title)).join('')}</div>`
-      + `<button type="button" class="btn wide go" data-a="mixstart">${mx ? 'Начать заново' : 'Начать'}</button>`;
+    h += '<p class="lead">' + U('mxLead') + '</p>'
+      + `<h2 class="lvl">${U('howMany')}</h2><div class="seg three" role="group">${MIX_N.map((n) => opt('n', n, o.n === n, n)).join('')}</div>`
+      + `<h2 class="lvl">${U('levels')}</h2><div class="chips" role="group">${[1, 2, 3].map((v) => opt('lv', v, o.lv.includes(v), U('mxL' + v))).join('')}</div>`
+      + `<h2 class="lvl">${U('mxFigs')}</h2><div class="chips" role="group">${SECTIONS.map((s) => opt('fg', s.id, o.fg.includes(s.id), secName(s.id))).join('')}</div>`
+      + `<button type="button" class="btn wide go" data-a="mixstart">${U(mx ? 'mxAgain' : 'start')}</button>`;
   }
   app.innerHTML = h + '</main>';
   mountMinis(app);
@@ -238,7 +237,7 @@ function mixOption(k, v) {
   else {
     const x = k === 'lv' ? +v : v, i = o[k].indexOf(x);
     if (i < 0) o[k].push(x); else if (o[k].length > 1) o[k].splice(i, 1);
-    else { toast('Оставьте хотя бы одно'); return; }
+    else { toast(U('mxOne')); return; }
   }
   store.set('mixopt', o);
   show('mix', { keepScroll: true });
@@ -305,7 +304,7 @@ function loadCur() {
       mode: ['line', 'par', 'sec'].includes(c.mode) ? c.mode : 'line',
       pick: (c.pick || []).filter((i) => Number.isInteger(i) && i < np),
       state: ['work', 'done', 'sol'].includes(c.state) ? c.state : 'work',
-      step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: c.why || null,
+      step: Math.min(Math.max(0, c.step | 0), t.steps.length - 1), why: whyRead(c.why),
       esel: t.err && Number.isInteger(c.esel) && c.esel >= 0 && c.esel < t.err.poly.length ? c.esel : null, res,
     });
     if (UI.mode === 'par' && !hasPar(t)) UI.mode = 'line';
@@ -313,11 +312,18 @@ function loadCur() {
     return true;
   } catch (e) { return false; } // сохранённое построение не читается — начнём новое задание
 }
+// почему ответ неверен: { k: ключ фразы, p: подстановки }. До версии 11 здесь лежал готовый русский текст — узнаём его по словам
+const WHY = ['yExtra', 'yFew', 'yOrder', 'yTwice'];
+function whyRead(w) {
+  if (w && typeof w === 'object' && WHY.includes(w.k)) return { k: w.k, p: { p: String((w.p || {}).p), k: +(w.p || {}).k } };
+  if (typeof w !== 'string') return null;
+  const x = /^Точка (\S{1,3}) — не вершина/.exec(w), f = /^Не хватает вершин.* (\d+)\.$/.exec(w);
+  return x ? { k: 'yExtra', p: { p: x[1] } } : f ? { k: 'yFew', p: { k: +f[1] } } : /порядку/.test(w) ? { k: 'yOrder' } : /дважды/.test(w) ? { k: 'yTwice' } : null;
+}
 const hasPar = (t) => t.fig.par.length > 0 || !!t.cond;
 
 function renderTask(app, o) {
   const T = TYPE[UI.type];
-  const S = SECTIONS.find((s) => s.id === T.sec);
   if (!o.restore) {
     UI.task = prepTake(T.id, o.seed) || newTask(T.id, o.seed !== undefined ? o.seed : rndSeed());
     UI.cons = consOf(UI.task);
@@ -325,16 +331,16 @@ function renderTask(app, o) {
   }
   UI.cons.auto = UI.auto;
   if (!UI.mix) store.set('last', T.id);
-  const mx = UI.mix ? mixGet() : null, t = UI.task;
-  app.innerHTML = (mx ? bar('mix', 'Тренировка', `Задание ${Math.min(mx.k + 1, mx.items.length)} из ${mx.items.length}`) : bar('sec', S.title, shortName(T)))
-    + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct">${markGiven(taskText(t), t).replace(' ' + t.fig.name, ` <span class="fn">${t.fig.name}</span>`)}</p><p class="cg">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
+  const mx = UI.mix ? mixGet() : null, t = UI.task, fn = window.L10N.word(LANG.task, 'name_' + t.fig.kind);
+  app.innerHTML = (mx ? bar('mix', U('mixShort'), U('taskKofT', { a: Math.min(mx.k + 1, mx.items.length), b: mx.items.length })) : bar('sec', secName(T.sec), shortName(T)))
+    + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct" lang="${taskLang()}">${markGiven(taskText(t), t).replace(fn, `<span class="fn">${fn}</span>`)}</p><p class="cg" lang="${taskLang()}">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
     + '<div class="stagebox" id="stg"></div><div class="panel" id="pnl"></div></div>';
   stage = new Stage($('#stg'), {
     onTap, onCross, onSeg, glide: true,
     canCross: (a, b) => UI.state === 'work' && UI.mode === 'line' && !UI.sel.length && UI.cons.canCross(a, b),
     hint: t.err ? null : { on: UI.auto, onToggle: setAuto },
-    onDragHint: () => stage.tip(DRAG_TIP),
-    on3D: (on) => { if (on) stage.tip(ROT_TIP); },
+    onDragHint: () => stage.tip(U('dragTip')),
+    on3D: (on) => { if (on) stage.tip(rotTip()); },
   });
   renderPanel();
   stage.setFig(t.fig, t.err ? t.fig.V.map((v) => v.F) : fitPoints(t));
@@ -343,7 +349,9 @@ function renderTask(app, o) {
   prepWant(nx ? [{ type: nx.type, seed: nx.seed }] : []);
 }
 // точки условия K, L, M в тексте — цветом, как на рисунке
-const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(`(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
+// границы — всё, кроме букв и индексов: по-китайски вокруг точки пробелов нет, по-французски бывают [ ]
+const markGiven = (s, t) => t.given.filter((g) => g.kind !== 'v').reduce((h, g) => h.replace(new RegExp(LANG.task === 'ru' ? `(^|[\\s(«])${g.name}(?=[\\s,.;)»]|$)`
+  : `(^|[^A-Za-z\u00c0-\u024f₀-₉])${g.name}(?![A-Za-z\u00c0-\u024f₀-₉])`, 'g'), `$1<b class="gp">${g.name}</b>`), esc(s));
 function taskScene() {
   const t = UI.task;
   if (UI.state === 'sol') return stepScene(t, UI.step);
@@ -358,26 +366,21 @@ const errSide = (i) => { const p = UI.task.err.poly; return p[i].name + p[(i + 1
 
 // сообщение под рисунком — короткое: место под него занято заранее, рисунок не прыгает
 function hintText() {
-  if (UI.task.err) return UI.esel === null ? 'Нажмите на сторону сечения, которая нарисована неверно. Помогает «3D».' : `Выбрана сторона ${errSide(UI.esel)}. Если уверены — «Проверить».`;
-  if (UI.mode === 'line') {
-    if (UI.sel.length) return `Выбрана точка ${pn(UI.sel[0])}. Отметьте вторую точку.`;
-    return UI.auto ? 'Отметьте две точки одной грани — через них пройдёт прямая.'
-      : 'Отметьте две точки одной грани — пройдёт прямая. Пересечение прямых отмечайте нажатием на него.';
-  }
+  if (UI.task.err) return UI.esel === null ? U('mErrPick') : U('mErrSel', { s: errSide(UI.esel) });
+  if (UI.mode === 'line') return UI.sel.length ? U('mOne', { a: pn(UI.sel[0]) }) : U(UI.auto ? 'mLineAuto' : 'mLineMan');
   if (UI.mode === 'par') {
-    if (!UI.sel.length) return 'Отметьте две точки прямой-образца, потом точку, через которую провести параллельную.';
-    if (UI.sel.length === 1) return `Образец: ${pn(UI.sel[0])}… Отметьте вторую точку образца.`;
-    return `Образец — ${pn(UI.sel[0])}${pn(UI.sel[1])}. Теперь точка, через которую провести параллельную.`;
+    if (!UI.sel.length) return U('mPar0');
+    return UI.sel.length === 1 ? U('mPar1', { a: pn(UI.sel[0]) }) : U('mPar2', { ab: pn(UI.sel[0]) + pn(UI.sel[1]) });
   }
-  if (!UI.pick.length) return 'Отмечайте вершины сечения по порядку обхода.';
-  return `Сечение ${UI.pick.map(pn).join('')}${UI.pick.length < 3 ? '…' : ''}`;
+  if (!UI.pick.length) return U('mSec0');
+  return U('mSecN', { p: UI.pick.map(pn).join('') }) + (UI.pick.length < 3 ? '…' : '');
 }
 
 const act = (a, icon, label, off) => `<button type="button" class="abtn" data-a="${a}" ${off ? 'disabled' : ''}>${icon}<span>${label}</span></button>`;
 const nextLabel = () => {
-  if (!UI.mix) return 'Ещё задание';
+  if (!UI.mix) return U('more');
   const mx = mixGet();
-  return mx && mx.k + 1 >= mx.items.length ? 'Итог' : 'Следующее';
+  return mx && mx.k + 1 >= mx.items.length ? U('bResult') : U('bFollow');
 };
 function renderPanel() {
   const p = $('#pnl');
@@ -388,29 +391,29 @@ function renderPanel() {
   if (UI.state === 'work') {
     const chk = t.err ? UI.esel !== null : UI.mode === 'sec' && UI.pick.length > 0;
     const off = !t.err && UI.pick.length < 3;
-    h += `<div class="msgbox"><p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? m.text : hintText())}</p>`
-      + (chk ? `<button type="button" class="btn chk" data-a="check" ${off ? 'disabled' : ''}>Проверить</button>` : '') + '</div>';
-    if (t.err) h += `<div class="acts one">${act('sol', ICON.eye, 'Показать ответ')}</div>`;
+    h += `<div class="msgbox"><p class="msg${m && m.cls ? ' ' + m.cls : ''}" aria-live="polite">${esc(m ? msgText(m) : hintText())}</p>`
+      + (chk ? `<button type="button" class="btn chk" data-a="check" ${off ? 'disabled' : ''}>${U('bCheck')}</button>` : '') + '</div>';
+    if (t.err) h += `<div class="acts one">${act('sol', ICON.eye, U('bAnswer'))}</div>`;
     else {
       const par = hasPar(t), empty = !UI.cons.acts.length && !UI.pick.length;
       const mb = (md, label) => `<button type="button" data-mode="${md}" aria-pressed="${UI.mode === md}">${label}</button>`;
-      h += `<div class="seg${par ? ' three tool' : ''}" role="group" aria-label="Инструмент">${mb('line', 'Прямая')}${par ? mb('par', 'Параллельная') : ''}${mb('sec', 'Сечение')}</div>`;
-      h += `<div class="acts four">${act('undo', ICON.undo, 'Отменить', empty)}${act('clear', ICON.clear, 'Очистить', empty)}${act('step1', ICON.step, 'Один шаг')}${act('sol', ICON.eye, 'Решение')}</div>`;
+      h += `<div class="seg${par ? ' three tool' : ''}" role="group" aria-label="${U('tools')}">${mb('line', U('bLine'))}${par ? mb('par', U('bPar')) : ''}${mb('sec', U('bSec'))}</div>`;
+      h += `<div class="acts four">${act('undo', ICON.undo, U('bUndo'), empty)}${act('clear', ICON.clear, U('bClear'), empty)}${act('step1', ICON.step, U('bStep'))}${act('sol', ICON.eye, U('bSol'))}</div>`;
     }
   } else if (UI.state === 'done') {
     const r = tp(t.type), ok = UI.res !== 'bad' && UI.res !== 'sol';
-    const ser = r.m ? 'Тип освоен ✓' : `Серия: ${Math.min(r.st, MASTER_N)} из ${MASTER_N}`;
+    const ser = r.m ? U('rMast') : U('rRow', { a: Math.min(r.st, MASTER_N), b: MASTER_N });
     if (t.err) {
-      const b = t.err.bad.map(errSide).join(' и ');
-      const head = ok ? '<b>Верно!</b> ' : UI.res === 'bad' ? `<b>Неверно.</b> ${UI.esel === null ? '' : `Сторона ${esc(errSide(UI.esel))} построена правильно. `}` : '';
-      h += `<div class="res ${ok ? 'ok' : 'bad'}"><p>${head}${t.err.bad.length > 1 ? 'Неверны стороны' : 'Неверна сторона'} ${esc(b)}. ${esc(t.err.why)}</p>${ok ? `<p class="small">${ser}</p>` : ''}</div>`;
+      const x = sents(ok ? U('rOk') : UI.res === 'bad' ? U('rBad') : '', !ok && UI.res === 'bad' && UI.esel !== null && esc(U('rSideOk', { s: errSide(UI.esel) })),
+        esc(U('rWrong', { n: t.err.bad.length, s: andList(t.err.bad.map((i) => eN(errSide(i)))) })), esc(t.err.why));
+      h += `<div class="res ${ok ? 'ok' : 'bad'}"><p>${x}</p>${ok ? `<p class="small">${ser}</p>` : ''}</div>`;
     } else {
-      h += `<div class="res ok"><p><b>Верно!</b> Сечение — ${POLY_NAME[UI.pick.length]} ${esc(UI.pick.map(pn).join(''))}.</p><p class="small">${UI.hu ? 'С подсказкой — в серию не идёт. ' : ''}${ser}</p></div>`;
+      h += `<div class="res ok"><p>${sents(U('rOk'), esc(U('rSec', { t: polyName(UI.pick.length), p: UI.pick.map(pn).join('') })))}</p><p class="small">${sents(UI.hu && U('rHint'), ser)}</p></div>`;
     }
-    h += `<div class="nav two"><button type="button" class="btn sec" data-a="showsol">Решение</button><button type="button" class="btn" data-a="next">${nextLabel()}</button></div>`;
+    h += `<div class="nav two"><button type="button" class="btn sec" data-a="showsol">${U('bSol')}</button><button type="button" class="btn" data-a="next">${nextLabel()}</button></div>`;
   } else {
     const n = t.steps.length - 1;
-    if (UI.why) h += `<p class="why"><b>Неверно.</b> ${esc(UI.why)} Вот как строится сечение.</p>`;
+    if (UI.why) h += `<p class="why">${sents(U('rBad'), esc(U(UI.why.k, UI.why.p)), U('rHow'))}</p>`;
     h += stepsBox(t, UI.step, `<button type="button" class="btn${UI.step < n ? ' sec' : ''}" data-a="next">${nextLabel()}</button>`);
   }
   p.innerHTML = h;
@@ -420,9 +423,9 @@ function renderPanel() {
 // шаги решения: листалка; extra — кнопка справа
 function stepsBox(t, k, extra) {
   const n = t.steps.length - 1;
-  return `<div class="steps"><div class="sh"><span>${k ? `Шаг ${k} из ${n}` : 'Условие'}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
-    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="Назад">${ICON.back}${extra ? '' : '<span>Назад</span>'}</button>`
-    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>Дальше</span></button>${extra || ''}</div></div>`;
+  return `<div class="steps"><div class="sh"><span>${k ? U('stepK', { a: k, b: n }) : U('step0')}</span><i class="spb" aria-hidden="true"><b style="width:${Math.round(100 * k / n)}%"></b></i></div><p class="stx" aria-live="polite">${esc(t.steps[k].text)}</p>`
+    + `<div class="nav${extra ? ' three' : ''}"><button type="button" class="btn sec prev" data-a="sprev" ${k ? '' : 'disabled'} aria-label="${U('sPrev')}">${ICON.back}${extra ? '' : `<span>${U('sPrev')}</span>`}</button>`
+    + `<button type="button" class="btn${extra && k === n ? ' sec' : ''}" data-a="snext" ${k < n ? '' : 'disabled'}><span>${U('goOn')}</span></button>${extra || ''}</div></div>`;
 }
 // высота текста — по самому длинному шагу: рисунок и кнопки не прыгают
 function fixSteps(host, t) {
@@ -442,6 +445,8 @@ function lessonSteps() {
   if (UI.step === LT.steps.length - 1) lessonDone(L.id);
 }
 
+// text — функция: слова подставляются при показе, на текущем языке. Строка — только у сообщения, вернувшегося после обновления в фоне.
+const msgText = (m) => (typeof m.text === 'function' ? m.text() : m.text);
 function setMsg(text, cls) { UI.msg = text ? { text, cls } : null; }
 function setAuto(on) {
   UI.auto = on;
@@ -449,9 +454,8 @@ function setAuto(on) {
   if (UI.cons) UI.cons.auto = on;
   UI.fresh = null;
   if (UI.state === 'work') {
-    setMsg(on ? 'Подсказка включена: точки пересечения ставятся сами. Такое решение не идёт в серию.'
-      : 'Подсказка выключена: ребро продлевают прямой через две его точки, пересечение отмечают нажатием.', 'info');
-  } else toast(on ? 'Подсказка включена' : 'Подсказка выключена', 1600);
+    setMsg(() => U(on ? 'mAuto1' : 'mAuto0'), 'info');
+  } else toast(U(on ? 'mAutoOn' : 'mAutoOff'), 1600);
   refresh();
 }
 // имя прямой построения: ребро — по вершинам, проведённая — по двум её точкам
@@ -460,8 +464,10 @@ function lineName(li) {
   if (L.kind === 'e') return c.fig.E[L.ei].name;
   if (L.kind === 'l') return pn(L.a) + pn(L.b);
   const other = L.pts.find((i) => i !== L.a);
-  return other !== undefined ? pn(L.a) + pn(other) : `через ${pn(L.a)} параллельно ${pn(L.ref[0])}${pn(L.ref[1])}`;
+  return other !== undefined ? pn(L.a) + pn(other) : null; // точек на ней ещё нет — называем словами (lineSay)
 }
+// имя прямой в сообщении; по-французски — (AB)
+const lineSay = (li) => { const x = lineName(li), L = UI.cons.lines[li]; return x === null ? U('lThru', { a: pn(L.a), b: pn(L.ref[0]) + pn(L.ref[1]) }) : U('wLine', { x }); };
 // нажатие на пересечение двух прямых рисунка (не на точку)
 function onCross(a, b) {
   if (UI.view !== 'task' || UI.state !== 'work' || UI.mode === 'sec') { onTap(null); return; }
@@ -470,15 +476,21 @@ function onCross(a, b) {
   if (r.err === 'have') { onTap(r.pt); return; }
   UI.hlLine = -1;
   UI.fresh = null;
-  const A = lineName(a), B = lineName(b);
+  // имя прямой бывает словами («the line through…») — первую букву фразы делаем заглавной
+  // и такую прямую называем второй: «parallel to A₁C₁ and A₁D₁» читалось бы как «параллельна обеим» (русский порядок прежний)
+  const say = (k, p) => () => {
+    const [x, y] = LANG.ui !== 'ru' && lineName(a) === null ? [b, a] : [a, b];
+    const t = U(k, Object.assign({ a: lineSay(x), b: lineSay(y) }, p));
+    return t[0].toUpperCase() + t.slice(1);
+  };
   if (r.ok) {
     const f = c.lines[a].planes.filter((x) => c.lines[b].planes.includes(x));
-    setMsg(`Прямые ${A} и ${B} лежат в одной плоскости${f.length ? ' ' + c.fig.F[f[0]].name : ''} и пересекаются — отмечена точка ${pn(r.pt)}.`, 'ok');
+    setMsg(f.length ? say('mCrossF', { f: c.fig.F[f[0]].name, p: pn(r.pt) }) : say('mCross', { p: pn(r.pt) }), 'ok');
     UI.fresh = { pts: [r.pt] };
     if (stage) stage.play();
   } else if (r.err === 'skew') {
-    setMsg(`Прямые ${A} и ${B} скрещиваются: они не лежат в одной плоскости, и общей точки в пространстве у них нет.`, 'err');
-  } else setMsg(`Прямые ${A} и ${B} параллельны — общей точки нет.`, 'err');
+    setMsg(say('mSkew'), 'err');
+  } else setMsg(say('mParal'), 'err');
   refresh();
 }
 // «Найдите ошибку»: нажатие на сторону
@@ -508,7 +520,8 @@ function onTap(id) {
     if (UI.sel.includes(id)) { UI.sel = UI.sel.filter((x) => x !== id); refresh(); return; }
     UI.sel.push(id);
     if (UI.sel.length === 2 && !c.common(UI.sel[0], UI.sel[1]).length) {
-      setMsg(`${pn(UI.sel[0])} и ${pn(UI.sel[1])} не лежат в плоскости одной грани — такой прямой-образца нет. Начните заново.`, 'err');
+      const p = { a: pn(UI.sel[0]), b: pn(UI.sel[1]) };
+      setMsg(() => U('mNoRef', p), 'err');
       UI.sel = [];
     } else if (UI.sel.length === 3) {
       const [a, b, t] = UI.sel, ab = pn(a) + pn(b);
@@ -516,15 +529,14 @@ function onTap(id) {
       const r = c.par(t, a, b);
       if (r.ok && UI.auto) UI.hu = true;
       if (r.err === 'nopar') {
-        setMsg(c.cond ? `Точка ${pn(t)} не лежит ни в одной грани, которой параллельна прямая ${ab}, — параллельную здесь не провести.`
-          : `Параллельную проводят в грани, параллельной грани с прямой ${ab}. Точка ${pn(t)} в такой грани не лежит.`, 'err');
-      } else if (r.err === 'edge') setMsg(`Через ${pn(t)} параллельно ${ab} проходит ребро ${c.fig.E[c.lines[r.line].ei].name} — оно уже на рисунке.`, 'info');
-      else lineMsg(r, t, null, `через ${pn(t)} параллельно ${ab}`);
+        setMsg(() => U(c.cond ? 'mNoParC' : 'mNoPar', { t: pn(t), ab }), 'err');
+      } else if (r.err === 'edge') { const e = c.fig.E[c.lines[r.line].ei].name; setMsg(() => U('mParEdge', { t: pn(t), ab, e }), 'info'); }
+      else lineMsg(r, t, null, { a: pn(t), b: ab });
     }
   } else {
     if (UI.pick[UI.pick.length - 1] === id) UI.pick.pop();
-    else if (UI.pick[0] === id && UI.pick.length > 2) setMsg('Все вершины отмечены? Нажмите «Проверить».', 'info');
-    else if (UI.pick.includes(id)) setMsg(`Точка ${pn(id)} уже отмечена. Чтобы убрать последнюю, нажмите на неё ещё раз.`, 'err');
+    else if (UI.pick[0] === id && UI.pick.length > 2) setMsg(() => U('mAllPicked'), 'info');
+    else if (UI.pick.includes(id)) { const a = pn(id); setMsg(() => U('mPicked', { a }), 'err'); }
     else UI.pick.push(id);
   }
   refresh();
@@ -533,19 +545,22 @@ function lineMsg(r, a, b, parText) {
   const c = UI.cons;
   if (r.ok && r.ext) {
     UI.hlLine = r.line;
-    setMsg(`Ребро ${c.fig.E[c.lines[r.line].ei].name} продлено. Теперь отметьте его пересечение с другой прямой этой плоскости.`, 'ok');
+    const e = c.fig.E[c.lines[r.line].ei].name;
+    setMsg(() => U('mExt', { e }), 'ok');
   } else if (r.ok) {
     const L = c.lines[r.line];
     UI.hlLine = r.line;
     UI.fresh = { line: r.line, pts: L.fresh };
     if (stage) stage.play();
-    const nm2 = parText ? `Проведена прямая ${parText}.` : `Проведена прямая ${pn(a)}${pn(b)}.`;
-    setMsg(nm2 + (L.fresh.length ? ` ${L.fresh.length > 1 ? 'Новые точки' : 'Новая точка'}: ${L.fresh.map(pn).join(', ')}.` : ''), 'ok');
+    const ab = parText ? '' : pn(a) + pn(b), fr = L.fresh.map(pn);
+    setMsg(() => sents(parText ? U('mDrawnPar', parText) : U('mDrawn', { l: U('wLine', { x: ab }) }), fr.length && U('mNew', { n: fr.length, p: fr.join(', ') })), 'ok');
   } else if (r.err === 'noface') {
-    setMsg(`${pn(r.i)} и ${pn(r.j)} не лежат в плоскости одной грани: прямая ${pn(r.i)}${pn(r.j)} пойдёт сквозь фигуру, а не по грани.`, 'err');
+    const p = { a: pn(r.i), b: pn(r.j), ab: pn(r.i) + pn(r.j) };
+    setMsg(() => U('mNoFace', p), 'err');
   } else if (r.err === 'edge') {
-    setMsg(`Это прямая ${c.fig.E[c.lines[r.line].ei].name} — она уже на рисунке.`, 'info');
-  } else if (r.err === 'dup') setMsg('Такая прямая уже проведена.', 'info');
+    const e = c.fig.E[c.lines[r.line].ei].name;
+    setMsg(() => U('mIsEdge', { e }), 'info');
+  } else if (r.err === 'dup') setMsg(() => U('mDup'), 'info');
 }
 // «Один шаг»: приложение само делает следующий шаг на рисунке ученика и объясняет его; в серию задание уже не идёт
 function oneStep() {
@@ -553,16 +568,17 @@ function oneStep() {
   UI.sel = [];
   UI.fresh = null;
   UI.hlLine = -1;
-  if (!st) { setMsg('Здесь помогут только «Решение» или «Очистить» и новая попытка.', 'err'); refresh(); return; }
+  if (!st) { setMsg(() => U('mStuck'), 'err'); refresh(); return; }
   UI.hu = true;
-  if (st.done) { UI.mode = 'sec'; UI.pick = []; setMsg(st.text, 'step'); refresh(); return; }
+  if (st.done) { UI.mode = 'sec'; UI.pick = []; setMsg(() => st.text, 'step'); refresh(); return; }
   if (UI.mode === 'sec') { UI.mode = 'line'; UI.pick = []; }
   const r = UI.cons.step(st);
   if (r.ok) {
     UI.hlLine = r.line;
     UI.fresh = { line: UI.cons.lines[r.line].kind === 'e' ? -1 : r.line, pts: r.fresh };
     if (stage) stage.play();
-    setMsg(stepSay(UI.task, UI.cons, st, r), 'step');
+    const t = UI.task, c = UI.cons;
+    setMsg(() => stepSay(t, c, st, r), 'step');
   }
   refresh();
 }
@@ -587,9 +603,7 @@ function doCheck() {
       UI.fresh = { done: true };
     } else {
       finishTask('bad');
-      UI.why = r.why === 'extra' ? `Точка ${pn(r.pt)} — не вершина сечения.`
-        : r.why === 'few' ? `Не хватает вершин: у этого сечения их ${r.n}.`
-          : r.why === 'order' ? 'Вершины отмечены не по порядку обхода.' : 'Одна точка отмечена дважды.';
+      UI.why = r.why === 'extra' ? { k: 'yExtra', p: { p: pn(r.pt) } } : r.why === 'few' ? { k: 'yFew', p: { k: r.n } } : { k: r.why === 'order' ? 'yOrder' : 'yTwice' };
       UI.state = 'sol';
       UI.step = 1;
     }
@@ -619,10 +633,10 @@ function twoTap(btn, label, fn, off) {
 
 // ---------- учебник ----------
 function renderLearn(app) {
-  let h = bar('home', 'Сечения', 'Учебник') + '<main class="wrap"><div class="cards lessons">';
+  let h = bar('home', appName(LANG.ui), U('learn')) + '<main class="wrap"><div class="cards lessons">';
   LESSONS.forEach((l, i) => {
-    h += `<button type="button" class="card" data-a="lesson" data-id="${l.id}"><div class="tpic" data-mini="l:${l.id}"></div><div class="cn">${i + 1}. ${esc(l.title)}</div>`
-      + `<div class="cs">${prog().l[l.id] ? '<span class="mast">✓ пройден</span>' : '<span>не пройден</span>'}</div></button>`;
+    h += `<button type="button" class="card" data-a="lesson" data-id="${l.id}"><div class="tpic" data-mini="l:${l.id}"></div><div class="cn">${i + 1}. ${esc(lessonTitle(l))}</div>`
+      + `<div class="cs">${prog().l[l.id] ? `<span class="mast">${U('lsPassed')}</span>` : `<span>${U('lsNot')}</span>`}</div></button>`;
   });
   app.innerHTML = h + '</div></main>';
   mountMinis(app);
@@ -633,17 +647,18 @@ function renderLesson(app) {
   const i = LESSONS.indexOf(L);
   LT = L.demo ? buildTask(L.demo) : null;
   UI.step = 0;
-  let h = bar('learn', 'Учебник', `Урок ${i + 1} из ${LESSONS.length}`) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(L.title)}</h2>${L.html}`;
-  if (LT) h += `<p class="ldemo-h"><b>Пример.</b> ${esc(taskText(LT))} ${esc(givenText(LT.fig, LT.given))} Листайте шаги — рисунок меняется.</p>`;
+  let h = bar('learn', U('learn'), U('lsKof', { a: i + 1, b: LESSONS.length })) + `<main class="wrap lesson${LT ? ' has-demo' : ''}"><div class="ltext"><h2 class="lh">${esc(lessonTitle(L))}</h2>${lessonHtml(L)}`;
+  const sp = LANG.ui === 'zh' ? '' : ' ', st = LANG.task === 'zh' ? '' : ' '; // по-китайски между предложениями пробелов нет
+  if (LT) h += `<p class="ldemo-h"><b>${U('lsEx')}</b>${sp}<span lang="${taskLang()}">${esc(taskText(LT))}${st}${esc(givenText(LT.fig, LT.given))}</span>${sp}${U('lsFlip')}</p>`;
   h += '</div>';
   if (LT) h += `<div class="ldemo"><div class="stagebox" id="stg"></div><div id="lsteps"></div></div>`;
   h += '<div class="lend">';
-  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">Потренироваться: ${esc(shortName(TYPE[L.practice]))}</button>`;
-  if (i + 1 < LESSONS.length) h += `<button type="button" class="btn ghost wide" data-a="lesson" data-id="${LESSONS[i + 1].id}">Следующий урок: ${esc(LESSONS[i + 1].title)}</button>`;
+  if (L.practice) h += `<button type="button" class="btn wide" data-a="practice" data-id="${L.practice}">${esc(U('lsPractice', { t: shortName(TYPE[L.practice]) }))}</button>`;
+  if (i + 1 < LESSONS.length) h += `<button type="button" class="btn ghost wide" data-a="lesson" data-id="${LESSONS[i + 1].id}">${esc(U('lsNext', { t: lessonTitle(LESSONS[i + 1]) }))}</button>`;
   h += '</div></main>';
   app.innerHTML = h;
   if (LT) {
-    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => stage.tip(DRAG_TIP), on3D: (on) => { if (on) stage.tip(ROT_TIP); } });
+    stage = new Stage($('#stg'), { autoH: true, onDragHint: () => stage.tip(U('dragTip')), on3D: (on) => { if (on) stage.tip(rotTip()); } });
     stage.setFig(LT.fig, fitPoints(LT));
     stage.setScene(() => stepScene(LT, UI.step));
     lessonSteps();
@@ -657,6 +672,7 @@ function openSheet(kind, quiet) {
   UI.sheet = kind;
   const sh = $('#sheet');
   clearTimeout(sheetTm);
+  sh.setAttribute('aria-label', U(SETUP.includes(kind) ? 'settings' : 'progress'));
   [sh, $('#veil')].forEach((e) => { e.classList.remove('out'); e.classList.toggle('quiet', !!quiet); });
   sh.hidden = false;
   $('#veil').hidden = false;
@@ -679,37 +695,40 @@ function closeSheet() {
 let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
 function renderSheet(extra) {
   const sh = $('#sheet'), c = prog().cloud;
+  sh.classList.toggle('full', setupFull(UI.sheet));
+  if (SETUP.includes(UI.sheet)) { const y = sh.scrollTop; sh.innerHTML = setupHtml(UI.sheet); sh.scrollTop = y; return; }
   const typed = $('#incloud');
   if (typed) UI.form.text = typed.value;
   const th = store.get('theme', 'auto');
-  let h = `<div class="shead"><h2>Прогресс</h2><button type="button" class="ib x" data-a="close" aria-label="Закрыть">✕</button></div><div class="sbody">`;
+  let h = `<div class="shead"><h2>${U('progress')}</h2><button type="button" class="ib x" data-a="close" aria-label="${U('closeX')}">✕</button></div><div class="sbody">`;
   SECTIONS.forEach((s) => {
     const ts = TYPES.filter((t) => t.sec === s.id);
     const ok = ts.reduce((a, t) => a + tp(t.id).ok, 0);
     const st = secStats(s.id);
-    h += `<div class="pline"><span>${s.title}</span><span>освоено\u00a0${st.m}\u00a0из\u00a0${st.n} · решено\u00a0${ok}</span></div>`;
+    h += `<div class="pline"><span>${secName(s.id)}</span><span>${U('pLine', { a: st.m, b: st.n, c: ok })}</span></div>`;
   });
-  h += `<div class="pline"><span>Учебник</span><span>пройдено ${LESSONS.filter((l) => prog().l[l.id]).length} из ${LESSONS.length}</span></div>`;
+  h += `<div class="pline"><span>${U('learn')}</span><span>${U('passedN', { a: LESSONS.filter((l) => prog().l[l.id]).length, b: LESSONS.length })}</span></div>`;
   // запасной код: пока облако не подключено — на прежнем месте, у подключённых — внизу
   let s = '';
   if (UI.sheet === 'save') {
     const code = progCode();
-    s += `<h3>Сохранить прогресс</h3><p class="small">Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «Загрузить прогресс» — на любом устройстве.</p>`
-      + `<textarea class="code" readonly rows="4" aria-label="Код прогресса">${esc(code)}</textarea>`
-      + `<div class="acts"><button type="button" class="btn" data-a="copy">Скопировать</button>${navigator.share ? '<button type="button" class="btn sec" data-a="share">Поделиться</button>' : ''}</div>`;
+    s += `<h3>${U('pSave')}</h3><p class="small">${U('pSaveNote')}</p>`
+      + `<textarea class="code" readonly rows="4" aria-label="${U('pCodeA')}">${esc(code)}</textarea>`
+      + `<div class="acts"><button type="button" class="btn" data-a="copy">${U('copy')}</button>${navigator.share ? `<button type="button" class="btn sec" data-a="share">${U('pShare')}</button>` : ''}</div>`;
   } else if (UI.sheet === 'load') {
-    s += `<h3>Загрузить прогресс</h3><p class="small">Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.</p>`
-      + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="Код прогресса"></textarea>`
+    s += `<h3>${U('pLoad')}</h3><p class="small">${U('pLoadNote')}</p>`
+      + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="${U('pCodeA')}"></textarea>`
       + (extra || '')
-      + `<div class="acts"><button type="button" class="btn" data-a="parse">Показать, что изменится</button></div>`;
+      + `<div class="acts"><button type="button" class="btn" data-a="parse">${U('pParse')}</button></div>`;
   } else {
-    s += `<div class="acts"><button type="button" class="btn${c ? ' sec' : ''}" data-a="save">Сохранить прогресс</button><button type="button" class="btn sec" data-a="load">Загрузить прогресс</button></div>`;
+    s += `<div class="acts"><button type="button" class="btn${c ? ' sec' : ''}" data-a="save">${U('pSave')}</button><button type="button" class="btn sec" data-a="load">${U('pLoad')}</button></div>`;
   }
   h += (c ? '' : s) + cloudBox(c);
   const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
-  h += `<h3>Тема</h3><div class="seg three" role="group" aria-label="Тема">${tb('auto', 'Как в системе')}${tb('light', 'Светлая')}${tb('dark', 'Тёмная')}</div>`;
-  if (c) h += `<div id="spare"><h3>Запасной код</h3>${UI.sheet === 'save' || UI.sheet === 'load' ? '' : '<p class="small">Нужен, только если облако недоступно: весь прогресс — в одном коде.</p>'}${s}</div>`;
-  h += `<p class="ver">Версия ${VERSION} · <button type="button" class="lnk" data-a="upd">проверить обновление</button></p></div>`;
+  h += `<h3>${U('pTheme')}</h3><div class="seg three" role="group" aria-label="${U('pTheme')}">${tb('auto', U('themeAuto'))}${tb('light', U('themeLight'))}${tb('dark', U('themeDark'))}</div>`;
+  if (c) h += `<div id="spare"><h3>${U('codeSpare')}</h3>${UI.sheet === 'save' || UI.sheet === 'load' ? '' : `<p class="small">${U('pSpare')}</p>`}${s}</div>`;
+  h += `<button type="button" class="btn sec wide" data-a="settings">${U('langRow')}</button>`;
+  h += `<p class="ver">${U('version', { n: VERSION })} · <button type="button" class="lnk" data-a="upd">${U('checkUpd')}</button></p></div>`;
   const y = sh.scrollTop;
   sh.innerHTML = h;
   sh.scrollTop = y;
@@ -725,30 +744,30 @@ function goSheet(kind) {
 
 // ---------- облако ----------
 function cloudBox(c) {
-  let h = `<div class="cloud" id="cloud"><h3>Облако${c ? ` <span class="pill ${c.err ? 'b' : 'g'}">${c.err ? 'не сохранено' : 'подключено'}</span>` : ''}</h3>`;
+  let h = `<div class="cloud" id="cloud"><h3>${U('cloud')}${c ? ` <span class="pill ${c.err ? 'b' : 'g'}">${U(c.err ? 'cloudBad' : 'cloudOn')}</span>` : ''}</h3>`;
   if (UI.sheet === 'cloud') {
     const off = UI.linking ? ' disabled' : '';
-    h += '<p class="small">Введите личный код — его даёт репетитор. У каждого ученика свой код.</p>'
-      + `<div class="cin"><input class="code" id="incloud" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="Личный код" value="${esc(UI.form.text)}"${off}>`
-      + `<button type="button" class="btn" data-a="cloudok"${off}>${UI.linking ? 'Проверяю…' : 'Подключить'}</button></div>`
+    h += `<p class="small">${U('cloudAsk')}</p>`
+      + `<div class="cin"><input class="code" id="incloud" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="${U('clCodeA')}" value="${esc(UI.form.text)}"${off}>`
+      + `<button type="button" class="btn" data-a="cloudok"${off}>${U(UI.linking ? 'checking' : 'connect')}</button></div>`
       + (UI.form.err ? `<p class="msg err">${esc(UI.form.err)}</p>` : '');
   } else if (c) {
-    h += `<p class="small">${c.at ? `Сохранено ${new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Ещё не сохранено.'}${c.dirty && !c.err ? ' Новое отправится само.' : ''} Чтобы продолжить на другом устройстве, введите там тот же код.</p>`
+    h += `<p class="small">${sents(c.at ? U('savedAt', { d: dateText(c.at, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }) : U('notSaved'), c.dirty && !c.err && U('clAuto'), U('sameCode'))}</p>`
       + (c.err ? `<p class="msg err">${esc(cloudErr(c.err))}</p>` : '')
-      + (UI.sheet === 'code' ? `<p class="small">Личный код: <b id="mycode">${showCloudCode(c.code)}</b></p>` : '')
-      + '<button type="button" class="btn wide" data-a="cloudnow">Сохранить сейчас</button>'
-      + `<div class="links">${UI.sheet === 'code' ? '' : '<button type="button" class="lnk" data-a="cloudcode">Показать код</button>'}<button type="button" class="lnk" data-a="cloudin">Другой код</button><button type="button" class="lnk" data-a="cloudoff">Отключить</button></div>`;
+      + (UI.sheet === 'code' ? `<p class="small">${U('myCode')} <b id="mycode">${showCloudCode(c.code)}</b></p>` : '')
+      + `<button type="button" class="btn wide" data-a="cloudnow">${U('saveNow')}</button>`
+      + `<div class="links">${UI.sheet === 'code' ? '' : `<button type="button" class="lnk" data-a="cloudcode">${U('showCode')}</button>`}<button type="button" class="lnk" data-a="cloudin">${U('otherCode')}</button><button type="button" class="lnk" data-a="cloudoff">${U('disconnect')}</button></div>`;
   } else {
-    h += '<p class="small">По желанию. С личным кодом от репетитора прогресс сохраняется сам и складывается со всех ваших устройств.</p>'
-      + '<button type="button" class="btn sec wide" data-a="cloudin">Ввести личный код</button>';
+    h += `<p class="small">${U('clWhy')}</p>`
+      + `<button type="button" class="btn sec wide" data-a="cloudin">${U('enterCode')}</button>`;
   }
   return h + '</div>';
 }
 // в окне ничего не вводят и не копируют: его можно перерисовать, а после обновления — открыть снова
-const sheetIdle = () => UI.sheet === 'main' || UI.sheet === 'code';
+const sheetIdle = () => UI.sheet === 'main' || UI.sheet === 'code' || UI.sheet === 'settings';
 // пришёл ответ облака: обновить то, что на экране, но задание и урок под пальцами не трогать
 cloudShown = (changed) => {
-  if (sheetIdle() && !$('#sheet .armed')) renderSheet();
+  if (sheetIdle() && UI.sheet !== 'settings' && !$('#sheet .armed')) renderSheet();
   if (changed && !UI.sheet && ['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 };
 async function cloudConnect() {
@@ -764,12 +783,12 @@ async function cloudConnect() {
   if (err) { if (here) { f.err = err; renderSheet(); } else toast(err, 5000); return; }
   if (here) goSheet('main');
   cloudShown(true);
-  toast('Подключено: прогресс сохраняется в облаке', 3500);
+  toast(U('cloudDone'), 3500);
 }
 function cloudNow() {
   cloudSync('force').then(() => {
     const c = prog().cloud;
-    if (c) toast(c.err ? cloudErr(c.err) : c.dirty ? 'Отправляю…' : 'Сохранено в облаке', c.err ? 5000 : 2600);
+    if (c) toast(c.err ? cloudErr(c.err) : U(c.dirty ? 'sending' : 'savedCloud'), c.err ? 5000 : 2600);
   });
 }
 
@@ -777,6 +796,8 @@ function cloudNow() {
 document.addEventListener('click', (e) => {
   const tb = e.target.closest('[data-theme-set]');
   if (tb) { store.set('theme', tb.dataset.themeSet); applyTheme(tb.dataset.themeSet); renderSheet(); return; }
+  const lb = e.target.closest('[data-lang]');
+  if (lb) { pickLang(lb.dataset.which, lb.dataset.lang); return; }
   const mb = e.target.closest('[data-mode]');
   if (mb && UI.view === 'task') {
     UI.mode = mb.dataset.mode;
@@ -810,6 +831,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
   else if (a === 'prog') openSheet('main');
+  else if (SETUP_ACT.includes(a)) setupAct(a, b);
   else if (a === 'close') closeSheet();
   else if (a === 'save' || a === 'load') goSheet(a);
   else if (a === 'cloudin') { UI.form = { text: '', err: '' }; goSheet('cloud'); $('#incloud').focus(); }
@@ -817,8 +839,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'cloudcode') goSheet('code');
   else if (a === 'cloudnow') cloudNow();
   else if (a === 'cloudoff') {
-    if (!b.dataset.armed) toast('Прогресс останется и здесь, и в облаке. Отключить — нажмите ещё раз.', 3500);
-    twoTap(b, 'Точно отключить?', () => { cloudDrop(prog()); progSave(); goSheet('main'); });
+    if (!b.dataset.armed) toast(U('clOff1'), 3500);
+    twoTap(b, U('clOff2'), () => { cloudDrop(prog()); progSave(); goSheet('main'); });
   }
   else if (a === 'copy') copyCode();
   else if (a === 'share') { UI.sharing = true; navigator.share({ text: progCode() }).catch(() => {}).then(() => { UI.sharing = false; }); } // пока открыто «Поделиться», обновление ждёт
@@ -835,14 +857,14 @@ document.addEventListener('click', (e) => {
   }
   else if (a === 'clear') {
     const go = () => { UI.cons.replay([]); UI.pick = []; UI.sel = []; UI.hlLine = -1; UI.fresh = null; setMsg(null); refresh(); };
-    if (UI.cons.acts.length > 1) twoTap(b, 'Точно?', go); else go();
+    if (UI.cons.acts.length > 1) twoTap(b, U('sure'), go); else go();
   }
   else if (a === 'step1') oneStep();
   else if (a === 'check') doCheck();
   else if (a === 'sol') {
     const p = $('#pnl .msg');
-    if (!b.dataset.armed && p) { p.textContent = 'Показать решение? Нажмите ещё раз. Задание не засчитается, серия начнётся сначала.'; p.className = 'msg info'; }
-    twoTap(b, 'Точно?', openSolution, renderPanel); // передумал — возвращается прежнее сообщение
+    if (!b.dataset.armed && p) { p.textContent = U('mShowSol'); p.className = 'msg info'; }
+    twoTap(b, U('sure'), openSolution, renderPanel); // передумал — возвращается прежнее сообщение
   }
   else if (a === 'showsol') { UI.state = 'sol'; UI.step = 1; UI.why = null; if (stage) stage.play(); refresh(); }
   else if (a === 'next') { if (UI.mix) mixNext(); else show('task'); }
@@ -854,10 +876,17 @@ document.addEventListener('click', (e) => {
 });
 function copyCode() {
   const ta = $('#sheet .code');
-  const code = ta ? ta.value : progCode();
-  const done = () => toast('Код скопирован');
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
-  else { ta.select(); document.execCommand('copy'); done(); }
+  copyText(ta ? ta.value : progCode(), ta).then((ok) => toast(U(ok ? 'pCopied' : 'copyFail')));
+}
+// скопировать текст; ta — поле, где он уже есть. → получилось ли
+async function copyText(text, ta) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* старый способ */ }
+  const el = ta || document.body.appendChild(Object.assign(document.createElement('textarea'), { value: text }));
+  el.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* не вышло */ }
+  if (!ta) el.remove();
+  return ok;
 }
 function parseCode() {
   const v = $('#codein').value;
@@ -865,8 +894,8 @@ function parseCode() {
   if (r.err) { renderSheet(`<p class="msg err">${esc(r.err)}</p>`); $('#codein').value = v; return; }
   const d = progDiff(prog(), r);
   pendingCode = r;
-  const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="msg">Ничего нового: этот прогресс уже есть.</p>';
-  renderSheet(`<div class="res">${d.lines.length ? '<p><b>Что изменится:</b></p>' : ''}${list}${d.lines.length ? '<button type="button" class="btn wide" data-a="merge">Объединить</button>' : ''}</div>`);
+  const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : `<p class="msg">${U('pNothing')}</p>`;
+  renderSheet(`<div class="res">${d.lines.length ? `<p><b>${U('pWill')}</b></p>` : ''}${list}${d.lines.length ? `<button type="button" class="btn wide" data-a="merge">${U('pMerge')}</button>` : ''}</div>`);
   $('#codein').value = v;
 }
 function doMerge() {
@@ -879,9 +908,9 @@ function doMerge() {
   pendingCode = null;
   UI.sheet = 'main';
   renderSheet();
-  toast('Прогресс загружен');
+  toast(U('pLoaded'));
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); else if (e.key === 'Enter' && e.target.id === 'incloud') { e.preventDefault(); cloudConnect(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet && !setupFull(UI.sheet)) closeSheet(); else if (e.key === 'Enter' && e.target.id === 'incloud') { e.preventDefault(); cloudConnect(); } });
 
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;

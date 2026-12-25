@@ -167,14 +167,8 @@ async function cloudOnce(text, leaving, ms) {
   } catch (e) { return { ok: 0, error: 'net' }; } finally { clearTimeout(tm); }
 }
 
-const CLOUD_ERR = {
-  net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
-  code: 'Такого личного кода нет. Проверьте код или спросите новый у репетитора.',
-  off: 'Этот личный код отключён. Спросите у репетитора.',
-  devices: 'К этому коду подключено слишком много устройств. Напишите репетитору.',
-  often: 'Слишком много попыток подряд. Подождите минуту.',
-};
-const cloudErr = (e) => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
+const CLOUD_ERR = { net: 'ceNet', code: 'ceCode', off: 'ceOff', devices: 'ceDevices', often: 'ceOften' };
+const cloudErr = (e) => U(CLOUD_ERR[e] || 'ceBusy');
 const CLOUD_STOP = ['code', 'off', 'devices']; // само не пройдёт: пробуем только при запуске и по кнопке
 
 // ---------- когда отправлять ----------
@@ -209,11 +203,11 @@ function cloudStart() {
 // Подключиться к коду. Код сохраняется, только когда сервер его принял. → '' или текст ошибки
 async function cloudLink(text) {
   const p = prog(), code = normCloudCode(text);
-  if (!code) return 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.';
+  if (!code) return U('clBad');
   if (p.cloud && p.cloud.code === code) { await cloudSync('force'); return p.cloud && p.cloud.err ? cloudErr(p.cloud.err) : ''; }
   const c = newCloud(p, code), sent = cloudMark(c), was = JSON.stringify(sliceOf(p));
   const res = await cloudPost(cloudBody(c));
-  if (!res.ok) return res.error === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуйте, когда будет интернет.' : CLOUD_ERR[res.error] || 'Облако сейчас не отвечает. Попробуйте позже.';
+  if (!res.ok) return U(res.error === 'net' ? 'clNet' : CLOUD_ERR[res.error] || 'clBusy');
   progBackup();
   const now = sliceOf(p);
   p.cloud = c;

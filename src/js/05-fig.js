@@ -7,14 +7,14 @@ const ids = (s) => s.match(/[A-Z]1?/g);
 
 const FIG_DEF = {
   tet: {
-    title: 'Треугольная пирамида', short: 'Пирамида', of: 'пирамиды', name: 'DABC',
+    name: 'DABC',
     verts: () => ({ A: [0, 0, 3], B: [5, 0, 7], C: [9, 0, 2], D: [4, 7, 3] }),
     edges: ['AB', 'BC', 'AC', 'DA', 'DB', 'DC'],
     faces: ['ABC', 'ABD', 'BCD', 'ACD'],
     view: { yaw: 0.3, pitch: 0.22 },
   },
   box: {
-    title: 'Прямоугольный параллелепипед', short: 'Параллелепипед', of: 'параллелепипеда', name: 'ABCDA1B1C1D1',
+    name: 'ABCDA1B1C1D1',
     verts: (d) => ({
       A: [0, 0, d.d], B: [d.w, 0, d.d], C: [d.w, 0, 0], D: [0, 0, 0],
       A1: [0, d.h, d.d], B1: [d.w, d.h, d.d], C1: [d.w, d.h, 0], D1: [0, d.h, 0],
@@ -24,7 +24,7 @@ const FIG_DEF = {
     view: { yaw: 0.5, pitch: 0.3 },
   },
   pri: {
-    title: 'Треугольная призма', short: 'Призма', of: 'призмы', name: 'ABCA1B1C1',
+    name: 'ABCA1B1C1',
     verts: (d) => ({
       A: [0, 0, 3], B: [4, 0, 7], C: [8, 0, 2],
       A1: [0, d.h, 3], B1: [4, d.h, 7], C1: [8, d.h, 2],
@@ -34,7 +34,7 @@ const FIG_DEF = {
     view: { yaw: 0.3, pitch: 0.3 },
   },
   pyr: {
-    title: 'Правильная четырёхугольная пирамида', short: 'Четырёхугольная пирамида', of: 'пирамиды', name: 'SABCD',
+    name: 'SABCD',
     verts: (d) => ({ A: [0, 0, 6], B: [6, 0, 6], C: [6, 0, 0], D: [0, 0, 0], S: [3, d.h, 3] }),
     edges: ['AB', 'BC', 'CD', 'AD', 'SA', 'SB', 'SC', 'SD'],
     faces: ['ABCD', 'SAB', 'SBC', 'SCD', 'SAD'],
@@ -43,7 +43,7 @@ const FIG_DEF = {
   // правильная шестиугольная призма: √3 ≈ 7/4 (отличие 1 %), зато все параллельности — точные:
   // AB ∥ DE ∥ CF, BC ∥ EF ∥ AD, CD ∥ AF ∥ BE
   hex: {
-    title: 'Правильная шестиугольная призма', short: 'Шестиугольная призма', of: 'шестиугольной призмы', name: 'ABCDEFA1B1C1D1E1F1',
+    name: 'ABCDEFA1B1C1D1E1F1',
     verts: (d) => {
       const b = { A: [-4, 7], B: [4, 7], C: [8, 0], D: [4, -7], E: [-4, -7], F: [-8, 0] }, o = {};
       for (const k in b) o[k] = [b[k][0], 0, b[k][1]];
@@ -56,7 +56,7 @@ const FIG_DEF = {
   },
   // наклонный параллелепипед: верхнее основание сдвинуто вправо на s
   obl: {
-    title: 'Наклонный параллелепипед', short: 'Наклонный параллелепипед', of: 'наклонного параллелепипеда', name: 'ABCDA1B1C1D1',
+    name: 'ABCDA1B1C1D1',
     verts: (d) => ({
       A: [0, 0, d.d], B: [d.w, 0, d.d], C: [d.w, 0, 0], D: [0, 0, 0],
       A1: [d.s, d.h, d.d], B1: [d.w + d.s, d.h, d.d], C1: [d.w + d.s, d.h, 0], D1: [d.s, d.h, 0],
@@ -66,6 +66,9 @@ const FIG_DEF = {
     view: { yaw: 0.42, pitch: 0.32 },
   },
 };
+
+// Название и короткое имя фигуры — на языке интерфейса, имя с буквами в условии — на языке заданий (по-китайски ABCD-A₁B₁C₁D₁).
+const figTitle = (kind) => U('fig_' + kind), figShort = (kind) => U('short_' + kind);
 
 // Собрать фигуру: точные вершины, рёбра, грани с внешними нормалями, пары параллельных граней.
 function makeFig(kind, dims) {

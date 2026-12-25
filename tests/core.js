@@ -400,7 +400,7 @@ function checkTask(t, T) {
   if (steps.some((s) => /undefined|NaN|null|\[object/.test(s.text))) return 'служебные слова в тексте решения';
   const vis = G.visualCheck(t);
   if (vis) return 'рисунок не читается: ' + vis;
-  if (!new RegExp(G.POLY_NAME[sec.pts.length]).test(last.text)) return 'в конце не назван многоугольник';
+  if (!new RegExp(G.polyName(sec.pts.length)).test(last.text)) return 'в конце не назван многоугольник';
   return '';
 }
 
@@ -469,12 +469,12 @@ if (mine(3)) ok(new Set(G.LESSONS.map((l) => l.id)).size === G.LESSONS.length &&
 if (mine(3)) for (const L of G.LESSONS) {
   if (!L.demo) continue;
   const t = G.buildTask(L.demo);
-  ok(!t.bad, `урок «${L.title}»: пример строится`);
+  ok(!t.bad, `урок «${G.lessonTitle(L)}»: пример строится`);
   if (t.bad) continue;
-  ok(!G.visualCheck(t), `урок «${L.title}»: рисунок читается ${G.visualCheck(t)}`);
-  ok(G.TYPE[L.practice] && G.TYPE[L.practice].fig === L.demo.fig, `урок «${L.title}»: тренировка по той же фигуре`);
+  ok(!G.visualCheck(t), `урок «${G.lessonTitle(L)}»: рисунок читается ${G.visualCheck(t)}`);
+  ok(G.TYPE[L.practice] && G.TYPE[L.practice].fig === L.demo.fig, `урок «${G.lessonTitle(L)}»: тренировка по той же фигуре`);
   const err = checkTask(t, { lvl: 2 });
-  ok(!err, `урок «${L.title}»: решение проверено ${err}`);
+  ok(!err, `урок «${G.lessonTitle(L)}»: решение проверено ${err}`);
   // имена в тексте урока совпадают с решением примера
   if (L.id === 'trace') {
     const all = t.steps.map((s) => s.text).join(' ');
@@ -552,6 +552,6 @@ if (mine(1)) {
   ok(!G.sanitizeProg({ t: { zz: { n: 1 } } }).t.zz, 'неизвестный тип отбрасывается');
 }
 
-for (const k of Object.keys(stat)) console.log(`  ${k} ${G.TYPE[k].name}: ${stat[k]}`);
+for (const k of Object.keys(stat)) console.log(`  ${k} ${G.typeName(G.TYPE[k])}: ${stat[k]}`);
 console.log(`ИТОГ ${fails} ${passed}`);
 process.exit(fails ? 1 : 0);

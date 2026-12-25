@@ -170,34 +170,26 @@ const condName = (fig, cond) => cond.vs.map((v) => fig.V[v].name).join('');
 // ===== Шаги решения с объяснениями =====
 // Шаг: что добавить на рисунок (точки, следы, продолжения рёбер, стороны) и текст «что делаем и почему».
 const V_NAMES = ['N', 'P', 'Q', 'R', 'T', 'G', 'H'], X_NAMES = ['X', 'Y', 'Z', 'U', 'V', 'W'];
-const pl2 = (n) => (n === 1 ? 'точке' : 'точках');
-const andList = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1]);
+// Тексты считаются по текущему языку в момент показа (get text): язык можно сменить посреди решения. Сами фразы — в 06-words-steps.js.
+const andList = (a, id) => window.L10N.join(id || LANG.ui, a);
+const eN = (x) => U('wEdge', { x }); // ребро в перечислении; по-французски — [AB]
+const sents = (...a) => a.filter(Boolean).join(LANG.ui === 'zh' ? '' : ' ');
 
 // «пересекает рёбра AB и BC в точках N и P», «проходит через вершину C» — что даёт новая прямая.
 // list — [{name, edge?}]: точка внутри ребра или вершина фигуры
 function hitsText(list) {
   const e = list.filter((x) => x.edge), c = list.filter((x) => !x.edge);
   const a = [];
-  if (e.length) a.push(`пересекает ${e.length > 1 ? 'рёбра' : 'ребро'} ${andList(e.map((x) => x.edge))} в ${pl2(e.length)} ${andList(e.map((x) => x.name))}`);
-  if (c.length) a.push(`проходит через ${c.length > 1 ? 'вершины' : 'вершину'} ${andList(c.map((x) => x.name))}`);
-  return a.join(' и ');
+  if (e.length) a.push(U('hE', { n: e.length, e: andList(e.map((x) => eN(x.edge))), p: andList(e.map((x) => x.name)) }));
+  if (c.length) a.push(U('hV', { n: c.length, v: andList(c.map((x) => x.name)) }));
+  return a.join(LANG.ui === 'zh' ? '，' : window.L10N.rules[LANG.ui].and);
 }
 // почему через t проводят прямую, параллельную ab из условия, в плоскости грани f
 function condWhy(fig, cond, m, short) {
-  const ab = fig.V[m.a].name + fig.V[m.b].name, F = (f) => fig.F[f].name, P0 = condName(fig, cond);
-  if (cond.k === 'pl') {
-    if (m.via === m.f) {
-      return short ? `Плоскость ${F(m.f)} пересекает ${P0} по прямой ${ab}, а секущую (она параллельна ${P0}) — по прямой, параллельной ${ab}.`
-        : `Секущая плоскость параллельна плоскости ${P0}. Плоскость ${F(m.f)} пересекает параллельные плоскости по параллельным прямым, причём плоскость ${P0} — по прямой ${ab}.`;
-    }
-    return short ? `Секущая плоскость параллельна ${P0}, грань ${F(m.f)} параллельна ${F(m.via)}, а там плоскость ${P0} проходит по ${ab}.`
-      : `Плоскость ${P0} пересекает грань ${F(m.via)} по прямой ${ab}. Грань ${F(m.f)} параллельна грани ${F(m.via)}, а секущая плоскость параллельна плоскости ${P0} — значит, и её след на ${F(m.f)} параллелен ${ab}.`;
-  }
-  if (m.via === m.f) {
-    return short ? `${ab} лежит в плоскости ${F(m.f)} и параллельна секущей плоскости — значит, эти плоскости пересекаются по прямой, параллельной ${ab}.`
-      : `Прямая ${ab} параллельна секущей плоскости и лежит в плоскости ${F(m.f)}. Значит, эти две плоскости пересекаются по прямой, параллельной ${ab}.`;
-  }
-  return `Прямая ${ab} параллельна и секущей плоскости, и плоскости ${F(m.f)} — значит, параллельна и прямой, по которой они пересекаются.`;
+  const p = { ab: fig.V[m.a].name + fig.V[m.b].name, f: fig.F[m.f].name, q: condName(fig, cond) };
+  if (m.via >= 0) p.g = fig.F[m.via].name;
+  if (cond.k === 'pl') return U(m.via === m.f ? (short ? 'wPlS' : 'wPl') : short ? 'wPl2S' : 'wPl2', p);
+  return U(m.via === m.f ? (short ? 'wLnS' : 'wLn') : 'wLn2', p);
 }
 
 function buildSteps(fig, given, sec, sol, cond) {
@@ -216,20 +208,22 @@ function buildSteps(fig, given, sec, sol, cond) {
   const F = (f) => fig.F[f].name;
   const rank = (i) => (i < given.length ? i : namedOrder.includes(i) ? 10 + namedOrder.indexOf(i) : 100);
   const steps = [];
-  const snap = (o) => steps.push(Object.assign({
+  const snap = (o, say) => steps.push(Object.defineProperty(Object.assign({
     pts: [...S.pts], traces: S.traces.slice(), exts: S.exts.slice(), sides: S.sides.slice(),
-  }, o));
+  }, o), 'text', { get: say, enumerable: true }));
   given.forEach((g, i) => S.pts.add(i));
   const vfirst = given.map((g, i) => i);
-  const dano = cond ? `Дано: ${givenText(fig, given)} Секущая плоскость ${condText(fig, given, cond)}. Каждую грань она`
-    : `Дано: ${givenText(fig, given)} Секущая плоскость (${given.map((g) => g.name).join('')})`;
-  snap({ text: `${dano} пересекает ${cond ? '' : 'каждую грань '}не больше чем по одному отрезку — их и ищем.`, hl: { pts: vfirst } });
+  snap({ hl: { pts: vfirst } }, () => {
+    const g = givenText(fig, given, LANG.ui);
+    return cond ? U(cond.k === 'pl' ? 'sGivenPl' : 'sGivenLn', { g, a: andList(given.map((x) => x.name)), q: condName(fig, cond) }) : U('sGiven', { g, p: given.map((x) => x.name).join('') });
+  });
 
   const revealedBy = {}; // точка → грань, след на которой её дал
   const sideOf = (f) => sec.sides.find((s) => s.f === f || s.f2 === f);
   const sideIdx = (f) => { const s = sideOf(f); return [sol.poly[s.i], sol.poly[s.j]]; };
   const traceName = {}; // грань → как назвать проведённую прямую
-  const hits = (list) => hitsText(list.map((i) => (pts[i].corner !== undefined ? { name: names[i] } : { name: names[i], edge: fig.E[pts[i].ei].name })));
+  // имена точек известны только к концу хода — список готовим сразу, слова — при показе
+  const hits = (list) => (list.map((i) => (pts[i].corner !== undefined ? { name: names[i] } : { name: names[i], edge: fig.E[pts[i].ei].name })));
 
   for (const mv of sol.moves) {
     const f = mv.f, cr = sol.crossed.includes(f);
@@ -237,7 +231,8 @@ function buildSteps(fig, given, sec, sol, cond) {
       const nmE = fig.E[mv.ei].name;
       fig.E[mv.ei].faces.forEach((g) => { rev(g); traceName[g] = nmE; });
       S.sides.push(f);
-      snap({ text: `Вершины ${names[mv.a]} и ${names[mv.b]} лежат в секущей плоскости, значит, в ней лежит и всё ребро ${nmE}: это сторона сечения.`, hl: { pts: [mv.a, mv.b] } });
+      const p = { a: names[mv.a], b: names[mv.b], e: nmE };
+      snap({ hl: { pts: [mv.a, mv.b] } }, () => U('sEdge', p));
       continue;
     }
     const need = mv.how === 'thr' ? [mv.a, mv.b] : [mv.t];
@@ -251,15 +246,12 @@ function buildSteps(fig, given, sec, sol, cond) {
       const nmP = nameOf(p);
       S.pts.add(p);
       S.exts.push({ e: ei, p });
-      snap({
-        text: `Прямые ${traceName[g]} и ${fig.E[ei].name} лежат в одной плоскости ${F(g)} — продлеваем их до пересечения в точке ${nmP}. `
-          + `${nmP} лежит на ${traceName[g]}, значит, в секущей плоскости, и на прямой ${fig.E[ei].name}, значит, в плоскости ${F(pts[p].planes.includes(mv.f) ? mv.f : other)}.`,
-        hl: { pts: [p], ext: ei, trace: g },
-      });
+      const q = { l: traceName[g], e: fig.E[ei].name, f: F(g), x: nmP, g: F(pts[p].planes.includes(mv.f) ? mv.f : other) };
+      snap({ hl: { pts: [p], ext: ei, trace: g } }, () => U('sExt', q));
     }
     const newV = cr ? sideIdx(f) : [];
     rev(f);
-    let text;
+    let say;
     if (mv.how === 'thr') {
       const fresh = newV.filter((i) => !S.pts.has(i));
       if (cr && !fresh.length) { mv.a = newV[0]; mv.b = newV[1]; }
@@ -268,15 +260,13 @@ function buildSteps(fig, given, sec, sol, cond) {
       const ab = a + b;
       traceName[f] = ab;
       fresh.forEach((i) => nameOf(i));
-      if (cr && !fresh.length) {
-        text = `${a} и ${b} лежат в одной грани ${F(f)} — соединяем. Секущая плоскость и плоскость грани пересекаются по прямой ${ab}, поэтому отрезок ${ab} — сторона сечения.`;
-      } else if (cr) {
-        const sn = newV.map((i) => names[i]).join('');
-        text = `${a} и ${b} лежат в плоскости грани ${F(f)} — проводим прямую ${ab}: по ней секущая плоскость пересекает эту плоскость. `
-          + `${ab} ${hits(fresh)}: ${sn} — сторона сечения.`;
-      } else {
-        text = `${a} и ${b} лежат в плоскости ${F(f)} — проводим прямую ${ab}. Это след: по ней секущая плоскость пересекает плоскость ${F(f)}. Саму грань ${F(f)} сечение не задевает — прямая нужна, чтобы найти новые точки.`;
-      }
+      const p = { a, b, ab, f: F(f) };
+      if (cr && !fresh.length) say = () => U('sJoin', p);
+      else if (cr) {
+        const h = hits(fresh);
+        p.sn = newV.map((i) => names[i]).join('');
+        say = () => U('sLine', Object.assign({ hits: hitsText(h) }, p));
+      } else say = () => U('sTrace', p);
       S.traces.push({ f, via: [mv.a, mv.b] });
     } else {
       const t = nameOf(mv.t);
@@ -284,35 +274,30 @@ function buildSteps(fig, given, sec, sol, cond) {
       fresh.forEach((i) => nameOf(i));
       const sn = newV.map((i) => names[i]).join('');
       const [r1, r2] = mv.how === 'par' ? sideIdx(mv.ref).sort((x, y) => rank(x) - rank(y)).map((i) => names[i]) : [fig.V[mv.a].name, fig.V[mv.b].name];
-      const why = mv.how === 'par' ? `Грани ${F(mv.ref)} и ${F(f)} параллельны, а секущая плоскость пересекает параллельные плоскости по параллельным прямым.` : condWhy(fig, cond, mv);
+      const g = mv.ref, r = r1 + r2;
+      const why = () => (mv.how === 'par' ? U('wPar', { g: F(g), f: F(f) }) : condWhy(fig, cond, mv));
       if (mv.edge !== undefined) {
         const en = fig.E[mv.edge].name;
-        text = `${why} Через ${t} параллельно ${r1}${r2} проходит ребро ${en} — оно и есть сторона сечения.`;
-        fig.E[mv.edge].faces.forEach((g) => { rev(g); traceName[g] = en; });
+        say = () => sents(why(), U('sParEdge', { t, r, e: en }));
+        fig.E[mv.edge].faces.forEach((x) => { rev(x); traceName[x] = en; });
       } else {
-        text = `${why} Проводим через ${t} прямую, параллельную ${r1}${r2}.`
-          + (cr ? (fresh.length ? ` Она ${hits(fresh)}: ${sn} — сторона сечения.` : ` Она проходит через ${names[newV.find((i) => i !== mv.t)]}: ${sn} — сторона сечения.`)
-            : ` Саму грань ${F(f)} сечение не задевает — прямая нужна, чтобы найти новые точки.`);
+        const h = hits(fresh), thru = cr && !fresh.length ? names[newV.find((i) => i !== mv.t)] : '';
+        say = () => sents(why(), U('sPar', { t, r }), !cr ? U('sMiss', { f: F(f) }) : thru ? U('sParThru', { p: thru, sn }) : U('sParHits', { hits: hitsText(h), sn }));
         traceName[f] = cr ? sn : t + '…';
         S.traces.push(Object.assign({ f, via: [mv.t] }, mv.how === 'par' ? { par: mv.ref } : { ref: [mv.a, mv.b] }));
       }
     }
     newV.forEach((i) => S.pts.add(i));
     if (cr) S.sides.push(f);
-    snap({ text, hl: { pts: newV.concat(mv.how === 'thr' ? [] : [mv.t]), trace: f } });
+    snap({ hl: { pts: newV.concat(mv.how === 'thr' ? [] : [mv.t]), trace: f } }, say);
   }
 
   function rev(f) { fig.F[f].edges.forEach((ei) => { const i = sol.edgeX[ei]; if (i >= 0 && !(i in revealedBy)) revealedBy[i] = f; }); }
 
   const poly = sol.poly.map((i) => names[i]);
   const pn = startName(poly, given);
-  let text = `Все стороны найдены. Сечение — ${POLY_NAME[poly.length]} ${pn}.`;
-  const pp = parallelSides(fig, sec);
-  if (pp.length) {
-    const s = pp.map(([a, b]) => sideName(sec, a, names, sol) + ' ∥ ' + sideName(sec, b, names, sol));
-    text += ` Проверка: стороны на параллельных гранях параллельны (${s.join(', ')}).`;
-  }
-  snap({ text, hl: { pts: [] }, fill: true });
+  const pp = parallelSides(fig, sec).map(([a, b]) => ({ a: sideName(sec, a, names, sol), b: sideName(sec, b, names, sol) }));
+  snap({ hl: { pts: [] }, fill: true }, () => sents(U('sEnd', { t: polyName(poly.length), p: pn }), pp.length && U('sEndPar', { l: pp.map((x) => U('parItem', x)).join(LANG.ui === 'zh' ? '，' : ', ') })));
   return { steps, names, poly: pn };
 }
 
@@ -340,22 +325,19 @@ function sideName(sec, k, names, sol) {
   return names[sol.poly[s.i]] + names[sol.poly[s.j]];
 }
 
-// условие задачи словами: где лежат точки
-function givenText(fig, given) {
+// условие задачи словами: где лежат точки. id — язык: на экране задания — язык заданий, в шаге «Дано» — язык интерфейса
+function givenText(fig, given, id) {
+  id = id || LANG.task;
+  const say = (k, p) => sayIn(id, id, k, p);
   const vs = given.filter((g) => g.kind === 'v').map((g) => g.name);
   const out = given.filter((g) => g.kind !== 'v').map((g) => {
-    if (g.kind === 'e') return `${g.name} ∈ ${fig.E[g.e].name}`;
-    if (g.kind === 'f') return `${g.name} лежит в грани ${fig.F[g.f].name}`;
+    if (g.kind === 'e') return say('gE', { p: g.name, e: fig.E[g.e].name });
+    if (g.kind === 'f') return say('gF', { p: g.name, f: fig.F[g.f].name });
     const e = fig.E[g.e];
-    const far = g.t > 1 ? fig.V[e.b].name : fig.V[e.a].name;
-    return `${g.name} лежит на продолжении ребра ${e.name} за точку ${far}`;
+    return say('gX', { p: g.name, e: e.name, v: g.t > 1 ? fig.V[e.b].name : fig.V[e.a].name });
   });
-  if (vs.length) out.push(`${andList(vs)} — ${vs.length > 1 ? 'вершины' : 'вершина'} ${fig.def.of.split(' ').pop()}`);
-  return out.join(', ') + '.';
-}
-// «проходит через точки K и L параллельно прямой AC»
-function condText(fig, given, cond) {
-  return `проходит через ${given.length > 1 ? 'точки' : 'точку'} ${andList(given.map((g) => g.name))} параллельно ${cond.k === 'pl' ? 'плоскости' : 'прямой'} ${condName(fig, cond)}`;
+  if (vs.length) out.push(say('gV', { n: vs.length, v: andList(vs, id), of: say('ofs_' + fig.kind) }));
+  return say('gAll', { g: out.join(id === 'zh' ? '，' : ', ') });
 }
 
 // ===== «Один шаг»: что делать дальше, если на рисунке уже есть построения ученика =====
@@ -374,10 +356,10 @@ function nextStep(task, cons) {
   if (!sol) return null;
   const idOf = (P) => { const k = vkey(P); return cons.keys.has(k) ? cons.keys.get(k) : -1; };
   const nmOf = (i) => cons.pts[i].name;
-  let pre = '';
+  let pre = () => ''; // слова — при показе, на текущем языке
   for (const m of sol.moves) {
     if (freeMove(m)) {
-      if (m.how === 'par') { const s = sec.sides.find((x) => x.f === m.f || x.f2 === m.f); pre = `Ребро ${fig.E[s.e].name} — сторона сечения: грани ${fig.F[m.ref].name} и ${fig.F[m.f].name} параллельны. `; }
+      if (m.how === 'par') { const s = sec.sides.find((x) => x.f === m.f || x.f2 === m.f); const p = { e: fig.E[s.e].name, g: fig.F[m.ref].name, f: fig.F[m.f].name }; pre = () => U('oEdge', p); }
       continue;
     }
     const need = m.how === 'thr' ? [m.a, m.b] : [m.t];
@@ -400,7 +382,7 @@ function nextStep(task, cons) {
   }
   const ids = sec.pts.map((p) => idOf(p.P));
   if (ids.some((i) => i < 0)) return null;
-  return { done: true, ids, text: `Все вершины сечения найдены: ${startName(ids.map(nmOf), given).split(/(?=[A-Z])/).join(', ')}. Отметьте их по порядку обхода и нажмите «Проверить».` };
+  return { done: true, ids, get text() { return U('oAll', { l: startName(ids.map(nmOf), given).split(/(?=[A-Z])/).join(', ') }); } };
 }
 
 // Текст шага — коротко (на телефоне 3–4 строки): что сделали и почему. r — итог Cons.step
@@ -411,20 +393,18 @@ function stepSay(task, cons, st, r) {
   const inSec = (i) => sec.pts.some((p) => vkey(p.P) === vkey(cons.pts[i].P));
   // вершины сечения на проведённой прямой: они и дают сторону
   const on = L.pts.filter(inSec), fresh = r.fresh.filter((i) => inSec(i));
-  const side = on.length === 2 && st.cr ? `${n(on[0])}${n(on[1])} — сторона сечения.` : '';
-  const got = fresh.length ? ` ${fresh.length > 1 ? 'Новые вершины' : 'Новая вершина'} — ${andList(fresh.map(n))}.` : '';
+  const side = on.length === 2 && st.cr ? U('oSide', { s: n(on[0]) + n(on[1]) }) : '';
+  const got = fresh.length ? U('oNew', { n: fresh.length, p: andList(fresh.map(n)) }) : '';
   if (st.kind === 'x') {
     const X = n(cons.keys.get(vkey(lineX(L.p, L.d, cons.lines[st.ei].p, cons.lines[st.ei].d))));
     const ps = L.kind === 'l' ? [L.a, L.b] : L.pts.filter((i) => n(i) !== X).slice(0, 2);
-    const ln = ps.length === 2 ? n(ps[0]) + n(ps[1]) : 'Проведённая прямая';
-    return `${st.pre}${ln} и ${fig.E[st.ei].name} лежат в одной плоскости ${F(st.f)} — продлеваем их до пересечения. Точка ${X} лежит и на ${fig.E[st.ei].name}, и в секущей плоскости.`;
+    return sents(st.pre(), U('oX', { l: ps.length === 2 ? U('wLine', { x: n(ps[0]) + n(ps[1]) }) : U('oDrawn'), e: fig.E[st.ei].name, f: F(st.f), x: X }));
   }
   if (st.kind === 'thr') {
-    const ab = n(a[1]) + n(a[2]);
-    if (st.cr) return `${st.pre}${n(a[1])} и ${n(a[2])} лежат в плоскости грани ${F(st.f)} — соединяем.${got} ${side}`.trim();
-    return `${st.pre}${n(a[1])} и ${n(a[2])} лежат в плоскости ${F(st.f)}: прямая ${ab} — след секущей плоскости, он даёт точки на продолжениях рёбер.`;
+    const p = { a: n(a[1]), b: n(a[2]), ab: n(a[1]) + n(a[2]), f: F(st.f) };
+    return st.cr ? sents(st.pre(), U('oJoin', p), got, side) : sents(st.pre(), U('oTrace', p));
   }
   const t = n(a[1]), ab = n(a[2]) + n(a[3]);
-  if (st.kind === 'par') return `${st.pre}Грани ${F(st.ref)} и ${F(st.f)} параллельны — их сечения параллельны. Через ${t} проводим прямую, параллельную ${ab}.${got}`;
-  return `${st.pre}${condWhy(fig, cond, st.m, true)} Проводим такую прямую через ${t}.${got}`;
+  if (st.kind === 'par') return sents(st.pre(), U('oPar', { g: F(st.ref), f: F(st.f), t, ab }), got);
+  return sents(st.pre(), condWhy(fig, cond, st.m, true), U('oCond', { t }), got);
 }
