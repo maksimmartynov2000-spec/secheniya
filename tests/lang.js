@@ -49,13 +49,20 @@ for (const id of IDS.filter((x) => x !== 'ru')) for (const k of ['mSkew', 'mPara
 ok(!twice.length, 'прямая, названная словами, не ломает фразу' + list(twice));
 
 // каждый ключ из кода есть в словаре, каждая своя фраза где-то нужна (общие для тренажёров могут быть лишними)
-const code = fs.readdirSync(SRC).filter((f) => !/^0[2467]|^05-words/.test(f)).map(read).join('\n');
-const used = [...code.matchAll(/\b(?:U|T|say)\('(\w+)'/g)].map((m) => m[1]).filter((k) => !/_$|^(poly|lvl|mxL)$/.test(k));
+const code = fs.readdirSync(SRC).filter((f) => !/^0[2-7]-words|^02|^05-words/.test(f)).map(read).join('\n');
+const used = [...code.matchAll(/\b(?:U|T|say|accSay)\('(\w+)'/g)].map((m) => m[1]).filter((k) => !/_$|^(poly|lvl|mxL|acc)$/.test(k) && k !== 'splash'); // splash — в общем drawLang, у «Сечений» он свой
 ok(!used.filter((k) => ru[k] === undefined).length, 'все ключи из кода есть в словаре' + list(used.filter((k) => ru[k] === undefined)));
 const own = [...(read('05-words.js') + read('06-words-steps.js')).matchAll(/^ {2}(\w+): \[/gm)].map((m) => m[1]);
 const dead = own.filter((k) => !/^(fig|short|of|ofs|name)_|^(poly|lvl|mxL)\d$/.test(k) && !code.includes("'" + k + "'"));
-ok(own.length > 240 && !dead.length, `лишних своих фраз нет (${own.length})` + list(dead));
-const shared = read('04-words-shared.js').split('(function (L) {')[1] + read('02-l10n.js').split('window.L10N =')[1];
+ok(own.length > 220 && !dead.length, `лишних своих фраз нет (${own.length})` + list(dead));
+// ключ не записан в двух файлах; у фраз аккаунтов и окон свои приставки, и каждая нужна
+const keysOf = (f) => { const x = { ids: IDS, dict: {}, add: (id, d) => { x.dict[id] = Object.assign(x.dict[id] || {}, d); } }; new Function('window', read(f))({ L10N: x }); return Object.keys(x.dict.ru); };
+const accK = keysOf('04-words-accounts.js'), sharedK = keysOf('04-words-shared.js'), twiceK = accK.filter((k) => own.includes(k) || sharedK.includes(k));
+const SPARE = ['accReport']; // отчёта для репетитора в «Сечениях» нет
+ok(!twiceK.length && accK.every((k) => /^(acc|en|me|set|whyMove)/.test(k)), 'фразы аккаунтов не повторяют другие ключи' + list(twiceK));
+const deadK = accK.filter((k) => !/^acc\d$/.test(k) && !SPARE.includes(k) && !code.includes("'" + k + "'"));
+ok(!deadK.length, 'каждая фраза аккаунтов нужна' + list(deadK));
+const shared = read('04-words-accounts.js').split('(function (L) {')[1] + read('04-words-shared.js').split('(function (L) {')[1] + read('02-l10n.js').split('window.L10N =')[1];
 ok(!/сечени|cross-section|Schnittfigur|截面|SEC1/i.test(shared), 'в общих файлах нет ни слова про сечения');
 const det = [[['ru-RU'], 'ru'], [['en-AU'], 'en-GB'], [['en-US'], 'en-US'], [['de-CH'], 'de'], [['fr-CA'], 'fr'], [['es-419'], 'es'], [['zh-TW'], 'zh'], [['id-ID', 'en-US'], 'en-US'], [['id-ID'], 'en-GB'], [[], 'en-GB']];
 ok(det.every(([a, b]) => L.detect(a) === b), 'язык устройства определяется, незнакомый — English (UK)');
@@ -141,7 +148,7 @@ G.LESSONS.forEach((l) => {
 });
 for (const id of IDS) {
   lang(id, id);
-  for (const Ty of G.TYPES) if (broken(id, G.typeName(Ty))) lw.push(`${id} ${Ty.id}: ${G.typeName(Ty)}`);
+  for (const Ty of G.TYPES) if (broken(id, G.kindName(Ty))) lw.push(`${id} ${Ty.id}: ${G.kindName(Ty)}`);
 }
 lang('ru', 'ru');
 ok(!lw.length, 'уроки и названия типов на всех языках: абзацы те же, без дыр' + list([...new Set(lw)]));
@@ -169,11 +176,9 @@ else {
     cmp('урок', l.title, G.lessonTitle(G.LESSONS[i])); cmp('урок ' + l.id, l.html, G.lessonHtml(G.LESSONS[i]));
     if (l.demo) { const t = G2.buildTask(l.demo); t.seed = 1; const b = was.get('урок ' + l.id); oldSays(t).forEach((x, k) => cmp('урок ' + l.id, x, b[k])); }
   });
-  G2.TYPES.forEach((t, i) => { cmp('тип', t.id + t.sec + t.fig + t.lvl, G.TYPES[i].id + G.TYPES[i].sec + G.TYPES[i].fig + G.TYPES[i].lvl); cmp('тип ' + t.id, t.name, G.typeName(G.TYPES[i])); cmp('тип ' + t.id, t.short || t.name, ru[G.TYPES[i].k]); });
+  G2.TYPES.forEach((t, i) => { cmp('тип', t.id + t.sec + t.fig + t.lvl, G.TYPES[i].id + G.TYPES[i].sec + G.TYPES[i].fig + G.TYPES[i].lvl); cmp('тип ' + t.id, t.short || t.name, ru[G.TYPES[i].k]); });
   for (const k in G2.FIG_DEF) { cmp(k, G2.FIG_DEF[k].title, ru['fig_' + k]); cmp(k, G2.FIG_DEF[k].short, ru['short_' + k]); cmp(k, G2.FIG_DEF[k].of, ru['of_' + k]); }
   for (const k in G2.LVL_NAME) cmp('уровень', G2.LVL_NAME[k], ru['lvl' + k]);
-  const P = { t: {}, l: { how: 1 } }; G2.TYPES.forEach((t, i) => { P.t[t.id] = { n: 5, ok: i, st: 1, m: i % 2, ts: 1 }; });
-  cmp('что изменится', G2.progDiff({ t: {}, l: {} }, P).lines.join('\n'), G.progDiff({ t: {}, l: {} }, P).lines.join('\n'));
   ['', 'SEC1.abc.000000', 'SEC1.e30.' + 'x'].forEach((c) => cmp('код', G2.progParse(c).err, G.progParse(c).err));
   ok(!diff.length && m > 200 * N, `русские тексты — буква в букву как в версии 10 (${m} сравнений)` + list(diff));
 }

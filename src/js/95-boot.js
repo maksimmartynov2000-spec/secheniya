@@ -1,5 +1,6 @@
 // ===== Запуск и заставка =====
 function restore() {
+  if (!me()) { show('entry'); return; }
   const u = store.get('ui', null);
   if (!u) { show('home'); return; }
   UI.sec = SECTIONS.some((s) => s.id === u.sec) ? u.sec : null;
@@ -7,7 +8,7 @@ function restore() {
   UI.lesson = LESSONS.some((l) => l.id === u.lesson) ? u.lesson : null;
   UI.mix = !!u.mix && u.view === 'task' && !!mixGet();
   if (u.view === 'task' && UI.type) {
-    const c = store.get('cur', null);
+    const c = own.get('cur', null);
     if (c && c.type === UI.type && loadCur()) show('task', { restore: true });
     else if (UI.mix) mixGo();
     else show('task');
@@ -248,21 +249,24 @@ function splashStart() {
 function boot() {
   applyTheme(store.get('theme', 'auto'));
   drawLang();
+  loadDb(); // раньше заставки: она пишет свой ключ
   splashStart();
-  $('#veil').addEventListener('click', () => { if (!setupFull(UI.sheet)) closeSheet(); });
+  dailyBackup();
+  $('#veil').addEventListener('click', closeSheet);
+  document.addEventListener('input', (e) => { entryInput(e.target); sheetInput(e.target); });
   prepStart();
   restore();
+  entryFresh();
   cloudStart(); // раньше updStart: при сворачивании сначала отправить прогресс, потом обновляться
   updStart();
-  navStart(); // после updStart: окно «Прогресс» после обновления уже открыто
+  navStart(); // после updStart: окно после обновления уже открыто
   if (saveFail) toast(U('saveFail'), 6000);
-  if (LANG.first) openSheet('lang', true); // первый запуск: языки → установка
 }
 
 // для проверок (tools/check.js)
 window.__app = {
   get build() { return BUILD; }, VERSION, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy,
-  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, LANG, pickLang, prog, progCode, sync: cloudSync, progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
+  ui: UI, get stage() { return stage; }, splashGone: () => splashGone, SPLASH, LANG, pickLang, prog, me, db: () => DB, waiting: () => entryWait || meWait, device: deviceOf, installHtml, progCode, sync: (how) => cloudSync(me(), how), progParse, TYPES, LESSONS, genTask, buildTask, nextStep, show, PREP,
 };
 window.__upd = window.__app;
 boot();

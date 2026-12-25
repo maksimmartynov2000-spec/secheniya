@@ -9,8 +9,8 @@ const UI = {
   esel: null, res: null, fresh: null,
   // mix — задание открыто из смешанной тренировки
   mix: false,
-  // окно: form — что введено в поле личного кода; linking — код проверяется; sharing — открыто «Поделиться»
-  form: { text: '', err: '' }, linking: false, sharing: false,
+  // sheet — окно { kind, data } (39-sheet.js); linking — код проверяется; sharing — открыто «Поделиться»
+  linking: false, sharing: false,
 };
 let stage = null;
 const minis = [];
@@ -39,16 +39,19 @@ function toast(text, ms) {
 }
 function bar(backTo, backLabel, title) {
   return `<header class="bar">${backTo ? `<button type="button" class="back" data-a="${backTo}" aria-label="${esc(U('backTo', { t: backLabel }))}">${ICON.back}<span>${esc(backLabel)}</span></button>` : '<span></span>'}`
-    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1><button type="button" class="ib" data-a="prog" aria-label="${U('progress')}" title="${U('progress')}">${ICON.prof}</button></header>`;
+    + `<h1 class="bt${title.length > 17 ? ' long' : ''}">${esc(title)}</h1>${setBtnTop()}</header>`;
 }
+// «Настройки» — на всех экранах, «Ученик» — только на главном: прогресс и аккаунт под открытым заданием не меняют
+const setBtnTop = () => `<button type="button" class="ib" id="tSet" data-a="settings" aria-label="${U('settings')}" title="${U('settings')}">${ICON.set}</button>`;
 function killStages() {
   if (stage) { stage.destroy(); stage = null; }
   while (minis.length) minis.pop().destroy();
 }
 function saveUI() {
+  if (UI.view === 'entry') return; // вход помнит себя сам (sec:entry)
   store.set('ui', { view: UI.view, sec: UI.sec, type: UI.type, lesson: UI.lesson, mix: UI.mix });
   if (UI.view === 'task' && UI.task) {
-    store.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu, esel: UI.esel, res: UI.res });
+    own.set('cur', { type: UI.type, seed: UI.task.seed, acts: UI.cons.acts, pick: UI.pick, mode: UI.mode, state: UI.state, step: UI.step, why: UI.why, hu: UI.hu, esel: UI.esel, res: UI.res });
   }
 }
 
@@ -57,6 +60,8 @@ const SCROLL = {};
 const scrollKey = () => (UI.view === 'sec' ? 'sec:' + UI.sec : ['home', 'learn'].includes(UI.view) ? UI.view : null);
 let shownKey = null;
 function show(view, o) {
+  if (view === undefined) { redraw(); return; }
+  if (!me()) view = 'entry'; // пока нет ни одного профиля, идёт вход (41-entry.js)
   o = o || {};
   if (shownKey) SCROLL[shownKey] = window.scrollY;
   killStages();
@@ -70,10 +75,32 @@ function show(view, o) {
   else if (view === 'learn') renderLearn(app);
   else if (view === 'lesson') renderLesson(app);
   else if (view === 'mix') renderMix(app);
+  else if (view === 'entry') renderEntry(app);
   saveUI();
   shownKey = scrollKey();
   if (!o.keepScroll) window.scrollTo(0, (o.back && SCROLL[shownKey]) || 0);
   navTo(!!o.back);
+}
+
+// Перерисовать тот же экран на месте: то же задание, построение, поворот рисунка, шаг урока и прокрутка
+function redraw() {
+  const y = window.scrollY, step = UI.step, view = stage && stage.fig ? stage.viewState() : null;
+  if (UI.msg && typeof UI.msg.text === 'string') setMsg(null); // сообщение вернулось после обновления готовым текстом — на другом языке его нет
+  UI.fresh = null;
+  show(UI.view, { keepScroll: true, restore: true });
+  if (UI.view === 'lesson' && LT) { UI.step = step; lessonSteps(); }
+  if (stage && view) stage.setView(view);
+  window.scrollTo(0, y);
+}
+// Так общие файлы (41–46) просят показать экран: view: null — главный (сменился профиль или его прогресс), пусто — шаг входа
+function go(patch) {
+  if (patch && patch.view === null) { UI.mix = false; UI.type = UI.lesson = null; UI.view = 'home'; for (const k in SCROLL) delete SCROLL[k]; shownKey = null; show('home'); } else { redraw(); window.scrollTo(0, 0); }
+}
+
+// ---------- вход ----------
+function renderEntry(app) {
+  app.innerHTML = `<header class="bar home"><div class="brand"></div>${LANG.first ? '' : setBtnTop()}</header><main class="wrap entryv">${viewEntry()}</main>`; // пока на экране сами языки, «Настройки» не нужны
+  mountMinis(app);
 }
 
 // ---------- картинки: готовые чертежи к типам заданий и урокам ----------
@@ -127,7 +154,7 @@ function contCard() {
     const T = TYPE[mx.items[mx.k].type];
     return `<button type="button" class="wcard cont" data-a="mixgo"><div class="tpic" data-mini="${T.id}"></div><div class="wt"><small>${U('cont')}</small><b>${U('mixTitle')}</b><span>${U('taskKof', { a: mx.k + 1, b: mx.items.length })}</span></div>${ICON.next}</button>`;
   }
-  const last = store.get('last', null);
+  const last = own.get('last', null);
   if (!last || !TYPE[last]) return '';
   const T = tp(last).m && !curOpen(last) ? nextType(last) : TYPE[last];
   if (!T) return '';
@@ -135,15 +162,17 @@ function contCard() {
 }
 // есть ли незаконченное задание этого типа (тогда «Продолжить» вернёт к нему, а не начнёт новое)
 function curOpen(id) {
-  const c = store.get('cur', null);
+  const c = own.get('cur', null);
   return !!c && c.type === id && c.state === 'work' && ((c.acts || []).length > 0 || (c.pick || []).length > 0);
 }
+// чей прогресс на экране: видно, если есть из чего выбирать
+const whoLine = () => { const p = me(); return accOf(p) || Object.keys(DB.profiles).length > 1 ? `<p class="who" id="whoNow"><b>${esc(p.name)}</b> ${accPill(p)}</p>` : ''; };
 function renderHome(app) {
   const ln = LESSONS.filter((l) => prog().l[l.id]).length;
   const tile = (a, id, title, sub, pic) => `<button type="button" class="tile" data-a="${a}" data-id="${id}"><div class="tpic" data-mini="${pic}"></div><div class="tt">${title}</div><div class="ts">${sub}</div></button>`;
   const cont = contCard();
-  app.innerHTML = `<header class="bar home"><div class="brand"><h1>${esc(appName(LANG.ui))}</h1></div><button type="button" class="ib" data-a="settings" aria-label="${U('settings')}" title="${U('settings')}">${ICON.set}</button><button type="button" class="ib" data-a="prog" aria-label="${U('progress')}" title="${U('progress')}">${ICON.prof}</button></header>
-  <main class="wrap">
+  app.innerHTML = `<header class="bar home"><div class="brand"><h1>${esc(appName(LANG.ui))}</h1></div>${setBtnTop()}<button type="button" class="ib" id="tMe" data-a="prog" aria-label="${U('meBtn')}" title="${U('meBtn')}">${ICON.prof}</button></header>
+  <main class="wrap">${whoLine()}${hintCard()}
     ${cont || '<p class="lead">' + U('leadHome') + '</p>'}
     <div class="tiles">
       ${tile('learn', '', U('learn'), U('passedN', { a: ln, b: LESSONS.length }), 'learn')}
@@ -182,13 +211,13 @@ function renderSec(app) {
 // Результаты идут в прогресс по типам как обычно.
 const MIX_N = [5, 7, 10];
 const mixOpt = () => {
-  const o = store.get('mixopt', null) || {};
+  const o = own.get('mixopt', null) || {};
   const lv = (Array.isArray(o.lv) ? o.lv : []).filter((x) => [1, 2, 3].includes(x));
   const fg = (Array.isArray(o.fg) ? o.fg : []).filter((x) => SECTIONS.some((s) => s.id === x));
   return { n: MIX_N.includes(o.n) ? o.n : 5, lv: lv.length ? lv : [1, 2], fg: fg.length ? fg : ['tet', 'box'] };
 };
 function mixGet() {
-  const m = store.get('mix', null);
+  const m = own.get('mix', null);
   if (!m || !Array.isArray(m.items) || !m.items.length || !m.items.every((x) => x && TYPE[x.type])) return null;
   m.k = Math.max(0, Math.min(m.items.length, m.k | 0));
   return m;
@@ -239,15 +268,15 @@ function mixOption(k, v) {
     if (i < 0) o[k].push(x); else if (o[k].length > 1) o[k].splice(i, 1);
     else { toast(U('mxOne')); return; }
   }
-  store.set('mixopt', o);
+  own.set('mixopt', o);
   show('mix', { keepScroll: true });
 }
-function mixStart(types) { store.set('mix', mixMake(types)); mixGo(); }
+function mixStart(types) { own.set('mix', mixMake(types)); mixGo(); }
 function mixGo() {
   const mx = mixGet();
   if (!mx) { show('mix'); return; }
   while (mx.k < mx.items.length && mx.items[mx.k].r && !curIs(mx.items[mx.k])) mx.k++; // решено, но «Следующее» не нажали
-  store.set('mix', mx);
+  own.set('mix', mx);
   if (mx.k >= mx.items.length) { show('mix'); return; }
   const it = mx.items[mx.k];
   UI.mix = true;
@@ -255,14 +284,14 @@ function mixGo() {
   UI.type = it.type;
   UI.sec = TYPE[it.type].sec;
   show('task', { seed: it.seed });
-  if (UI.task.seed !== it.seed) { it.seed = UI.task.seed; store.set('mix', mx); }
+  if (UI.task.seed !== it.seed) { it.seed = UI.task.seed; own.set('mix', mx); }
 }
-function curIs(it) { const c = store.get('cur', null); return !!c && c.type === it.type && c.seed === it.seed; }
+function curIs(it) { const c = own.get('cur', null); return !!c && c.type === it.type && c.seed === it.seed; }
 function mixNext() {
   const mx = mixGet();
   if (!mx) { UI.mix = false; show('mix'); return; }
   mx.k++;
-  store.set('mix', mx);
+  own.set('mix', mx);
   if (mx.k >= mx.items.length) { UI.mix = false; show('mix'); } else mixGo();
 }
 // итог задания: в прогресс по типу и, если это тренировка, в неё
@@ -271,7 +300,7 @@ function finishTask(res) {
   progResult(UI.type, res === 'sol' ? 'bad' : res);
   if (!UI.mix) return;
   const mx = mixGet();
-  if (mx && mx.items[mx.k] && mx.items[mx.k].type === UI.type) { mx.items[mx.k].r = res === 'sol' ? 'bad' : res; store.set('mix', mx); }
+  if (mx && mx.items[mx.k] && mx.items[mx.k].type === UI.type) { mx.items[mx.k].r = res === 'sol' ? 'bad' : res; own.set('mix', mx); }
 }
 
 // ---------- задание ----------
@@ -288,7 +317,7 @@ const FRESH_UI = () => ({ mode: 'line', sel: [], pick: [], state: 'work', step: 
 
 // незаконченное задание из хранилища → UI. false — нечего восстанавливать или не читается
 function loadCur() {
-  const c = store.get('cur', null);
+  const c = own.get('cur', null);
   if (!c || !TYPE[c.type] || !Number.isFinite(c.seed)) return false;
   try {
     const t = genTask(c.type, c.seed);
@@ -313,9 +342,9 @@ function loadCur() {
   } catch (e) { return false; } // сохранённое построение не читается — начнём новое задание
 }
 // почему ответ неверен: { k: ключ фразы, p: подстановки }. До версии 11 здесь лежал готовый русский текст — узнаём его по словам
-const WHY = ['yExtra', 'yFew', 'yOrder', 'yTwice'];
+const BAD_WHY = ['yExtra', 'yFew', 'yOrder', 'yTwice'];
 function whyRead(w) {
-  if (w && typeof w === 'object' && WHY.includes(w.k)) return { k: w.k, p: { p: String((w.p || {}).p), k: +(w.p || {}).k } };
+  if (w && typeof w === 'object' && BAD_WHY.includes(w.k)) return { k: w.k, p: { p: String((w.p || {}).p), k: +(w.p || {}).k } };
   if (typeof w !== 'string') return null;
   const x = /^Точка (\S{1,3}) — не вершина/.exec(w), f = /^Не хватает вершин.* (\d+)\.$/.exec(w);
   return x ? { k: 'yExtra', p: { p: x[1] } } : f ? { k: 'yFew', p: { k: +f[1] } } : /порядку/.test(w) ? { k: 'yOrder' } : /дважды/.test(w) ? { k: 'yTwice' } : null;
@@ -330,7 +359,7 @@ function renderTask(app, o) {
     Object.assign(UI, FRESH_UI());
   }
   UI.cons.auto = UI.auto;
-  if (!UI.mix) store.set('last', T.id);
+  if (!UI.mix) own.set('last', T.id);
   const mx = UI.mix ? mixGet() : null, t = UI.task, fn = window.L10N.word(LANG.task, 'name_' + t.fig.kind);
   app.innerHTML = (mx ? bar('mix', U('mixShort'), U('taskKofT', { a: Math.min(mx.k + 1, mx.items.length), b: mx.items.length })) : bar('sec', secName(T.sec), shortName(T)))
     + `<div class="task" id="task"><div class="cond">${mx ? mixDots(mx) : ''}<p class="ct" lang="${taskLang()}">${markGiven(taskText(t), t).replace(fn, `<span class="fn">${fn}</span>`)}</p><p class="cg" lang="${taskLang()}">${markGiven(givenText(t.fig, t.given), t)}</p></div>`
@@ -665,139 +694,39 @@ function renderLesson(app) {
   } else lessonDone(L.id);
 }
 
-// ---------- прогресс (окно) ----------
-let sheetTm = 0;
-// quiet — без плавного появления (возврат после обновления в фоне)
-function openSheet(kind, quiet) {
-  UI.sheet = kind;
-  const sh = $('#sheet');
-  clearTimeout(sheetTm);
-  sh.setAttribute('aria-label', U(SETUP.includes(kind) ? 'settings' : 'progress'));
-  [sh, $('#veil')].forEach((e) => { e.classList.remove('out'); e.classList.toggle('quiet', !!quiet); });
-  sh.hidden = false;
-  $('#veil').hidden = false;
-  document.body.classList.add('noscroll');
-  renderSheet();
-  navSync();
+// ---------- языки и облако: своё вместо общего (42-setup.js, 44-me.js) ----------
+// Шапка «Сечений» рисуется вместе с экраном, вкладок нет, название — на каждом языке своё. Поэтому drawLang и pickLang объявлены
+// ещё раз: действует последнее объявление — это.
+function drawLang() {
+  document.documentElement.lang = window.L10N.html(LANG.ui);
+  drawName();
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  sp.setAttribute('aria-label', U('splashLoading'));
+  document.getElementById('spTap').textContent = U('splashTap');
+  document.getElementById('spSub').textContent = U('splashSub');
 }
-function closeSheet() {
-  if (!UI.sheet) return;
-  UI.sheet = null;
-  document.body.classList.remove('noscroll');
-  if (['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
-  navSync();
-  const els = [$('#sheet'), $('#veil')], hide = () => els.forEach((e) => { e.hidden = true; e.classList.remove('out'); });
-  clearTimeout(sheetTm);
-  if (lessMotion()) { hide(); return; }
-  els.forEach((e) => { e.classList.remove('quiet'); e.classList.add('out'); }); // уходит плавно, нажатия уже не ловит
-  sheetTm = setTimeout(hide, 180);
+function pickLang(which, id) {
+  if (LANG[which] === id) return;
+  LANG.choose(which, id);
+  drawLang(); redraw(); refreshSheet();
+  const b = $('.lang[data-which="' + which + '"][aria-pressed="true"]');
+  if (b) b.focus({ preventScroll: true });
 }
-let pendingCode = null; // прочитанный код SEC1, который ждёт «Объединить»
-function renderSheet(extra) {
-  const sh = $('#sheet'), c = prog().cloud;
-  sh.classList.toggle('full', setupFull(UI.sheet));
-  if (SETUP.includes(UI.sheet)) { const y = sh.scrollTop; sh.innerHTML = setupHtml(UI.sheet); sh.scrollTop = y; return; }
-  const typed = $('#incloud');
-  if (typed) UI.form.text = typed.value;
-  const th = store.get('theme', 'auto');
-  let h = `<div class="shead"><h2>${U('progress')}</h2><button type="button" class="ib x" data-a="close" aria-label="${U('closeX')}">✕</button></div><div class="sbody">`;
-  SECTIONS.forEach((s) => {
-    const ts = TYPES.filter((t) => t.sec === s.id);
-    const ok = ts.reduce((a, t) => a + tp(t.id).ok, 0);
-    const st = secStats(s.id);
-    h += `<div class="pline"><span>${secName(s.id)}</span><span>${U('pLine', { a: st.m, b: st.n, c: ok })}</span></div>`;
-  });
-  h += `<div class="pline"><span>${U('learn')}</span><span>${U('passedN', { a: LESSONS.filter((l) => prog().l[l.id]).length, b: LESSONS.length })}</span></div>`;
-  // запасной код: пока облако не подключено — на прежнем месте, у подключённых — внизу
-  let s = '';
-  if (UI.sheet === 'save') {
-    const code = progCode();
-    s += `<h3>${U('pSave')}</h3><p class="small">${U('pSaveNote')}</p>`
-      + `<textarea class="code" readonly rows="4" aria-label="${U('pCodeA')}">${esc(code)}</textarea>`
-      + `<div class="acts"><button type="button" class="btn" data-a="copy">${U('copy')}</button>${navigator.share ? `<button type="button" class="btn sec" data-a="share">${U('pShare')}</button>` : ''}</div>`;
-  } else if (UI.sheet === 'load') {
-    s += `<h3>${U('pLoad')}</h3><p class="small">${U('pLoadNote')}</p>`
-      + `<textarea class="code" id="codein" rows="4" placeholder="SEC1.…" aria-label="${U('pCodeA')}"></textarea>`
-      + (extra || '')
-      + `<div class="acts"><button type="button" class="btn" data-a="parse">${U('pParse')}</button></div>`;
-  } else {
-    s += `<div class="acts"><button type="button" class="btn${c ? ' sec' : ''}" data-a="save">${U('pSave')}</button><button type="button" class="btn sec" data-a="load">${U('pLoad')}</button></div>`;
-  }
-  h += (c ? '' : s) + cloudBox(c);
-  const tb = (v, l) => `<button type="button" data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`;
-  h += `<h3>${U('pTheme')}</h3><div class="seg three" role="group" aria-label="${U('pTheme')}">${tb('auto', U('themeAuto'))}${tb('light', U('themeLight'))}${tb('dark', U('themeDark'))}</div>`;
-  if (c) h += `<div id="spare"><h3>${U('codeSpare')}</h3>${UI.sheet === 'save' || UI.sheet === 'load' ? '' : `<p class="small">${U('pSpare')}</p>`}${s}</div>`;
-  h += `<button type="button" class="btn sec wide" data-a="settings">${U('langRow')}</button>`;
-  h += `<p class="ver">${U('version', { n: VERSION })} · <button type="button" class="lnk" data-a="upd">${U('checkUpd')}</button></p></div>`;
-  const y = sh.scrollTop;
-  sh.innerHTML = h;
-  sh.scrollTop = y;
-}
-// перейти к другой части окна и показать её
-function goSheet(kind) {
-  UI.sheet = kind;
-  pendingCode = null;
-  renderSheet();
-  const el = kind === 'cloud' || kind === 'code' ? $('#cloud') : kind !== 'main' && $('#spare');
-  if (el) el.scrollIntoView({ block: 'nearest' });
-}
-
-// ---------- облако ----------
-function cloudBox(c) {
-  let h = `<div class="cloud" id="cloud"><h3>${U('cloud')}${c ? ` <span class="pill ${c.err ? 'b' : 'g'}">${U(c.err ? 'cloudBad' : 'cloudOn')}</span>` : ''}</h3>`;
-  if (UI.sheet === 'cloud') {
-    const off = UI.linking ? ' disabled' : '';
-    h += `<p class="small">${U('cloudAsk')}</p>`
-      + `<div class="cin"><input class="code" id="incloud" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="${U('clCodeA')}" value="${esc(UI.form.text)}"${off}>`
-      + `<button type="button" class="btn" data-a="cloudok"${off}>${U(UI.linking ? 'checking' : 'connect')}</button></div>`
-      + (UI.form.err ? `<p class="msg err">${esc(UI.form.err)}</p>` : '');
-  } else if (c) {
-    h += `<p class="small">${sents(c.at ? U('savedAt', { d: dateText(c.at, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }) : U('notSaved'), c.dirty && !c.err && U('clAuto'), U('sameCode'))}</p>`
-      + (c.err ? `<p class="msg err">${esc(cloudErr(c.err))}</p>` : '')
-      + (UI.sheet === 'code' ? `<p class="small">${U('myCode')} <b id="mycode">${showCloudCode(c.code)}</b></p>` : '')
-      + `<button type="button" class="btn wide" data-a="cloudnow">${U('saveNow')}</button>`
-      + `<div class="links">${UI.sheet === 'code' ? '' : `<button type="button" class="lnk" data-a="cloudcode">${U('showCode')}</button>`}<button type="button" class="lnk" data-a="cloudin">${U('otherCode')}</button><button type="button" class="lnk" data-a="cloudoff">${U('disconnect')}</button></div>`;
-  } else {
-    h += `<p class="small">${U('clWhy')}</p>`
-      + `<button type="button" class="btn sec wide" data-a="cloudin">${U('enterCode')}</button>`;
-  }
-  return h + '</div>';
-}
-// в окне ничего не вводят и не копируют: его можно перерисовать, а после обновления — открыть снова
-const sheetIdle = () => UI.sheet === 'main' || UI.sheet === 'code' || UI.sheet === 'settings';
 // пришёл ответ облака: обновить то, что на экране, но задание и урок под пальцами не трогать
 cloudShown = (changed) => {
-  if (sheetIdle() && UI.sheet !== 'settings' && !$('#sheet .armed')) renderSheet();
+  if (sheetIdle()) refreshSheet();
   if (changed && !UI.sheet && ['home', 'sec', 'learn', 'mix'].includes(UI.view)) show(UI.view, { keepScroll: true });
 };
-async function cloudConnect() {
-  if (UI.linking) return;
-  const f = UI.form;
-  f.text = $('#incloud').value;
-  f.err = '';
-  UI.linking = true;
-  renderSheet();
-  let err = '';
-  try { err = await cloudLink(f.text); } finally { UI.linking = false; }
-  const here = UI.sheet === 'cloud' && UI.form === f; // окно могли закрыть, пока шёл запрос
-  if (err) { if (here) { f.err = err; renderSheet(); } else toast(err, 5000); return; }
-  if (here) goSheet('main');
-  cloudShown(true);
-  toast(U('cloudDone'), 3500);
-}
-function cloudNow() {
-  cloudSync('force').then(() => {
-    const c = prog().cloud;
-    if (c) toast(c.err ? cloudErr(c.err) : U(c.dirty ? 'sending' : 'savedCloud'), c.err ? 5000 : 2600);
-  });
-}
 
 // ---------- нажатия ----------
 document.addEventListener('click', (e) => {
   const tb = e.target.closest('[data-theme-set]');
-  if (tb) { store.set('theme', tb.dataset.themeSet); applyTheme(tb.dataset.themeSet); renderSheet(); return; }
+  if (tb) { store.set('theme', tb.dataset.themeSet); applyTheme(tb.dataset.themeSet); refreshSheet(); return; }
   const lb = e.target.closest('[data-lang]');
   if (lb) { pickLang(lb.dataset.which, lb.dataset.lang); return; }
+  const ab = e.target.closest('[data-act]');
+  if (ab) { if (!ab.disabled && ACTS[ab.dataset.act]) ACTS[ab.dataset.act](ab, me()); return; }
   const mb = e.target.closest('[data-mode]');
   if (mb && UI.view === 'task') {
     UI.mode = mb.dataset.mode;
@@ -826,27 +755,12 @@ document.addEventListener('click', (e) => {
   else if (a === 'mixgo') mixGo();
   else if (a === 'mixstart') mixStart(mixPick(mixOpt()));
   else if (a === 'mixbad') mixStart(mixGet().items.filter((x) => x.r !== 'ok' && x.r !== 'hint').map((x) => x.type));
-  else if (a === 'mixnew') { store.del('mix'); show('mix'); }
+  else if (a === 'mixnew') { own.del('mix'); show('mix'); }
   else if (a === 'learn') show('learn', { back });
   else if (a === 'lesson') { UI.lesson = b.dataset.id; show('lesson'); }
   else if (a === 'practice') { UI.type = b.dataset.id; UI.sec = TYPE[UI.type].sec; show('task'); }
-  else if (a === 'prog') openSheet('main');
-  else if (SETUP_ACT.includes(a)) setupAct(a, b);
-  else if (a === 'close') closeSheet();
-  else if (a === 'save' || a === 'load') goSheet(a);
-  else if (a === 'cloudin') { UI.form = { text: '', err: '' }; goSheet('cloud'); $('#incloud').focus(); }
-  else if (a === 'cloudok') cloudConnect();
-  else if (a === 'cloudcode') goSheet('code');
-  else if (a === 'cloudnow') cloudNow();
-  else if (a === 'cloudoff') {
-    if (!b.dataset.armed) toast(U('clOff1'), 3500);
-    twoTap(b, U('clOff2'), () => { cloudDrop(prog()); progSave(); goSheet('main'); });
-  }
-  else if (a === 'copy') copyCode();
-  else if (a === 'share') { UI.sharing = true; navigator.share({ text: progCode() }).catch(() => {}).then(() => { UI.sharing = false; }); } // пока открыто «Поделиться», обновление ждёт
-  else if (a === 'parse') parseCode();
-  else if (a === 'merge') doMerge();
-  else if (a === 'upd') updManual();
+  else if (a === 'prog') meOpen();
+  else if (a === 'settings') setPage('');
   else if (a === 'undo') {
     if (UI.mode === 'sec' && UI.pick.length) UI.pick.pop();
     else { UI.cons.undo(); UI.hlLine = -1; }
@@ -874,10 +788,6 @@ document.addEventListener('click', (e) => {
     if (UI.view === 'lesson') { lessonSteps(); stage.draw(); } else refresh();
   }
 });
-function copyCode() {
-  const ta = $('#sheet .code');
-  copyText(ta ? ta.value : progCode(), ta).then((ok) => toast(U(ok ? 'pCopied' : 'copyFail')));
-}
 // скопировать текст; ta — поле, где он уже есть. → получилось ли
 async function copyText(text, ta) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* старый способ */ }
@@ -888,29 +798,10 @@ async function copyText(text, ta) {
   if (!ta) el.remove();
   return ok;
 }
-function parseCode() {
-  const v = $('#codein').value;
-  const r = progParse(v);
-  if (r.err) { renderSheet(`<p class="msg err">${esc(r.err)}</p>`); $('#codein').value = v; return; }
-  const d = progDiff(prog(), r);
-  pendingCode = r;
-  const list = d.lines.length ? '<ul class="diff">' + d.lines.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : `<p class="msg">${U('pNothing')}</p>`;
-  renderSheet(`<div class="res">${d.lines.length ? `<p><b>${U('pWill')}</b></p>` : ''}${list}${d.lines.length ? `<button type="button" class="btn wide" data-a="merge">${U('pMerge')}</button>` : ''}</div>`);
-  $('#codein').value = v;
-}
-function doMerge() {
-  if (!pendingCode) return;
-  progBackup();
-  progRaise(prog(), pendingCode); // объединяем с тем, что есть сейчас: пока окно открыто, мог прийти ответ облака
-  cloudPaste(prog(), pendingCode);
-  progSave();
-  cloudAuto();
-  pendingCode = null;
-  UI.sheet = 'main';
-  renderSheet();
-  toast(U('pLoaded'));
-}
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet && !setupFull(UI.sheet)) closeSheet(); else if (e.key === 'Enter' && e.target.id === 'incloud') { e.preventDefault(); cloudConnect(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && UI.sheet) closeSheet();
+  else if (e.key === 'Enter' && ENTER[e.target.id]) { e.preventDefault(); $((UI.sheet ? '#sheet' : '#app') + ' [data-act="' + ENTER[e.target.id] + '"]').click(); }
+});
 
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;

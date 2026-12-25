@@ -1,7 +1,7 @@
 // ===== Кнопка «Назад» браузера =====
-// Возвращает на прошлый экран приложения, а с главного — уводит из него, как обычно. Открытое окно «Прогресс» и решение, открытое
+// Возвращает на прошлый экран приложения, а с главного — уводит из него, как обычно. Открытое окно и решение, открытое
 // поверх «Верно!», «Назад» закрывает. Построение при этом сохраняется так же, как от кнопки возврата в приложении (sec:cur).
-// У каждой записи истории — весь путь до неё: history.state = { sec: 1, path: [{v:'home'}, {v:'sec', s:'tet'}, {v:'task', t:'t2', m:0}, {v:'sheet'}] }.
+// У каждой записи истории — весь путь до неё: history.state = { sec: 1, path: [{v:'home'}, {v:'sec', s:'tet'}, {v:'task', t:'t2', m:0}, {v:'sheet', k:'me'}] }.
 // Нужный путь всегда считается по экрану (navWant), navSync подгоняет под него историю браузера: лишние записи снимает, новые добавляет.
 // На iPhone и iPad со значка кнопки «Назад» нет, а жест от края мешал бы вращать фигуру, — там историю не трогаем.
 const NAV = { on: navigator.standalone !== true, ready: false, path: [], wait: 0, mute: false };
@@ -20,7 +20,7 @@ const navSeed = (e) => {
 };
 // под решением есть куда вернуться: оно открыто из «Верно!» или из разбора «Найдите ошибку»
 const navSolOver = () => UI.view === 'task' && UI.state === 'sol' && (!!UI.task.err || UI.res === 'ok' || UI.res === 'hint');
-const navWant = () => NAV.path.concat(navSolOver() ? { v: 'sol' } : [], UI.sheet && !setupFull(UI.sheet) ? { v: 'sheet' } : []);
+const navWant = () => NAV.path.concat(navSolOver() ? { v: 'sol' } : [], UI.sheet ? { v: 'sheet', k: ['me', 'acc'].includes(UI.sheet.kind) ? 'me' : 'set' } : []);
 function navAct() {
   const s = history.state;
   return s && s.sec === 1 && Array.isArray(s.path) && s.path.length && s.path.every((e) => e && typeof e.v === 'string') ? s.path : null;
@@ -29,6 +29,8 @@ function navAct() {
 function navTo(back) {
   if (!NAV.on || !NAV.ready) return;
   const e = navHere(), i = NAV.path.findIndex((x) => navKey(x) === navKey(e));
+  // вход пройден — «Назад» в него не возвращает
+  if (e.v !== 'entry' && NAV.path.length && NAV.path[0].v === 'entry') NAV.path = [];
   NAV.path = (i >= 0 ? NAV.path.slice(0, i) : back && NAV.path.length > 1 ? NAV.path.slice(0, -1) : NAV.path).concat(e);
   navSync();
 }
@@ -57,8 +59,8 @@ function navShow(path) {
   if (!e) return;
   NAV.mute = true;
   try {
-    if (UI.sheet && !setupFull(UI.sheet) && !has('sheet')) closeSheet();
-    if (JSON.stringify(e) !== JSON.stringify(navHere())) {
+    if (UI.sheet && !has('sheet')) closeSheet();
+    if (me() && JSON.stringify(e) !== JSON.stringify(navHere())) {
       const known = { home: true, learn: true, mix: true, sec: SECTIONS.some((s) => s.id === e.s), lesson: LESSONS.some((l) => l.id === e.l), task: !!TYPE[e.t] }[e.v];
       if (known) {
         NAV.path = top.slice();
@@ -68,7 +70,7 @@ function navShow(path) {
         if (e.v !== 'task') show(e.v, { back: true });
         else if (e.m) mixGo();
         else {
-          const cur = store.get('cur', null);
+          const cur = own.get('cur', null);
           if (cur && cur.type === e.t && loadCur()) show('task', { restore: true });
           else { UI.type = e.t; UI.sec = TYPE[e.t].sec; show('task'); }
         }
@@ -76,7 +78,8 @@ function navShow(path) {
     }
     if (navSolOver() && !has('sol')) { UI.state = 'done'; UI.fresh = null; refresh(); }
     else if (has('sol') && UI.view === 'task' && UI.state === 'done') { UI.state = 'sol'; UI.step = 1; UI.why = null; refresh(); }
-    if (has('sheet') && !UI.sheet) openSheet('main');
+    const w = path.find((x) => x.v === 'sheet');
+    if (w && !UI.sheet) { if (me() && UI.view === 'home' && w.k !== 'set') meOpen(); else setPage(''); }
   } finally { NAV.mute = false; }
   navSync();
 }

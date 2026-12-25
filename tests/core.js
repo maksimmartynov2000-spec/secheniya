@@ -546,12 +546,10 @@ if (mine(1)) {
   const mine = { t: { t1: { n: 7, ok: 2, st: 1, m: 0, ts: 1766000000000 } }, l: {} };
   const m = G.progMerge(mine, back);
   ok(m.t.t1.n === 7 && m.t.t1.ok === 4 && m.t.t1.m === 1 && m.t.t1.st === 1 && m.t.b4.n === 2 && m.l.sec === 1, 'объединение: максимум, «освоено» не теряется, серия — свежая');
-  const d = G.progDiff(mine, back);
-  ok(d.lines.length >= 2 && d.lines.some((x) => /освоено/.test(x)), 'показ изменений перед объединением');
-  ok(G.progDiff(m, back).lines.length === 0, 'повторная загрузка — ничего нового');
+  ok(JSON.stringify(G.progMerge(m, back)) === JSON.stringify(m), 'повторная загрузка — ничего нового');
   ok(!G.sanitizeProg({ t: { zz: { n: 1 } } }).t.zz, 'неизвестный тип отбрасывается');
 }
 
-for (const k of Object.keys(stat)) console.log(`  ${k} ${G.typeName(G.TYPE[k])}: ${stat[k]}`);
+for (const k of Object.keys(stat)) console.log(`  ${k} ${G.kindName(G.TYPE[k])}: ${stat[k]}`);
 console.log(`ИТОГ ${fails} ${passed}`);
 process.exit(fails ? 1 : 0);

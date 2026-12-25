@@ -17,7 +17,7 @@ const IDS = G.TYPES.map((t) => t.id), LES = G.LESSONS.map((l) => l.id);
 const solve = (p, k, id, res) => { for (let i = 0; i < k; i++) G.recordResult(p, id || IDS[int(IDS.length)], res || ['ok', 'ok', 'ok', 'hint', 'bad'][int(5)]); };
 // отправить; lost — ответ потерялся в пути; mid — что ученик сделал, пока запрос шёл
 const send = (S, p, { lost, mid } = {}) => { const c = p.cloud, sent = G.cloudMark(c), r = S.handle(G.cloudBody(c)); if (mid) mid(); if (!lost && r.json.ok) G.cloudApply(p, c, sent, r.json); return r; };
-const link = (S, p) => { p.cloud = G.newCloud(p, CODE); return send(S, p); };
+const link = (S, p) => { p.cloud = G.newCloud(p, CODE); delete p.off; delete p.left; return send(S, p); };
 const reload = (p) => G.sanitizeProg(plain(p));
 const paste = (p, from) => { const src = G.progParse(G.progCode(from)); G.progRaise(p, src); G.cloudPaste(p, src); };
 

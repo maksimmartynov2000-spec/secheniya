@@ -3,7 +3,7 @@
 // Строка: ключ: [ru, en-GB, en-US (0 — как en-GB), de, fr, es, zh]. Фраза с формами по числу — объект { one, few, many, other }.
 // Русский текст — тот же, что в версии 10, буква в букву. Обращение: ru — «вы», de — du, fr — tu, es — tú, zh — 你.
 //   t…, g… — условие задания: показывается на языке заданий (в шаге решения «Дано» — на языке интерфейса);
-//   fig…, short…, of…, ofs… — фигура: название, короткое, в условии («сечение …»), в «A — вершина …»; k_… — тип задания; n_… — он же вместе с фигурой.
+//   fig…, short…, of…, ofs… — фигура: название, короткое, в условии («сечение …»), в «A — вершина …»; k_… — тип задания.
 //   Французские обозначения: [AB] — отрезок (ребро), (AB) — прямая, (ABC) — плоскость. Китайские имена фигур — с дефисом: ABCD-A₁B₁C₁D₁ (name…).
 const W = (rows) => {
   const L = window.L10N, ids = ['ru', 'en-GB', 'en-US', 'de', 'fr', 'es', 'zh'];
@@ -116,7 +116,6 @@ W({
   taskKofT: ['Задание {a} из {b}', 'Question {a} of {b}', 'Problem {a} of {b}', 'Aufgabe {a} von {b}', 'Exercice {a} sur {b}', 'Ejercicio {a} de {b}', '第 {a}/{b} 题'],
   goNext: ['Дальше', 'Next', 0, 'Als Nächstes', 'Ensuite', 'A continuación', '下一类'],
   masteredT: ['✓ освоено', '✓ mastered', 0, '✓ geschafft', '✓ maîtrisé', '✓ dominado', '✓ 已掌握'],
-  masteredW: ['освоено', 'mastered', 0, 'geschafft', 'maîtrisé', 'dominado', '已掌握'],
   dotsA: ['серия {a} из {b}', 'streak {a} of {b}', 0, 'Serie {a} von {b}', 'série {a} sur {b}', 'racha {a} de {b}', '连对 {a}/{b}'],
   levelN: ['уровень {n}', 'level {n}', 0, 'Stufe {n}', 'niveau {n}', 'nivel {n}', '第{n}级'],
   solvedN: ['решено {a}', '{a} solved', 0, '{a} gelöst', 'résolus : {a}', 'resueltos: {a}', '已解 {a}'],
@@ -243,51 +242,9 @@ W({
   lsPractice: ['Потренироваться: {t}', 'Practise: {t}', 'Practice: {t}', 'Üben: {t}', 'S’entraîner : {t}', 'Practicar: {t}', '练一练：{t}'],
   lsNext: ['Следующий урок: {t}', 'Next lesson: {t}', 0, 'Nächste Lektion: {t}', 'Leçon suivante : {t}', 'Siguiente lección: {t}', '下一课：{t}'],
 
-  // ---------- окно «Прогресс» ----------
-  pLine: ['освоено\u00a0{a}\u00a0из\u00a0{b} · решено\u00a0{c}', 'mastered\u00a0{a}\u00a0of\u00a0{b} · solved\u00a0{c}', 0, 'geschafft\u00a0{a}\u00a0von\u00a0{b} · gelöst\u00a0{c}', 'maîtrisés\u00a0{a}\u00a0sur\u00a0{b} · résolus\u00a0{c}', 'dominados\u00a0{a}\u00a0de\u00a0{b} · resueltos\u00a0{c}', '已掌握\u00a0{a}/{b} · 已解\u00a0{c}'],
-  pSave: ['Сохранить прогресс', 'Save progress', 0, 'Fortschritt sichern', 'Sauvegarder', 'Guardar progreso', '保存进度'],
-  pLoad: ['Загрузить прогресс', 'Load progress', 0, 'Fortschritt laden', 'Charger', 'Cargar progreso', '载入进度'],
-  pSaveNote: ['Скопируйте код и отправьте его себе или репетитору. Код загружают кнопкой «{pLoad}» — на любом устройстве.', 'Copy the code and send it to yourself or your tutor. To load it on any device, use “{pLoad}”.', 'Copy the code and send it to yourself or your tutor. To load it on any device, use “{pLoad}.”', 'Kopiere den Code und schicke ihn dir selbst oder deiner Lehrkraft. Laden kannst du ihn auf jedem Gerät mit „{pLoad}“.',
-    'Copie le code et envoie-le à toi-même ou à ton prof. Pour le charger sur n’importe quel appareil : « {pLoad} ».', 'Copia el código y envíatelo a ti o a tu profesor. Para cargarlo en cualquier dispositivo, usa «{pLoad}».', '复制代码，发给自己或老师。在任何设备上都可以用“{pLoad}”载入。'],
-  pCodeA: ['Код прогресса', 'Progress code', 0, 'Fortschrittscode', 'Code de progression', 'Código de progreso', '进度代码'],
-  pShare: ['Поделиться', 'Share', 0, 'Teilen', 'Partager', 'Compartir', '分享'],
-  pLoadNote: ['Вставьте код. Прогресс объединится с тем, что уже есть: ничего не потеряется.', 'Paste the code. It will be combined with the progress you already have, so nothing is lost.', 0, 'Füge den Code ein. Er wird mit deinem bisherigen Fortschritt zusammengeführt, nichts geht verloren.', 'Colle le code. Il sera réuni avec ta progression actuelle : rien ne sera perdu.', 'Pega el código. Se unirá al progreso que ya tienes: no se pierde nada.', '粘贴代码。它会与现有进度合并，什么都不会丢失。'],
-  pParse: ['Показать, что изменится', 'Show what will change', 0, 'Zeigen, was sich ändert', 'Voir ce qui va changer', 'Ver qué va a cambiar', '查看会有哪些变化'],
-  pTheme: ['Тема', 'Theme', 0, 'Design', 'Apparence', 'Tema', '外观'],
-  langRow: ['Языки и установка', 'Languages and installing', 0, 'Sprachen und Installation', 'Langues et installation', 'Idiomas e instalación', '语言和安装'],
-  pSpare: ['Нужен, только если облако недоступно: весь прогресс — в одном коде.', 'You only need it if the cloud isn’t available: all your progress in one code.', 0, 'Nur nötig, wenn die Cloud nicht erreichbar ist: dein ganzer Fortschritt in einem Code.', 'Utile seulement si le cloud est indisponible : toute ta progression dans un seul code.', 'Solo hace falta si la nube no está disponible: todo tu progreso en un código.', '只有云端无法使用时才需要：全部进度都在一个代码里。'],
-  pNothing: ['Ничего нового: этот прогресс уже есть.', 'Nothing new: you already have this progress.', 0, 'Nichts Neues: Diesen Fortschritt hast du schon.', 'Rien de nouveau : tu as déjà cette progression.', 'Nada nuevo: ya tienes este progreso.', '没有新内容：这些进度已经有了。'],
-  pWill: ['Что изменится:', 'What will change:', 0, 'Das ändert sich:', 'Ce qui va changer :', 'Qué va a cambiar:', '将会发生的变化：'],
-  pMerge: ['Объединить', 'Combine', 0, 'Zusammenführen', 'Réunir', 'Unir', '合并'],
-  pLoaded: ['Прогресс загружен', 'Progress loaded', 0, 'Fortschritt geladen', 'Progression chargée', 'Progreso cargado', '进度已载入'],
-  pCopied: ['Код скопирован', 'Code copied', 0, 'Code kopiert', 'Code copié', 'Código copiado', '代码已复制'],
+  // ---------- окна (остальные фразы — в 04-words-accounts.js) ----------
+  noName: ['Ученик', 'Student', 0, 'Schüler/in', 'Élève', 'Estudiante', '学生'],
   pcNone: ['Это не код прогресса «Сечений». Код начинается с {code}', 'This is not a {app} progress code. The code starts with {code}', 0, 'Das ist kein Fortschrittscode von {app}. Der Code beginnt mit {code}', 'Ce n’est pas un code de progression de {app}. Le code commence par {code}', 'No es un código de progreso de {app}. El código empieza por {code}', '这不是“{app}”的进度代码。代码以 {code} 开头'],
   pcSum: ['Код скопирован не целиком или с ошибкой. Скопируйте его ещё раз.', 'The code is incomplete or has a mistake. Copy it again.', 0, 'Der Code ist unvollständig oder fehlerhaft. Kopiere ihn noch einmal.', 'Le code est incomplet ou contient une erreur. Copie-le encore une fois.', 'El código está incompleto o tiene un error. Cópialo otra vez.', '代码不完整或有错误。请重新复制。'],
   pcBad: ['Код повреждён.', 'The code is damaged.', 0, 'Der Code ist beschädigt.', 'Le code est abîmé.', 'El código está dañado.', '代码已损坏。'],
-  dLine: ['{s} · {t}: {x}', '{s} · {t}: {x}', 0, '{s} · {t}: {x}', '{s} · {t} : {x}', '{s} · {t}: {x}', '{s} · {t}：{x}'],
-  dSolved: ['решено {a} → {b}', 'solved {a} → {b}', 0, 'gelöst {a} → {b}', 'résolus {a} → {b}', 'resueltos {a} → {b}', '已解 {a} → {b}'],
-  dLessons: ['Учебник: пройдено уроков +{k}', 'Lessons done: +{k}', 0, 'Lektionen fertig: +{k}', 'Leçons faites : +{k}', 'Lecciones hechas: +{k}', '课程：新学 +{k}'],
-  clAuto: ['Новое отправится само.', 'New progress will be sent by itself.', 0, 'Neues wird von selbst gesendet.', 'Le reste partira tout seul.', 'Lo nuevo se enviará solo.', '新的进度会自动发送。'],
-  clCodeA: ['Личный код', 'Personal code', 0, 'Persönlicher Code', 'Code personnel', 'Código personal', '个人代码'],
-  clWhy: ['По желанию. С личным кодом от репетитора прогресс сохраняется сам и складывается со всех ваших устройств.', 'Optional. With a personal code from your tutor, your progress is saved by itself and added up from all your devices.', 0, 'Freiwillig. Mit einem persönlichen Code von deiner Lehrkraft wird dein Fortschritt von selbst gespeichert und von allen deinen Geräten zusammengezählt.', 'Facultatif. Avec un code personnel donné par ton prof, ta progression s’enregistre toute seule et s’additionne sur tous tes appareils.',
-    'Opcional. Con un código personal de tu profesor, tu progreso se guarda solo y se suma desde todos tus dispositivos.', '可选。有了老师给的个人代码，进度会自动保存，并汇总你所有设备上的记录。'],
-  clOff1: ['Прогресс останется и здесь, и в облаке. Отключить — нажмите ещё раз.', 'Your progress stays here and in the cloud. Tap again to disconnect.', 0, 'Dein Fortschritt bleibt hier und in der Cloud. Zum Trennen noch einmal tippen.', 'Ta progression reste ici et dans le cloud. Pour déconnecter, touche encore une fois.', 'Tu progreso se queda aquí y en la nube. Para desconectar, toca otra vez.', '进度会保留在本机和云端。要断开，请再点一次。'],
-  clOff2: ['Точно отключить?', 'Really disconnect?', 0, 'Wirklich trennen?', 'Vraiment déconnecter ?', '¿Seguro que quieres desconectar?', '确定断开？'],
 });
-// Тип вместе с фигурой — «Призма: четырёхугольник» (что изменится при загрузке кода). По-русски — как в версии 10, на других языках складываем.
-(() => {
-  const ru = {
-    r1: 'Призма: треугольник у вершины', r2: 'Призма: четырёхугольник', r4: 'Призма: через вершину', r3: 'Призма: пятиугольник', r5: 'Призма: параллельно прямой',
-    q1: 'SABCD: треугольник у вершины', q2: 'SABCD: четырёхугольник', q4: 'SABCD: через вершину', q5: 'SABCD: параллельно грани', q3: 'SABCD: пятиугольник', q6: 'SABCD: параллельно прямой',
-    h1: 'Шестиугольная призма: треугольник', h2: 'Шестиугольная призма: через вершины', h3: 'Шестиугольная призма: 5 сторон и больше',
-    o1: 'Наклонный параллелепипед: 4 стороны', o2: 'Наклонный параллелепипед: 5–6 сторон',
-  };
-  const of = { r: 'pri', q: 'pyr', h: 'hex', o: 'obl' };
-  const kind = { r1: 'kVertex', r2: 'kQuad', r4: 'kCorner1', r3: 'kPent', r5: 'kParLine', q1: 'kVertex', q2: 'kQuad', q4: 'kCorner1', q5: 'kParFace', q3: 'kPent', q6: 'kParLine', h1: 'kVertex', h2: 'kCorner', h3: 'kFive', o1: 'kQuad', o2: 'kFiveSix' };
-  const L = window.L10N;
-  L.ids.forEach((id) => {
-    const d = {};
-    for (const k in ru) d['n_' + k] = id === 'ru' ? ru[k] : L.dict[id]['short_' + of[k[0]]] + (id === 'zh' ? '：' : id === 'fr' ? ' : ' : ': ') + L.dict[id][kind[k]];
-    L.add(id, d);
-  });
-})();
